@@ -154,6 +154,45 @@ export interface MovementOperationResponse {
   extinguisher: ExtinguisherDetail;
 }
 
+/** Cuerpo de `POST /extinguishers/:id/retire`. */
+export interface RetireExtinguisherPayload {
+  movedAt: string;
+  authorizedBy: string;
+  reason: string;
+  documentRef: string;
+  notes?: string;
+  rowVersion: number;
+}
+
+export type AdjustmentPlacement = 'INTERNAL' | 'EXTERNAL';
+
+/** Contraparte externa activa que puede recibir un ajuste de colocación. */
+export interface ExternalPartyOption {
+  id: string;
+  code: string;
+  name: string;
+  active: boolean;
+}
+
+export interface ExternalPartyListResponse {
+  data: ExternalPartyOption[];
+  meta: ListMeta;
+}
+
+/** Cuerpo de `POST /extinguishers/:id/adjustments`. */
+export interface AdjustMovementPayload {
+  placementType: AdjustmentPlacement;
+  locationId?: string;
+  externalPartyId?: string;
+  movedAt: string;
+  authorizedBy: string;
+  reason: string;
+  documentRef: string;
+  correctsMovementId?: string;
+  notes?: string;
+  rowVersion: number;
+}
+
 export interface MovementAvailability {
   available: boolean;
   reasonKey: TranslationKey | null;
@@ -247,5 +286,39 @@ export function movementAvailability(
     };
   }
 
+  return { available: true, reasonKey: null };
+}
+
+/**
+ * Reglas de baja espejo de `validateRetirement`: no se puede dar de baja un
+ * activo ya retirado, con una orden de mantenimiento activa o fuera de una
+ * ubicación interna.
+ */
+export function retirementAvailability(
+  item: ExtinguisherDetail,
+): MovementAvailability {
+  if (item.logisticsStatus === 'DADO_DE_BAJA') {
+    return {
+      available: false,
+      reasonKey: 'retirement.unavailable.retired',
+    };
+  }
+  if (item.openMaintenanceOrder !== null) {
+    return {
+      available: false,
+      reasonKey: 'retirement.unavailable.maintenance',
+    };
+  }
+  if (
+    (item.logisticsStatus !== 'EN_ALMACEN' &&
+      item.logisticsStatus !== 'ASIGNADO') ||
+    item.placementType !== 'INTERNAL' ||
+    item.currentLocation === null
+  ) {
+    return {
+      available: false,
+      reasonKey: 'retirement.unavailable.placement',
+    };
+  }
   return { available: true, reasonKey: null };
 }

@@ -1056,6 +1056,8 @@ frontend/
 | `/app/extintores/:id/condicion` | Cambio de condición | `extinguishers.condition` + `extinguishers.read` |
 | `/app/extintores/:id/etiqueta` | Etiqueta imprimible | `extinguishers.read` |
 | `/app/extintores/:id/movimiento/:tipo` | Asistente de movimiento | `movements.create` + `extinguishers.read` + `locations.read` |
+| `/app/extintores/:id/baja` | Baja del activo | `extinguishers.retire` + `extinguishers.read` |
+| `/app/extintores/:id/ajuste` | Ajuste de colocación | `movements.adjust` + `movements.read` + `extinguishers.read` + `locations.read` + `catalogs.read` |
 | `/app/escanear` | Escáner | `extinguishers.read` |
 | `/app/movimientos` | Historial global | `movements.read` |
 | `/app/movimientos/:id` | Detalle inmutable del movimiento | `movements.read` |

@@ -20,6 +20,8 @@ import {
   TechnicalCondition,
 } from '../../extinguishers/extinguisher.models';
 import { MovementsApi } from '../movements.api';
+import { defaultMovedAt } from '../movement-datetime';
+import { newIdempotencyKey } from '../movement-idempotency';
 import {
   CreateMovementPayload,
   MOVEMENT_TYPE_LABEL_KEYS,
@@ -45,38 +47,9 @@ interface DestinationGroup {
   options: LocationNode[];
 }
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-/** Valor que espera `<input type="datetime-local" step="1">` en la zona local. */
-function toLocalInputValue(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(
-    date.getSeconds(),
-  )}`;
-}
-
-/**
- * El servidor rechaza un `movedAt` anterior al último movimiento. El alta del
- * activo registra su `INGRESO` en el mismo segundo en que puede abrirse este
- * asistente; sumar un segundo evita que el valor por defecto quede antes.
- */
-function defaultMovedAt(): string {
-  return toLocalInputValue(new Date(Date.now() + 1000));
-}
-
 function optionalText(value: string): string | undefined {
   const trimmed = value.trim();
   return trimmed === '' ? undefined : trimmed;
-}
-
-function newIdempotencyKey(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 /**

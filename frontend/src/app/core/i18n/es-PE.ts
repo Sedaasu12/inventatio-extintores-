@@ -345,6 +345,8 @@ export const ES_PE = {
   'extinguisherCondition.reload': 'Recargar ficha',
 
   'extinguisherDetail.label': 'Ver etiqueta',
+  'extinguisherDetail.retire': 'Dar de baja',
+  'extinguisherDetail.adjust': 'Ajustar colocación',
   'extinguisherDetail.registerMovement': 'Registrar {type}',
 
   'movement.title': 'Historial de movimientos',
@@ -475,6 +477,91 @@ export const ES_PE = {
   'movement.unavailable.condition':
     'Un extintor no operativo no puede asignarse a un área. Elige un destino de almacén o cambia la condición.',
 
+  'retirement.title': 'Dar de baja el extintor',
+  'retirement.subtitle':
+    'La baja es un estado del ciclo de vida: el activo y su historial se conservan. Exige autorización, motivo y referencia documental.',
+  'retirement.loading': 'Cargando datos del extintor…',
+  'retirement.back': 'Volver a la ficha',
+  'retirement.sections.asset': 'Extintor',
+  'retirement.sections.evidence': 'Autorización y evidencia',
+  'retirement.fields.asset': 'Extintor',
+  'retirement.fields.type': 'Tipo de extintor',
+  'retirement.fields.location': 'Ubicación actual',
+  'retirement.fields.status': 'Estado logístico',
+  'retirement.fields.movedAt': 'Fecha y hora de la baja',
+  'retirement.fields.authorizedBy': 'Autorizado por',
+  'retirement.fields.reason': 'Motivo de la baja',
+  'retirement.fields.documentRef': 'Referencia documental',
+  'retirement.fields.notes': 'Observaciones',
+  'retirement.hintReason':
+    'Entre 5 y 500 caracteres. Explica por qué se retira el activo del servicio.',
+  'retirement.hintDocumentRef':
+    'Acta, resolución o documento que sustenta la baja.',
+  'retirement.hintOptional': 'Opcional',
+  'retirement.submit': 'Registrar baja',
+  'retirement.submitting': 'Registrando…',
+  'retirement.reload': 'Recargar datos',
+  'retirement.confirmTitle': 'Confirmar baja',
+  'retirement.confirmMessage':
+    'Se registrará la baja del extintor {assetCode}. El activo y su historial se conservan, pero dejará de admitir movimientos ordinarios. ¿Continuar?',
+  'retirement.confirmAction': 'Confirmar baja',
+  'retirement.unavailable.retired': 'El extintor ya está dado de baja.',
+  'retirement.unavailable.maintenance':
+    'No se puede dar de baja un extintor con una orden de mantenimiento activa.',
+  'retirement.unavailable.placement':
+    'Solo se puede dar de baja un extintor ubicado en un almacén o área interna.',
+
+  'adjustment.title': 'Ajustar colocación del extintor',
+  'adjustment.subtitle':
+    'El ajuste es una corrección excepcional: registra un movimiento auditable con autorización, motivo y referencia documental. No edita la ficha ni borra el historial.',
+  'adjustment.loading': 'Cargando datos del extintor…',
+  'adjustment.back': 'Volver a la ficha',
+  'adjustment.sections.asset': 'Extintor',
+  'adjustment.sections.target': 'Nueva colocación',
+  'adjustment.sections.reactivation': 'Reactivación',
+  'adjustment.sections.evidence': 'Autorización y evidencia',
+  'adjustment.fields.asset': 'Extintor',
+  'adjustment.fields.type': 'Tipo de extintor',
+  'adjustment.fields.currentPlacement': 'Colocación actual',
+  'adjustment.fields.status': 'Estado',
+  'adjustment.fields.placementType': 'Tipo de colocación',
+  'adjustment.fields.location': 'Ubicación interna',
+  'adjustment.fields.externalParty': 'Entidad externa',
+  'adjustment.fields.correctsMovement': 'Baja que se corrige',
+  'adjustment.fields.movedAt': 'Fecha y hora del ajuste',
+  'adjustment.fields.authorizedBy': 'Autorizado por',
+  'adjustment.fields.reason': 'Motivo del ajuste',
+  'adjustment.fields.documentRef': 'Referencia documental',
+  'adjustment.fields.notes': 'Observaciones',
+  'adjustment.placement.INTERNAL': 'Ubicación interna',
+  'adjustment.placement.EXTERNAL': 'Entidad externa',
+  'adjustment.locationPlaceholder': 'Selecciona la ubicación',
+  'adjustment.partyPlaceholder': 'Selecciona la entidad externa',
+  'adjustment.correctsPlaceholder': 'Selecciona la baja corregida',
+  'adjustment.currentPlacementNone': 'Sin colocación',
+  'adjustment.targetPending': 'Sin destino seleccionado',
+  'adjustment.noInternalTargets':
+    'No hay ubicaciones internas disponibles para el ajuste.',
+  'adjustment.noExternalTargets':
+    'No hay entidades externas activas disponibles.',
+  'adjustment.hintCondition':
+    'Un extintor no operativo solo puede ajustarse a un almacén o a una entidad externa.',
+  'adjustment.reactivationNotice':
+    'El extintor está dado de baja. Al ajustar su colocación se reactiva y el ajuste debe indicar el movimiento de baja que corrige.',
+  'adjustment.hintCorrects': 'Solo se listan las bajas del activo.',
+  'adjustment.hintReason':
+    'Entre 5 y 500 caracteres. Explica la causa de la corrección.',
+  'adjustment.hintDocumentRef':
+    'Acta, resolución o documento que sustenta el ajuste.',
+  'adjustment.hintOptional': 'Opcional',
+  'adjustment.submit': 'Registrar ajuste',
+  'adjustment.submitting': 'Registrando…',
+  'adjustment.reload': 'Recargar datos',
+  'adjustment.confirmTitle': 'Confirmar ajuste',
+  'adjustment.confirmMessage':
+    'Se registrará un ajuste de colocación de {assetCode} hacia {target}. La colocación anterior quedará en el historial. ¿Continuar?',
+  'adjustment.confirmAction': 'Confirmar ajuste',
+
   'scan.title': 'Escanear extintor',
   'scan.subtitle':
     'Usa la cámara, un lector USB 2D o escribe el código del activo. Escanear no concede acceso: la sesión y los permisos se validan siempre.',
@@ -535,6 +622,8 @@ export const ES_PE = {
   'page.title.movements': 'Movimientos',
   'page.title.movementDetail': 'Detalle del movimiento',
   'page.title.movementWizard': 'Registrar movimiento',
+  'page.title.retirement': 'Dar de baja',
+  'page.title.adjustment': 'Ajustar colocación',
   'page.title.extinguisherDetail': 'Ficha del extintor',
   'page.title.extinguisherCreate': 'Nuevo extintor',
   'page.title.extinguisherEdit': 'Editar extintor',

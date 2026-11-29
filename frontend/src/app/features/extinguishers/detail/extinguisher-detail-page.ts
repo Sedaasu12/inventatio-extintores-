@@ -12,6 +12,7 @@ import {
   MOVEMENT_TYPE_LABEL_KEYS,
   OperationalMovementType,
   movementAvailability,
+  retirementAvailability,
 } from '../../movements/movements.models';
 import { ExtinguishersApi } from '../extinguishers.api';
 import { conditionTone, logisticsTone } from '../extinguisher-status';
@@ -89,6 +90,19 @@ export class ExtinguisherDetailPage {
       }),
     }));
   });
+
+  readonly canRetire = computed(() => {
+    const item = this.detail();
+    return (
+      item !== null &&
+      this.permissions.has('extinguishers.retire') &&
+      retirementAvailability(item).available
+    );
+  });
+
+  readonly canAdjust = computed(() =>
+    this.permissions.has('movements.adjust'),
+  );
 
   readonly logisticsTone = logisticsTone;
   readonly conditionTone = conditionTone;

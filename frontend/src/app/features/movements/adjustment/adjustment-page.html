@@ -1,0 +1,396 @@
+<section class="adjustment" aria-labelledby="adjustment-title">
+  <a class="adjustment__back" [routerLink]="['/app/extintores', id]">
+    <span aria-hidden="true">←</span>
+    {{ 'adjustment.back' | t }}
+  </a>
+
+  <header class="adjustment__header">
+    <h1 id="adjustment-title" class="adjustment__title">
+      {{ 'adjustment.title' | t }}
+    </h1>
+    <p class="adjustment__subtitle">{{ 'adjustment.subtitle' | t }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="adjustment__loading" role="status">
+      {{ 'adjustment.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (detail(); as item) {
+    <section class="adjustment__card" aria-labelledby="adjustment-asset-title">
+      <h2 id="adjustment-asset-title" class="adjustment__card-title">
+        {{ 'adjustment.sections.asset' | t }}
+      </h2>
+      <dl class="adjustment__summary">
+        <div>
+          <dt>{{ 'adjustment.fields.asset' | t }}</dt>
+          <dd class="adjustment__mono">{{ item.assetCode }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'adjustment.fields.type' | t }}</dt>
+          <dd>{{ item.type.name }} ({{ item.type.code }})</dd>
+        </div>
+        <div>
+          <dt>{{ 'adjustment.fields.currentPlacement' | t }}</dt>
+          <dd>{{ currentPlacementLabel(item) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'adjustment.fields.status' | t }}</dt>
+          <dd class="adjustment__chips">
+            <app-status-chip
+              [label]="logisticsKey(item) | t"
+              [tone]="logisticsTone(item.logisticsStatus)"
+            />
+            <app-status-chip
+              [label]="conditionKey(item) | t"
+              [tone]="conditionTone(item.technicalCondition)"
+            />
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <form
+      class="adjustment__form"
+      [formGroup]="form"
+      (ngSubmit)="requestConfirmation()"
+      novalidate
+    >
+      <section
+        class="adjustment__card"
+        aria-labelledby="adjustment-target-title"
+      >
+        <h2 id="adjustment-target-title" class="adjustment__card-title">
+          {{ 'adjustment.sections.target' | t }}
+        </h2>
+
+        <fieldset class="adjustment__placement">
+          <legend>{{ 'adjustment.fields.placementType' | t }}</legend>
+          <label class="adjustment__radio">
+            <input
+              type="radio"
+              formControlName="placementType"
+              value="INTERNAL"
+            />
+            <span>{{ 'adjustment.placement.INTERNAL' | t }}</span>
+          </label>
+          <label class="adjustment__radio">
+            <input
+              type="radio"
+              formControlName="placementType"
+              value="EXTERNAL"
+            />
+            <span>{{ 'adjustment.placement.EXTERNAL' | t }}</span>
+          </label>
+        </fieldset>
+
+        @if (placement() === 'INTERNAL') {
+          <div class="site-field">
+            <label for="locationId">
+              {{ 'adjustment.fields.location' | t }}
+            </label>
+            <select
+              id="locationId"
+              formControlName="locationId"
+              [attr.aria-invalid]="showError('locationId')"
+              [attr.aria-describedby]="
+                showError('locationId') ? 'locationId-error' : null
+              "
+            >
+              <option value="">
+                {{ 'adjustment.locationPlaceholder' | t }}
+              </option>
+              @for (group of locationGroups(); track group.sede.id) {
+                <optgroup [label]="group.sede.name">
+                  @for (option of group.options; track option.id) {
+                    <option [value]="option.id">
+                      {{ option.name }} ({{ option.code }})
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+            @if (showError('locationId')) {
+              <p id="locationId-error" class="site-field__error">
+                {{ errorKey('locationId') | t }}
+              </p>
+            }
+            @if (!hasInternalTargets()) {
+              <p class="site-field__hint">
+                {{ 'adjustment.noInternalTargets' | t }}
+              </p>
+            }
+          </div>
+
+          @if (conditionBlocksAreas()) {
+            <p class="site-field__hint">
+              {{ 'adjustment.hintCondition' | t }}
+            </p>
+          }
+        } @else {
+          <div class="site-field">
+            <label for="externalPartyId">
+              {{ 'adjustment.fields.externalParty' | t }}
+            </label>
+            <select
+              id="externalPartyId"
+              formControlName="externalPartyId"
+              [attr.aria-invalid]="showError('externalPartyId')"
+              [attr.aria-describedby]="
+                showError('externalPartyId') ? 'externalPartyId-error' : null
+              "
+            >
+              <option value="">
+                {{ 'adjustment.partyPlaceholder' | t }}
+              </option>
+              @for (party of partyOptions(); track party.id) {
+                <option [value]="party.id">
+                  {{ party.name }} ({{ party.code }})
+                </option>
+              }
+            </select>
+            @if (showError('externalPartyId')) {
+              <p id="externalPartyId-error" class="site-field__error">
+                {{ errorKey('externalPartyId') | t }}
+              </p>
+            }
+            @if (!hasExternalTargets()) {
+              <p class="site-field__hint">
+                {{ 'adjustment.noExternalTargets' | t }}
+              </p>
+            }
+          </div>
+        }
+      </section>
+
+      @if (isRetired()) {
+        <section
+          class="adjustment__card"
+          aria-labelledby="adjustment-reactivation-title"
+        >
+          <h2
+            id="adjustment-reactivation-title"
+            class="adjustment__card-title"
+          >
+            {{ 'adjustment.sections.reactivation' | t }}
+          </h2>
+
+          <div class="site-alert" role="note">
+            {{ 'adjustment.reactivationNotice' | t }}
+          </div>
+
+          <div class="site-field">
+            <label for="correctsMovementId">
+              {{ 'adjustment.fields.correctsMovement' | t }}
+            </label>
+            <select
+              id="correctsMovementId"
+              formControlName="correctsMovementId"
+              [attr.aria-invalid]="showError('correctsMovementId')"
+              [attr.aria-describedby]="
+                showError('correctsMovementId')
+                  ? 'correctsMovementId-error'
+                  : 'correctsMovementId-hint'
+              "
+            >
+              <option value="">
+                {{ 'adjustment.correctsPlaceholder' | t }}
+              </option>
+              @for (movement of bajaMovements(); track movement.id) {
+                <option [value]="movement.id">
+                  {{ movement.movedAt | appDate: 'dd/MM/yyyy' }} ·
+                  {{ movement.reason }}
+                </option>
+              }
+            </select>
+            <p id="correctsMovementId-hint" class="site-field__hint">
+              {{ 'adjustment.hintCorrects' | t }}
+            </p>
+            @if (showError('correctsMovementId')) {
+              <p id="correctsMovementId-error" class="site-field__error">
+                {{ errorKey('correctsMovementId') | t }}
+              </p>
+            }
+          </div>
+        </section>
+      }
+
+      <section
+        class="adjustment__card"
+        aria-labelledby="adjustment-evidence-title"
+      >
+        <h2 id="adjustment-evidence-title" class="adjustment__card-title">
+          {{ 'adjustment.sections.evidence' | t }}
+        </h2>
+
+        <div class="adjustment__grid">
+          <div class="site-field">
+            <label for="movedAt">
+              {{ 'adjustment.fields.movedAt' | t }}
+            </label>
+            <input
+              id="movedAt"
+              type="datetime-local"
+              step="1"
+              formControlName="movedAt"
+              [attr.aria-invalid]="showError('movedAt')"
+              [attr.aria-describedby]="
+                showError('movedAt') ? 'movedAt-error' : null
+              "
+            />
+            @if (showError('movedAt')) {
+              <p id="movedAt-error" class="site-field__error">
+                {{ errorKey('movedAt') | t }}
+              </p>
+            }
+          </div>
+
+          <div class="site-field">
+            <label for="authorizedBy">
+              {{ 'adjustment.fields.authorizedBy' | t }}
+            </label>
+            <input
+              id="authorizedBy"
+              type="text"
+              formControlName="authorizedBy"
+              autocomplete="off"
+              [attr.aria-invalid]="showError('authorizedBy')"
+              [attr.aria-describedby]="
+                showError('authorizedBy') ? 'authorizedBy-error' : null
+              "
+            />
+            @if (showError('authorizedBy')) {
+              <p id="authorizedBy-error" class="site-field__error">
+                {{ errorKey('authorizedBy') | t }}
+              </p>
+            }
+          </div>
+
+          <div class="site-field adjustment__wide">
+            <label for="reason">{{ 'adjustment.fields.reason' | t }}</label>
+            <textarea
+              id="reason"
+              rows="4"
+              formControlName="reason"
+              [attr.aria-invalid]="showError('reason')"
+              [attr.aria-describedby]="
+                'reason-hint' + (showError('reason') ? ' reason-error' : '')
+              "
+            ></textarea>
+            <p id="reason-hint" class="site-field__hint">
+              {{ 'adjustment.hintReason' | t }}
+            </p>
+            @if (showError('reason')) {
+              <p id="reason-error" class="site-field__error">
+                {{ errorKey('reason') | t }}
+              </p>
+            }
+          </div>
+
+          <div class="site-field adjustment__wide">
+            <label for="documentRef">
+              {{ 'adjustment.fields.documentRef' | t }}
+            </label>
+            <input
+              id="documentRef"
+              type="text"
+              formControlName="documentRef"
+              autocomplete="off"
+              [attr.aria-invalid]="showError('documentRef')"
+              [attr.aria-describedby]="
+                'documentRef-hint' +
+                (showError('documentRef') ? ' documentRef-error' : '')
+              "
+            />
+            <p id="documentRef-hint" class="site-field__hint">
+              {{ 'adjustment.hintDocumentRef' | t }}
+            </p>
+            @if (showError('documentRef')) {
+              <p id="documentRef-error" class="site-field__error">
+                {{ errorKey('documentRef') | t }}
+              </p>
+            }
+          </div>
+
+          <div class="site-field adjustment__wide">
+            <label for="notes">
+              {{ 'adjustment.fields.notes' | t }}
+              <span class="adjustment__optional">
+                ({{ 'adjustment.hintOptional' | t }})
+              </span>
+            </label>
+            <textarea
+              id="notes"
+              rows="3"
+              formControlName="notes"
+              [attr.aria-invalid]="showError('notes')"
+              [attr.aria-describedby]="
+                showError('notes') ? 'notes-error' : null
+              "
+            ></textarea>
+            @if (showError('notes')) {
+              <p id="notes-error" class="site-field__error">
+                {{ errorKey('notes') | t }}
+              </p>
+            }
+          </div>
+        </div>
+      </section>
+
+      @if (submitError(); as message) {
+        <div class="site-alert" role="alert">
+          <p>{{ message }}</p>
+          @if (errorReference(); as reference) {
+            <p class="adjustment__reference">
+              {{ 'errors.requestId' | t: { requestId: reference } }}
+            </p>
+          }
+          <div class="adjustment__alert-actions">
+            <button
+              type="button"
+              class="site-button site-button--secondary"
+              (click)="reload()"
+            >
+              {{ 'adjustment.reload' | t }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="adjustment__actions">
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id]"
+        >
+          {{ 'common.cancel' | t }}
+        </a>
+        <button type="submit" class="site-button" [disabled]="submitting()">
+          @if (submitting()) {
+            {{ 'adjustment.submitting' | t }}
+          } @else {
+            {{ 'adjustment.submit' | t }}
+          }
+        </button>
+      </div>
+    </form>
+
+    <app-confirm-dialog
+      [open]="confirmOpen()"
+      [title]="'adjustment.confirmTitle' | t"
+      [message]="confirmMessage()"
+      [confirmLabel]="'adjustment.confirmAction' | t"
+      (confirmed)="confirm()"
+      (cancelled)="cancelConfirmation()"
+    />
+  }
+</section>

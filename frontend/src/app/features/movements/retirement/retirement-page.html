@@ -1,0 +1,251 @@
+<section class="retirement" aria-labelledby="retirement-title">
+  <a class="retirement__back" [routerLink]="['/app/extintores', id]">
+    <span aria-hidden="true">←</span>
+    {{ 'retirement.back' | t }}
+  </a>
+
+  <header class="retirement__header">
+    <h1 id="retirement-title" class="retirement__title">
+      {{ 'retirement.title' | t }}
+    </h1>
+    <p class="retirement__subtitle">{{ 'retirement.subtitle' | t }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="retirement__loading" role="status">
+      {{ 'retirement.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (detail(); as item) {
+    <section class="retirement__card" aria-labelledby="retirement-asset-title">
+      <h2 id="retirement-asset-title" class="retirement__card-title">
+        {{ 'retirement.sections.asset' | t }}
+      </h2>
+      <dl class="retirement__summary">
+        <div>
+          <dt>{{ 'retirement.fields.asset' | t }}</dt>
+          <dd class="retirement__mono">{{ item.assetCode }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'retirement.fields.type' | t }}</dt>
+          <dd>{{ item.type.name }} ({{ item.type.code }})</dd>
+        </div>
+        <div>
+          <dt>{{ 'retirement.fields.location' | t }}</dt>
+          <dd>{{ locationLabel(item) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'retirement.fields.status' | t }}</dt>
+          <dd>
+            <app-status-chip
+              [label]="logisticsKey(item) | t"
+              [tone]="logisticsTone(item.logisticsStatus)"
+            />
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    @if (unavailableMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id]"
+        >
+          {{ 'retirement.back' | t }}
+        </a>
+      </div>
+    } @else {
+      <form
+        class="retirement__form"
+        [formGroup]="form"
+        (ngSubmit)="requestConfirmation()"
+        novalidate
+      >
+        <section
+          class="retirement__card"
+          aria-labelledby="retirement-evidence-title"
+        >
+          <h2 id="retirement-evidence-title" class="retirement__card-title">
+            {{ 'retirement.sections.evidence' | t }}
+          </h2>
+
+          <div class="retirement__grid">
+            <div class="site-field">
+              <label for="movedAt">
+                {{ 'retirement.fields.movedAt' | t }}
+              </label>
+              <input
+                id="movedAt"
+                type="datetime-local"
+                step="1"
+                formControlName="movedAt"
+                [attr.aria-invalid]="showError('movedAt')"
+                [attr.aria-describedby]="
+                  showError('movedAt') ? 'movedAt-error' : null
+                "
+              />
+              @if (showError('movedAt')) {
+                <p id="movedAt-error" class="site-field__error">
+                  {{ errorKey('movedAt') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="authorizedBy">
+                {{ 'retirement.fields.authorizedBy' | t }}
+              </label>
+              <input
+                id="authorizedBy"
+                type="text"
+                formControlName="authorizedBy"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('authorizedBy')"
+                [attr.aria-describedby]="
+                  showError('authorizedBy') ? 'authorizedBy-error' : null
+                "
+              />
+              @if (showError('authorizedBy')) {
+                <p id="authorizedBy-error" class="site-field__error">
+                  {{ errorKey('authorizedBy') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field retirement__wide">
+              <label for="reason">
+                {{ 'retirement.fields.reason' | t }}
+              </label>
+              <textarea
+                id="reason"
+                rows="4"
+                formControlName="reason"
+                [attr.aria-invalid]="showError('reason')"
+                [attr.aria-describedby]="
+                  'reason-hint' + (showError('reason') ? ' reason-error' : '')
+                "
+              ></textarea>
+              <p id="reason-hint" class="site-field__hint">
+                {{ 'retirement.hintReason' | t }}
+              </p>
+              @if (showError('reason')) {
+                <p id="reason-error" class="site-field__error">
+                  {{ errorKey('reason') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field retirement__wide">
+              <label for="documentRef">
+                {{ 'retirement.fields.documentRef' | t }}
+              </label>
+              <input
+                id="documentRef"
+                type="text"
+                formControlName="documentRef"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('documentRef')"
+                [attr.aria-describedby]="
+                  'documentRef-hint' +
+                  (showError('documentRef') ? ' documentRef-error' : '')
+                "
+              />
+              <p id="documentRef-hint" class="site-field__hint">
+                {{ 'retirement.hintDocumentRef' | t }}
+              </p>
+              @if (showError('documentRef')) {
+                <p id="documentRef-error" class="site-field__error">
+                  {{ errorKey('documentRef') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field retirement__wide">
+              <label for="notes">
+                {{ 'retirement.fields.notes' | t }}
+                <span class="retirement__optional">
+                  ({{ 'retirement.hintOptional' | t }})
+                </span>
+              </label>
+              <textarea
+                id="notes"
+                rows="3"
+                formControlName="notes"
+                [attr.aria-invalid]="showError('notes')"
+                [attr.aria-describedby]="
+                  showError('notes') ? 'notes-error' : null
+                "
+              ></textarea>
+              @if (showError('notes')) {
+                <p id="notes-error" class="site-field__error">
+                  {{ errorKey('notes') | t }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (submitError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+            @if (errorReference(); as reference) {
+              <p class="retirement__reference">
+                {{ 'errors.requestId' | t: { requestId: reference } }}
+              </p>
+            }
+            <div class="retirement__alert-actions">
+              <button
+                type="button"
+                class="site-button site-button--secondary"
+                (click)="reload()"
+              >
+                {{ 'retirement.reload' | t }}
+              </button>
+            </div>
+          </div>
+        }
+
+        <div class="retirement__actions">
+          <a
+            class="site-button site-button--secondary"
+            [routerLink]="['/app/extintores', item.id]"
+          >
+            {{ 'common.cancel' | t }}
+          </a>
+          <button
+            type="submit"
+            class="site-button"
+            [disabled]="submitting()"
+          >
+            @if (submitting()) {
+              {{ 'retirement.submitting' | t }}
+            } @else {
+              {{ 'retirement.submit' | t }}
+            }
+          </button>
+        </div>
+      </form>
+    }
+
+    <app-confirm-dialog
+      [open]="confirmOpen()"
+      [title]="'retirement.confirmTitle' | t"
+      [message]="confirmMessage()"
+      [confirmLabel]="'retirement.confirmAction' | t"
+      (confirmed)="confirm()"
+      (cancelled)="cancelConfirmation()"
+    />
+  }
+</section>

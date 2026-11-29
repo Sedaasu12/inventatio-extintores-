@@ -400,3 +400,103 @@ test('muestra la etiqueta imprimible con el QR del activo', async ({ page }) => 
   await expectNoA11yViolations(page);
 });
 
+test('da de baja el extintor y conserva la ficha como retirada', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto(`/app/extintores/${createdExtinguisherId}`);
+
+  await page.getByRole('link', { name: 'Dar de baja' }).click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`/app/extintores/${createdExtinguisherId}/baja`),
+  );
+  await expect(
+    page.getByRole('heading', {
+      name: 'Dar de baja el extintor',
+      level: 1,
+    }),
+  ).toBeVisible();
+
+  await page.getByLabel('Autorizado por').fill('Gerencia E2E');
+  await page
+    .getByLabel('Motivo de la baja')
+    .fill('Fin de vida útil de prueba E2E');
+  await page
+    .getByLabel('Referencia documental')
+    .fill(`ACTA-BAJA-${runId}`);
+  await page.getByRole('button', { name: 'Registrar baja' }).click();
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar baja' }).click();
+
+  await expect(page).toHaveURL(/\/app\/movimientos\/[0-9a-f-]{36}/);
+  await expect(
+    page.getByText('Movimiento registrado correctamente.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Baja', level: 1 }),
+  ).toBeVisible();
+
+  await page.goto(`/app/extintores/${createdExtinguisherId}`);
+  await expect(
+    page.getByText('Dado de baja', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Dar de baja' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Ajustar colocación' }),
+  ).toBeVisible();
+});
+
+test('reactiva el extintor con un ajuste de colocación', async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.goto(`/app/extintores/${createdExtinguisherId}`);
+
+  await page.getByRole('link', { name: 'Ajustar colocación' }).click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`/app/extintores/${createdExtinguisherId}/ajuste`),
+  );
+  await expect(
+    page.getByRole('heading', {
+      name: 'Ajustar colocación del extintor',
+      level: 1,
+    }),
+  ).toBeVisible();
+
+  await page.locator('#locationId').selectOption(warehouseId);
+  await page.getByLabel('Autorizado por').fill('Gerencia E2E');
+  await page
+    .getByLabel('Motivo del ajuste')
+    .fill('Reactivación de prueba E2E');
+  await page
+    .getByLabel('Referencia documental')
+    .fill(`ACTA-AJUSTE-${runId}`);
+
+  await expect(page.locator('#correctsMovementId')).not.toHaveValue('');
+
+  await page.getByRole('button', { name: 'Registrar ajuste' }).click();
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar ajuste' }).click();
+
+  await expect(page).toHaveURL(/\/app\/movimientos\/[0-9a-f-]{36}/);
+  await expect(
+    page.getByText('Movimiento registrado correctamente.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Ajuste', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText(warehouseEndpoint)).toBeVisible();
+
+  await page.goto(`/app/extintores/${createdExtinguisherId}`);
+  await expect(
+    page.getByText('En almacén', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Ajustar colocación' }),
+  ).toBeVisible();
+});
+

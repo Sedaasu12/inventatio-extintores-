@@ -1298,6 +1298,40 @@ npm run e2e
   (115/115 en total), más un flujo E2E que registra la salida, verifica origen,
   destino y confirmación, y consulta el historial filtrado por código (12/12).
 
+### Implementación 10C-1 (baja)
+
+- **Ruta y permiso:** `/app/extintores/:id/baja` exige `extinguishers.retire` y
+  `extinguishers.read`. La ficha muestra el enlace solo si
+  `retirementAvailability` confirma que el backend aceptará la baja.
+- **Formulario:** fecha del movimiento, autorizado por, motivo, referencia
+  documental y observaciones opcionales. No permite editar ubicación ni estado.
+- **Confirmación:** antes de enviar se abre `ConfirmDialogComponent`; el envío
+  usa la `rowVersion` del activo y una `Idempotency-Key` por intento.
+- **Resultado:** el backend registra un movimiento `BAJA` y deja el activo en
+  `DADO_DE_BAJA`. El frontend navega al detalle del movimiento con
+  `?created=true`. La ficha conserva el activo y su historial.
+- **Reglas espejo:** no se ofrece la baja de un activo ya retirado, con una orden
+  de mantenimiento activa o fuera de una ubicación interna.
+- **Pruebas:** 6 unitarias de la pantalla y un flujo E2E que da de baja el
+  extintor y comprueba el estado retirado en la ficha.
+
+### Implementación 10C-2 (ajuste de colocación)
+
+- **Ruta y permiso:** `/app/extintores/:id/ajuste` exige `movements.adjust`,
+  `movements.read`, `extinguishers.read`, `locations.read` y `catalogs.read`. El
+  enlace de la ficha se muestra solo con `movements.adjust`.
+- **Alcance:** corrección excepcional de la colocación mediante un movimiento
+  `AJUSTE`; no edita la ficha ni borra el historial.
+- **Destinos:** ubicación interna (almacén o área) o entidad externa activa. Se
+  excluye la colocación actual y la sede; un extintor `NO_OPERATIVO` no puede
+  apuntar a un área. La contraparte externa se consulta con `catalogs.read`.
+- **Reactivación:** si el activo está `DADO_DE_BAJA`, el ajuste exige indicar la
+  baja corregida (`correctsMovementId`); se preselecciona cuando existe una sola.
+- **Confirmación y doble envío:** misma pauta que la baja (diálogo, `rowVersion`
+  e idempotencia). Un `CONCURRENCY_CONFLICT` ofrece recargar.
+- **Pruebas:** 6 unitarias de la pantalla y un flujo E2E que reactiva el activo
+  retirado ajustándolo a un almacén y verifica el movimiento `AJUSTE`.
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

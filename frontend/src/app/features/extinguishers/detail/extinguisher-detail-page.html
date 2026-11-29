@@ -85,6 +85,22 @@
           {{ action.label }}
         </a>
       }
+      @if (canRetire()) {
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id, 'baja']"
+        >
+          {{ 'extinguisherDetail.retire' | t }}
+        </a>
+      }
+      @if (canAdjust()) {
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id, 'ajuste']"
+        >
+          {{ 'extinguisherDetail.adjust' | t }}
+        </a>
+      }
     </div>
 
     <div class="detail__grid">

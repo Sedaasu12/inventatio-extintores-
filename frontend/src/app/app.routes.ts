@@ -105,6 +105,38 @@ export const routes: Routes = [
           ).then((m) => m.ExtinguisherConditionPage),
       },
       {
+        path: 'extintores/:id/baja',
+        title: 'page.title.retirement',
+        canActivate: [permissionGuard],
+        data: {
+          permission: ['extinguishers.retire', 'extinguishers.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/movements/retirement/retirement-page'
+          ).then((m) => m.RetirementPage),
+      },
+      {
+        path: 'extintores/:id/ajuste',
+        title: 'page.title.adjustment',
+        canActivate: [permissionGuard],
+        data: {
+          permission: [
+            'movements.adjust',
+            'movements.read',
+            'extinguishers.read',
+            'locations.read',
+            'catalogs.read',
+          ],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/movements/adjustment/adjustment-page'
+          ).then((m) => m.AdjustmentPage),
+      },
+      {
         path: 'extintores/:id/etiqueta',
         title: 'page.title.extinguisherLabel',
         canActivate: [permissionGuard],
