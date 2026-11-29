@@ -7,6 +7,12 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { PermissionService } from '../../../core/permissions/permission.service';
 import { StatusChipComponent } from '../../../shared/components/status-chip/status-chip';
+import {
+  OPERATIONAL_MOVEMENT_TYPES,
+  MOVEMENT_TYPE_LABEL_KEYS,
+  OperationalMovementType,
+  movementAvailability,
+} from '../../movements/movements.models';
 import { ExtinguishersApi } from '../extinguishers.api';
 import { conditionTone, logisticsTone } from '../extinguisher-status';
 import {
@@ -24,6 +30,11 @@ import {
   PlacementType,
   TechnicalCondition,
 } from '../extinguisher.models';
+
+interface MovementAction {
+  type: OperationalMovementType;
+  label: string;
+}
 
 /**
  * Ficha completa del activo. Solo muestra acciones para las que el usuario
@@ -60,6 +71,24 @@ export class ExtinguisherDetailPage {
   readonly canChangeCondition = computed(() =>
     this.permissions.has('extinguishers.condition'),
   );
+  readonly canReadMovements = computed(() =>
+    this.permissions.has('movements.read'),
+  );
+
+  readonly movementActions = computed<MovementAction[]>(() => {
+    const item = this.detail();
+    if (item === null || !this.permissions.has('movements.create')) {
+      return [];
+    }
+    return OPERATIONAL_MOVEMENT_TYPES.filter(
+      (type) => movementAvailability(type, item).available,
+    ).map((type) => ({
+      type,
+      label: this.i18n.translate('extinguisherDetail.registerMovement', {
+        type: this.i18n.translate(MOVEMENT_TYPE_LABEL_KEYS[type]),
+      }),
+    }));
+  });
 
   readonly logisticsTone = logisticsTone;
   readonly conditionTone = conditionTone;

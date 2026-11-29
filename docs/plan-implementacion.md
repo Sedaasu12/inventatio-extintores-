@@ -1268,6 +1268,36 @@ npm run e2e
 - **Pruebas:** 6 unitarias nuevas (API y pantalla) y la suite E2E completa en
   verde (11/11), incluida la comprobación WCAG AA a 360 px.
 
+### Implementación 10B (movimientos)
+
+- **Alcance:** historial global con filtros, detalle inmutable y asistente de
+  una sola pantalla para `SALIDA`, `TRASLADO` y `RETORNO_ALMACEN`. Baja, ajuste
+  y selección múltiple quedan para 10C; mantenimiento, inspecciones, alertas,
+  reportes y administración para las subfases siguientes.
+- **Rutas:** `/app/movimientos` (`movements.read`), `/app/movimientos/:id`
+  (`movements.read`) y `/app/extintores/:id/movimiento/:tipo`
+  (`movements.create` + `extinguishers.read` + `locations.read`).
+- **Historial:** filtros y página viven en la URL (`assetCode`, `type`,
+  `locationId`, `from`, `to`, `sort`, `page`); el servidor aplica filtros,
+  orden y paginación. El filtro de ubicación solo se muestra con
+  `locations.read`.
+- **Detalle:** muestra origen, destino, responsables, motivo, evidencia,
+  auditoría y el movimiento corregido; no ofrece edición ni borrado. Un alta
+  exitosa llega con `?created=true`, muestra la confirmación y limpia la URL.
+- **Asistente:** el origen se toma del activo y no se edita; los destinos se
+  filtran por tipo (`ALMACEN`/`AREA`) y se excluye el origen. Las acciones de la
+  ficha solo aparecen cuando `movementAvailability` confirma que el backend
+  aceptará la transición, de modo que no se ofrecen operaciones inválidas.
+- **Fechas:** el valor por defecto de `movedAt` es la hora local más un segundo
+  e incluye segundos (`step="1"`), porque el servidor rechaza un instante
+  anterior al último movimiento del activo (el `INGRESO` del alta).
+- **Doble envío:** cada intento genera su propia `Idempotency-Key` y el botón se
+  deshabilita mientras `submitting` está activo. Un `CONCURRENCY_CONFLICT`
+  ofrece recargar los datos del activo.
+- **Pruebas:** 4 unitarias de API, 4 de historial, 4 de detalle y 4 del asistente
+  (115/115 en total), más un flujo E2E que registra la salida, verifica origen,
+  destino y confirmación, y consulta el historial filtrado por código (12/12).
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

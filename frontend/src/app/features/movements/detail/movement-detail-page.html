@@ -1,0 +1,202 @@
+<section class="movement-detail" aria-labelledby="movement-detail-title">
+  <a class="movement-detail__back" routerLink="/app/movimientos">
+    <span aria-hidden="true">←</span>
+    {{ 'movement.detail.back' | t }}
+  </a>
+
+  @if (successMessage(); as message) {
+    <div class="site-alert site-alert--success" role="status">
+      {{ message }}
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="movement-detail__loading" role="status">
+      {{ 'movement.detail.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (movement(); as item) {
+    <header class="movement-detail__header">
+      <div class="movement-detail__identity">
+        <p class="movement-detail__eyebrow">
+          {{ item.extinguisher.assetCode }}
+        </p>
+        <h1 id="movement-detail-title" class="movement-detail__title">
+          {{ typeKey(item.type) | t }}
+        </h1>
+        <p class="movement-detail__subtitle">
+          {{
+            'movement.detail.sequence'
+              | t: { sequence: item.assetSequence }
+          }}
+        </p>
+      </div>
+      <div class="movement-detail__actions">
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.extinguisher.id]"
+        >
+          {{ 'movement.detail.viewAsset' | t }}
+        </a>
+      </div>
+    </header>
+
+    <div class="movement-detail__grid">
+      <section
+        class="movement-detail__card"
+        aria-labelledby="movement-identity-title"
+      >
+        <h2 id="movement-identity-title" class="movement-detail__card-title">
+          {{ 'movement.detail.sections.identity' | t }}
+        </h2>
+        <dl class="movement-detail__list">
+          <div>
+            <dt>{{ 'movement.detail.fields.asset' | t }}</dt>
+            <dd>
+              <a
+                class="movement-detail__link"
+                [routerLink]="['/app/extintores', item.extinguisher.id]"
+              >
+                {{ item.extinguisher.assetCode }}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'movement.detail.fields.sequence' | t }}</dt>
+            <dd>{{ item.assetSequence }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movement.detail.fields.type' | t }}</dt>
+            <dd>{{ typeKey(item.type) | t }}</dd>
+          </div>
+          @if (item.entrySource !== null) {
+            <div>
+              <dt>{{ 'movement.detail.fields.entrySource' | t }}</dt>
+              <dd>{{ entrySourceKey(item.entrySource) | t }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'movement.detail.fields.captureMode' | t }}</dt>
+            <dd>{{ captureModeKey(item.captureMode) | t }}</dd>
+          </div>
+          @if (item.correctsMovementId !== null) {
+            <div>
+              <dt>{{ 'movement.detail.fields.corrects' | t }}</dt>
+              <dd>
+                <a
+                  class="movement-detail__link"
+                  [routerLink]="['/app/movimientos', item.correctsMovementId]"
+                >
+                  {{ 'movement.detail.viewCorrected' | t }}
+                </a>
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section
+        class="movement-detail__card"
+        aria-labelledby="movement-endpoints-title"
+      >
+        <h2 id="movement-endpoints-title" class="movement-detail__card-title">
+          {{ 'movement.detail.sections.endpoints' | t }}
+        </h2>
+        <dl class="movement-detail__list">
+          <div>
+            <dt>{{ 'movement.detail.fields.origin' | t }}</dt>
+            <dd>{{ endpointLabel(item.origin) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movement.detail.fields.destination' | t }}</dt>
+            <dd>{{ endpointLabel(item.destination) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movement.detail.fields.movedAt' | t }}</dt>
+            <dd>{{ item.movedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        class="movement-detail__card movement-detail__card--wide"
+        aria-labelledby="movement-evidence-title"
+      >
+        <h2 id="movement-evidence-title" class="movement-detail__card-title">
+          {{ 'movement.detail.sections.evidence' | t }}
+        </h2>
+        <dl class="movement-detail__list">
+          <div>
+            <dt>{{ 'movement.detail.fields.requestedBy' | t }}</dt>
+            <dd>{{ item.requestedBy ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movement.detail.fields.authorizedBy' | t }}</dt>
+            <dd>{{ item.authorizedBy ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movement.detail.fields.deliveredBy' | t }}</dt>
+            <dd>{{ item.deliveredBy ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movement.detail.fields.receivedBy' | t }}</dt>
+            <dd>{{ item.receivedBy ?? '—' }}</dd>
+          </div>
+          <div class="movement-detail__wide">
+            <dt>{{ 'movement.detail.fields.reason' | t }}</dt>
+            <dd>{{ item.reason }}</dd>
+          </div>
+          <div class="movement-detail__wide">
+            <dt>{{ 'movement.detail.fields.documentRef' | t }}</dt>
+            <dd>
+              @if (item.documentRef !== null && item.documentRef !== '') {
+                {{ item.documentRef }}
+              } @else {
+                {{ 'movement.detail.noDocumentRef' | t }}
+              }
+            </dd>
+          </div>
+          <div class="movement-detail__wide">
+            <dt>{{ 'movement.detail.fields.notes' | t }}</dt>
+            <dd>
+              @if (item.notes !== null && item.notes !== '') {
+                {{ item.notes }}
+              } @else {
+                {{ 'movement.detail.noNotes' | t }}
+              }
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        class="movement-detail__card movement-detail__card--wide"
+        aria-labelledby="movement-audit-title"
+      >
+        <h2 id="movement-audit-title" class="movement-detail__card-title">
+          {{ 'movement.detail.sections.audit' | t }}
+        </h2>
+        <dl class="movement-detail__list">
+          <div>
+            <dt>{{ 'movement.detail.fields.createdBy' | t }}</dt>
+            <dd>{{ item.createdBy?.fullName ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movement.detail.fields.createdAt' | t }}</dt>
+            <dd>{{ item.createdAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  }
+</section>

@@ -72,6 +72,19 @@
       >
         {{ 'extinguisherDetail.label' | t }}
       </a>
+      @for (action of movementActions(); track action.type) {
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="[
+            '/app/extintores',
+            item.id,
+            'movimiento',
+            action.type,
+          ]"
+        >
+          {{ action.label }}
+        </a>
+      }
     </div>
 
     <div class="detail__grid">
@@ -220,10 +233,23 @@
           <div>
             <dt>{{ 'extinguisherDetail.fields.movementCount' | t }}</dt>
             <dd>
-              {{
-                'extinguisherDetail.movements'
-                  | t: { count: item.movementCount }
-              }}
+              @if (canReadMovements()) {
+                <a
+                  class="detail__link"
+                  routerLink="/app/movimientos"
+                  [queryParams]="{ assetCode: item.assetCode }"
+                >
+                  {{
+                    'extinguisherDetail.movements'
+                      | t: { count: item.movementCount }
+                  }}
+                </a>
+              } @else {
+                {{
+                  'extinguisherDetail.movements'
+                    | t: { count: item.movementCount }
+                }}
+              }
             </dd>
           </div>
           <div>

@@ -1,0 +1,129 @@
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 72rem;
+}
+
+.wizard__back {
+  align-self: flex-start;
+  color: var(--site-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.wizard__back:hover {
+  text-decoration: underline;
+}
+
+.wizard__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.wizard__title {
+  font-size: 1.5rem;
+}
+
+.wizard__subtitle {
+  max-width: 70ch;
+  color: var(--site-muted);
+}
+
+.wizard__loading {
+  padding: 1.5rem;
+  border: 1px dashed var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  text-align: center;
+}
+
+.wizard__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.wizard__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.wizard__section-title {
+  font-size: 1.05rem;
+}
+
+.wizard__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.wizard__summary dt {
+  color: var(--site-muted);
+  font-size: 0.875rem;
+}
+
+.wizard__summary dd {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.wizard__mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-weight: 600;
+}
+
+.wizard__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.wizard__wide {
+  grid-column: 1 / -1;
+}
+
+.wizard__optional {
+  color: var(--site-muted);
+  font-weight: 400;
+}
+
+.wizard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.wizard__alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.wizard__reference {
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .wizard__actions {
+    flex-direction: column-reverse;
+  }
+
+  .wizard__actions .site-button {
+    width: 100%;
+  }
+}

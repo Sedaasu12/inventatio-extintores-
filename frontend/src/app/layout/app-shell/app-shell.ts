@@ -40,6 +40,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     exact: false,
   },
   {
+    labelKey: 'nav.movements',
+    path: '/app/movimientos',
+    permission: 'movements.read',
+    exact: false,
+  },
+  {
     labelKey: 'nav.scan',
     path: '/app/escanear',
     permission: 'extinguishers.read',

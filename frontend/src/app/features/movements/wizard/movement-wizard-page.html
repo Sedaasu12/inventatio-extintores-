@@ -1,0 +1,356 @@
+<section class="wizard" aria-labelledby="movement-wizard-title">
+  <a class="wizard__back" [routerLink]="['/app/extintores', extinguisherId]">
+    <span aria-hidden="true">←</span>
+    {{ 'movement.wizard.back' | t }}
+  </a>
+
+  <header class="wizard__header">
+    <h1 id="movement-wizard-title" class="wizard__title">
+      {{ pageTitle() }}
+    </h1>
+    <p class="wizard__subtitle">{{ 'movement.wizard.subtitle' | t }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="wizard__loading" role="status">
+      {{ 'movement.wizard.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (detail(); as item) {
+    @if (unavailableMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id]"
+        >
+          {{ 'movement.wizard.back' | t }}
+        </a>
+      </div>
+    } @else {
+      <form
+        class="wizard__form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        novalidate
+      >
+        <section class="wizard__section" aria-labelledby="wizard-asset-title">
+          <h2 id="wizard-asset-title" class="wizard__section-title">
+            {{ 'movement.wizard.sections.asset' | t }}
+          </h2>
+          <dl class="wizard__summary">
+            <div>
+              <dt>{{ 'movement.wizard.fields.asset' | t }}</dt>
+              <dd class="wizard__mono">{{ item.assetCode }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'movement.wizard.fields.type' | t }}</dt>
+              <dd>{{ item.type.name }} ({{ item.type.code }})</dd>
+            </div>
+            <div>
+              <dt>{{ 'movement.wizard.fields.origin' | t }}</dt>
+              <dd>{{ originLabel(item) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'movement.wizard.fields.logisticsStatus' | t }}</dt>
+              <dd>{{ logisticsKey(item) | t }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'movement.wizard.fields.condition' | t }}</dt>
+              <dd>{{ conditionKey(item.technicalCondition) | t }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          class="wizard__section"
+          aria-labelledby="wizard-destination-title"
+        >
+          <h2 id="wizard-destination-title" class="wizard__section-title">
+            {{ 'movement.wizard.sections.destination' | t }}
+          </h2>
+
+          <div class="site-field">
+            <label for="destinationLocationId">
+              {{ 'movement.wizard.fields.destination' | t }}
+            </label>
+            <select
+              id="destinationLocationId"
+              formControlName="destinationLocationId"
+              [attr.aria-invalid]="showError('destinationLocationId')"
+              [attr.aria-describedby]="
+                showError('destinationLocationId')
+                  ? 'destinationLocationId-error'
+                  : null
+              "
+            >
+              <option value="">
+                {{ 'movement.wizard.destinationPlaceholder' | t }}
+              </option>
+              @for (group of destinationGroups(); track group.sede.id) {
+                <optgroup [label]="group.sede.name">
+                  @for (option of group.options; track option.id) {
+                    <option [value]="option.id">
+                      {{ option.name }} ({{ option.code }})
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+            @if (showError('destinationLocationId')) {
+              <p id="destinationLocationId-error" class="site-field__error">
+                {{ errorKey('destinationLocationId') | t }}
+              </p>
+            }
+            @if (!hasDestinations()) {
+              <p class="site-field__hint">
+                {{ 'movement.wizard.noDestinations' | t }}
+              </p>
+            }
+          </div>
+        </section>
+
+        <section class="wizard__section" aria-labelledby="wizard-data-title">
+          <h2 id="wizard-data-title" class="wizard__section-title">
+            {{ 'movement.wizard.sections.data' | t }}
+          </h2>
+
+          <div class="wizard__grid">
+            <div class="site-field">
+              <label for="movedAt">
+                {{ 'movement.wizard.fields.movedAt' | t }}
+              </label>
+              <input
+                id="movedAt"
+                type="datetime-local"
+                step="1"
+                formControlName="movedAt"
+                [attr.aria-invalid]="showError('movedAt')"
+                [attr.aria-describedby]="
+                  showError('movedAt') ? 'movedAt-error' : null
+                "
+              />
+              @if (showError('movedAt')) {
+                <p id="movedAt-error" class="site-field__error">
+                  {{ errorKey('movedAt') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="requestedBy">
+                {{ 'movement.wizard.fields.requestedBy' | t }}
+                @if (!requestedByRequired) {
+                  <span class="wizard__optional">
+                    ({{ 'movement.wizard.hintOptional' | t }})
+                  </span>
+                }
+              </label>
+              <input
+                id="requestedBy"
+                type="text"
+                formControlName="requestedBy"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('requestedBy')"
+                [attr.aria-describedby]="
+                  showError('requestedBy') ? 'requestedBy-error' : null
+                "
+              />
+              @if (showError('requestedBy')) {
+                <p id="requestedBy-error" class="site-field__error">
+                  {{ errorKey('requestedBy') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="authorizedBy">
+                {{ 'movement.wizard.fields.authorizedBy' | t }}
+                <span class="wizard__optional">
+                  ({{ 'movement.wizard.hintOptional' | t }})
+                </span>
+              </label>
+              <input
+                id="authorizedBy"
+                type="text"
+                formControlName="authorizedBy"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('authorizedBy')"
+                [attr.aria-describedby]="
+                  showError('authorizedBy') ? 'authorizedBy-error' : null
+                "
+              />
+              @if (showError('authorizedBy')) {
+                <p id="authorizedBy-error" class="site-field__error">
+                  {{ errorKey('authorizedBy') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="deliveredBy">
+                {{ 'movement.wizard.fields.deliveredBy' | t }}
+              </label>
+              <input
+                id="deliveredBy"
+                type="text"
+                formControlName="deliveredBy"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('deliveredBy')"
+                [attr.aria-describedby]="
+                  showError('deliveredBy') ? 'deliveredBy-error' : null
+                "
+              />
+              @if (showError('deliveredBy')) {
+                <p id="deliveredBy-error" class="site-field__error">
+                  {{ errorKey('deliveredBy') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="receivedBy">
+                {{ 'movement.wizard.fields.receivedBy' | t }}
+              </label>
+              <input
+                id="receivedBy"
+                type="text"
+                formControlName="receivedBy"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('receivedBy')"
+                [attr.aria-describedby]="
+                  showError('receivedBy') ? 'receivedBy-error' : null
+                "
+              />
+              @if (showError('receivedBy')) {
+                <p id="receivedBy-error" class="site-field__error">
+                  {{ errorKey('receivedBy') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field wizard__wide">
+              <label for="reason">
+                {{ 'movement.wizard.fields.reason' | t }}
+              </label>
+              <textarea
+                id="reason"
+                rows="3"
+                formControlName="reason"
+                [attr.aria-invalid]="showError('reason')"
+                [attr.aria-describedby]="
+                  showError('reason') ? 'reason-error' : 'reason-hint'
+                "
+              ></textarea>
+              <p id="reason-hint" class="site-field__hint">
+                {{ 'movement.wizard.hintReason' | t }}
+              </p>
+              @if (showError('reason')) {
+                <p id="reason-error" class="site-field__error">
+                  {{ errorKey('reason') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="documentRef">
+                {{ 'movement.wizard.fields.documentRef' | t }}
+                <span class="wizard__optional">
+                  ({{ 'movement.wizard.hintOptional' | t }})
+                </span>
+              </label>
+              <input
+                id="documentRef"
+                type="text"
+                formControlName="documentRef"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('documentRef')"
+                [attr.aria-describedby]="
+                  showError('documentRef') ? 'documentRef-error' : null
+                "
+              />
+              @if (showError('documentRef')) {
+                <p id="documentRef-error" class="site-field__error">
+                  {{ errorKey('documentRef') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field wizard__wide">
+              <label for="notes">
+                {{ 'movement.wizard.fields.notes' | t }}
+                <span class="wizard__optional">
+                  ({{ 'movement.wizard.hintOptional' | t }})
+                </span>
+              </label>
+              <textarea
+                id="notes"
+                rows="3"
+                formControlName="notes"
+                [attr.aria-invalid]="showError('notes')"
+                [attr.aria-describedby]="
+                  showError('notes') ? 'notes-error' : null
+                "
+              ></textarea>
+              @if (showError('notes')) {
+                <p id="notes-error" class="site-field__error">
+                  {{ errorKey('notes') | t }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (submitError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+            @if (errorReference(); as reference) {
+              <p class="wizard__reference">
+                {{ 'errors.requestId' | t: { requestId: reference } }}
+              </p>
+            }
+            <div class="wizard__alert-actions">
+              <button
+                type="button"
+                class="site-button site-button--secondary"
+                (click)="reload()"
+              >
+                {{ 'movement.wizard.reload' | t }}
+              </button>
+            </div>
+          </div>
+        }
+
+        <div class="wizard__actions">
+          <button
+            type="submit"
+            class="site-button"
+            [disabled]="submitting() || !hasDestinations()"
+          >
+            @if (submitting()) {
+              {{ 'movement.wizard.submitting' | t }}
+            } @else {
+              {{ 'movement.wizard.submit' | t }}
+            }
+          </button>
+          <a
+            class="site-button site-button--secondary"
+            [routerLink]="['/app/extintores', item.id]"
+          >
+            {{ 'common.cancel' | t }}
+          </a>
+        </div>
+      </form>
+    }
+  }
+</section>

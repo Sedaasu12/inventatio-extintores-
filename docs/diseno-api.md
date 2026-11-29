@@ -1009,8 +1009,11 @@ frontend/
           condition/
           label/
         movements/
-          movement-wizard/
-          history/
+          movements.api.ts
+          movements.models.ts
+          list/
+          detail/
+          wizard/
         scan/
           scan-page/
         locations/
@@ -1052,9 +1055,10 @@ frontend/
 | `/app/extintores/:id/editar` | Edición técnica | `extinguishers.update` + `extinguishers.read` + `catalogs.read` |
 | `/app/extintores/:id/condicion` | Cambio de condición | `extinguishers.condition` + `extinguishers.read` |
 | `/app/extintores/:id/etiqueta` | Etiqueta imprimible | `extinguishers.read` |
-| `/app/extintores/:id/movimiento/:tipo` | Wizard de movimiento | Según tipo |
+| `/app/extintores/:id/movimiento/:tipo` | Asistente de movimiento | `movements.create` + `extinguishers.read` + `locations.read` |
 | `/app/escanear` | Escáner | `extinguishers.read` |
 | `/app/movimientos` | Historial global | `movements.read` |
+| `/app/movimientos/:id` | Detalle inmutable del movimiento | `movements.read` |
 | `/app/ubicaciones` | Árbol | `locations.read` |
 | `/app/mantenimiento` | Órdenes | `maintenance.read` |
 | `/app/inspecciones` | Inspecciones | `inspections.read` |
@@ -1077,6 +1081,7 @@ ruta no reconocida muestra la página 404 sin romper la sesión vigente.
 - `ErrorInterceptor` traduce códigos estables a mensajes; no muestra trazas.
 - El alta reutiliza la `Idempotency-Key` mientras el payload no cambie y la renueva cuando cambia; el botón se bloquea durante el envío. La edición y el cambio de condición envían `rowVersion` y un 409 ofrece recargar el registro.
 - Los formularios replican las reglas del backend (orden de fechas y `NO_OPERATIVO` en un área) solo como ayuda; el servidor vuelve a validarlas.
+- El asistente de movimientos (`SALIDA`, `TRASLADO`, `RETORNO_ALMACEN`) toma el origen del activo, filtra los destinos por tipo y excluye el origen; la ficha solo muestra las acciones que `movementAvailability` considera válidas. Cada envío usa una clave de idempotencia nueva y bloquea el botón mientras está en curso.
 
 ### 9.3 Servicio de escaneo QR (puerto/adaptador)
 

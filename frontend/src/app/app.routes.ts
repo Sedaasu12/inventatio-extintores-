@@ -115,6 +115,23 @@ export const routes: Routes = [
           ).then((m) => m.ExtinguisherLabelPage),
       },
       {
+        path: 'extintores/:id/movimiento/:tipo',
+        title: 'page.title.movementWizard',
+        canActivate: [permissionGuard],
+        data: {
+          permission: [
+            'movements.create',
+            'extinguishers.read',
+            'locations.read',
+          ],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/movements/wizard/movement-wizard-page'
+          ).then((m) => m.MovementWizardPage),
+      },
+      {
         path: 'extintores/:id',
         title: 'page.title.extinguisherDetail',
         canActivate: [permissionGuard],
@@ -123,6 +140,26 @@ export const routes: Routes = [
           import(
             './features/extinguishers/detail/extinguisher-detail-page'
           ).then((m) => m.ExtinguisherDetailPage),
+      },
+      {
+        path: 'movimientos',
+        title: 'page.title.movements',
+        canActivate: [permissionGuard],
+        data: { permission: 'movements.read' },
+        loadComponent: () =>
+          import(
+            './features/movements/list/movements-list-page'
+          ).then((m) => m.MovementsListPage),
+      },
+      {
+        path: 'movimientos/:id',
+        title: 'page.title.movementDetail',
+        canActivate: [permissionGuard],
+        data: { permission: 'movements.read' },
+        loadComponent: () =>
+          import(
+            './features/movements/detail/movement-detail-page'
+          ).then((m) => m.MovementDetailPage),
       },
       {
         path: 'escanear',

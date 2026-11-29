@@ -129,6 +129,16 @@
   font-weight: 600;
 }
 
+.detail__link {
+  color: var(--site-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.detail__link:hover {
+  text-decoration: underline;
+}
+
 .detail__due-list {
   display: flex;
   flex-direction: column;

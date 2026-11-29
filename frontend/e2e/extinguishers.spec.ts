@@ -42,7 +42,12 @@ let typeId = '';
 let typeCapacity = '';
 let typeCapacityUnit = '';
 let warehouseId = '';
+/** Etiqueta de la ficha del activo: "Nombre (CÓDIGO)". */
 let warehouseLabel = '';
+/** Etiqueta de los extremos del movimiento: "CÓDIGO - Nombre". */
+let warehouseEndpoint = '';
+let areaId = '';
+let areaEndpoint = '';
 let createdExtinguisherId = '';
 let createdAssetCode = '';
 
@@ -85,15 +90,22 @@ test.beforeAll(async ({ request }) => {
   const warehouse = locations.data
     .flatMap((sede) => sede.children)
     .find((location) => location.type === 'ALMACEN');
+  const area = locations.data
+    .flatMap((sede) => sede.children)
+    .find((location) => location.type === 'AREA');
 
   expect(type, 'debe existir al menos un tipo de extintor').toBeDefined();
   expect(warehouse, 'debe existir al menos un almacén').toBeDefined();
+  expect(area, 'debe existir al menos un área').toBeDefined();
 
   typeId = type.id;
   typeCapacity = type.nominalCapacity;
   typeCapacityUnit = type.capacityUnit;
   warehouseId = warehouse!.id;
   warehouseLabel = `${warehouse!.name} (${warehouse!.code})`;
+  warehouseEndpoint = `${warehouse!.code} - ${warehouse!.name}`;
+  areaId = area!.id;
+  areaEndpoint = `${area!.code} - ${area!.name}`;
 
   const created = await request.post(`${API_URL}/extinguishers`, {
     headers: {
@@ -274,6 +286,61 @@ test('cambia la condición técnica con motivo auditado', async ({ page }) => {
     page.getByText('Condición técnica actualizada.'),
   ).toBeVisible();
   await expect(page.getByText('Observado', { exact: true }).first()).toBeVisible();
+});
+
+test('registra una salida y consulta el historial de movimientos', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto(`/app/extintores/${createdExtinguisherId}`);
+
+  await page.getByRole('link', { name: 'Registrar Salida' }).click();
+
+  await expect(page).toHaveURL(
+    new RegExp(
+      `/app/extintores/${createdExtinguisherId}/movimiento/SALIDA`,
+    ),
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Registrar Salida', level: 1 }),
+  ).toBeVisible();
+
+  await page.locator('#destinationLocationId').selectOption(areaId);
+  await page.getByLabel('Solicitado por').fill('Jefatura E2E');
+  await page.getByLabel('Entregado por').fill('Almacén E2E');
+  await page.getByLabel('Recibido por').fill('Área E2E');
+  await page
+    .getByLabel('Motivo')
+    .fill('Asignación de prueba E2E desde la interfaz');
+  await page.getByRole('button', { name: 'Registrar movimiento' }).click();
+
+  await expect(page).toHaveURL(/\/app\/movimientos\/[0-9a-f-]{36}/);
+  await expect(
+    page.getByText('Movimiento registrado correctamente.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Salida', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText(warehouseEndpoint)).toBeVisible();
+  await expect(page.getByText(areaEndpoint)).toBeVisible();
+
+  await expectNoA11yViolations(page);
+
+  await page.goto(`/app/movimientos?assetCode=${createdAssetCode}`);
+  await expect(
+    page.getByRole('heading', { name: 'Historial de movimientos', level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', {
+      name: `Abrir la ficha de ${createdAssetCode}`,
+    }),
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole('link', {
+      name: `Abrir el movimiento de Salida del activo ${createdAssetCode}`,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText('Mostrando 2 de 2 movimientos.')).toBeVisible();
 });
 
 test('resuelve el código escrito y abre la ficha desde el escaneo', async ({
