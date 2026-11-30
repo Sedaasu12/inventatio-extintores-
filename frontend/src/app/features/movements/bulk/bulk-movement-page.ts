@@ -136,7 +136,7 @@ export class BulkMovementPage {
     OPERATIONAL_MOVEMENT_TYPES.map((type) => ({
       type,
       labelKey: MOVEMENT_TYPE_LABEL_KEYS[type],
-      ...bulkTypeAvailability(type, this.items()),
+      ...bulkTypeAvailability(type, this.pendingItems()),
     })),
   );
 
@@ -158,7 +158,9 @@ export class BulkMovementPage {
   );
 
   readonly noTypes = computed(
-    () => this.items().length > 0 && availableBulkTypes(this.items()).length === 0,
+    () =>
+      this.pendingItems().length > 0 &&
+      availableBulkTypes(this.pendingItems()).length === 0,
   );
 
   readonly destinationGroups = computed<BulkDestinationGroup[]>(() => {
