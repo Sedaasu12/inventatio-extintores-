@@ -164,6 +164,14 @@ export class ExtinguisherListPage {
   readonly canCreate = computed(() =>
     this.permissions.has('extinguishers.create'),
   );
+  readonly canBulkMove = computed(
+    () =>
+      this.permissions.has('movements.create') &&
+      this.permissions.has('locations.read'),
+  );
+
+  readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  readonly selectedCount = computed(() => this.selectedIds().size);
 
   readonly form = this.formBuilder.nonNullable.group({
     q: ['', [Validators.maxLength(100)]],
@@ -217,6 +225,14 @@ export class ExtinguisherListPage {
   });
 
   readonly columns = computed<DataTableColumn[]>(() => [
+    ...(this.canBulkMove()
+      ? [
+          {
+            key: 'selection',
+            header: this.i18n.translate('inventory.selection.column'),
+          },
+        ]
+      : []),
     {
       key: 'assetCode',
       header: this.i18n.translate('inventory.columns.assetCode'),
@@ -329,6 +345,38 @@ export class ExtinguisherListPage {
     this.navigateTo({ ...this.filters(), page });
   }
 
+  isSelected(id: string): boolean {
+    return this.selectedIds().has(id);
+  }
+
+  toggleSelection(id: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    const next = new Set(this.selectedIds());
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    this.selectedIds.set(next);
+  }
+
+  selectPage(): void {
+    this.selectedIds.set(new Set(this.items().map((item) => item.id)));
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  openBulkMovement(): void {
+    if (this.selectedCount() === 0) {
+      return;
+    }
+    void this.router.navigate(['/app/movimientos/masivo'], {
+      queryParams: { ids: [...this.selectedIds()].join(',') },
+    });
+  }
+
   retry(): void {
     this.load(this.filters());
   }
@@ -384,6 +432,7 @@ export class ExtinguisherListPage {
           }
           this.items.set(response.data);
           this.meta.set(response.meta);
+          this.selectedIds.set(new Set());
           this.loading.set(false);
         },
         error: (error: unknown) => {

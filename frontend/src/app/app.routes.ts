@@ -184,6 +184,23 @@ export const routes: Routes = [
           ).then((m) => m.MovementsListPage),
       },
       {
+        path: 'movimientos/masivo',
+        title: 'page.title.bulkMovements',
+        canActivate: [permissionGuard],
+        data: {
+          permission: [
+            'movements.create',
+            'extinguishers.read',
+            'locations.read',
+          ],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/movements/bulk/bulk-movement-page'
+          ).then((m) => m.BulkMovementPage),
+      },
+      {
         path: 'movimientos/:id',
         title: 'page.title.movementDetail',
         canActivate: [permissionGuard],

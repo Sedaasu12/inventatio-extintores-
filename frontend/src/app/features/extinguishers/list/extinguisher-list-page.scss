@@ -86,6 +86,22 @@
   font-size: 0.9375rem;
 }
 
+.inventory__selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+}
+
+.inventory__selection-count {
+  margin-right: auto;
+  font-weight: 600;
+}
+
 .inventory__loading {
   padding: 1.5rem;
   border: 1px dashed var(--site-border);

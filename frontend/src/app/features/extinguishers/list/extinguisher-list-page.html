@@ -159,6 +159,41 @@
     } @else {
       <p class="inventory__summary">{{ resultsSummary() }}</p>
 
+      @if (canBulkMove()) {
+        <div
+          class="inventory__selection"
+          role="group"
+          [attr.aria-label]="'inventory.selection.group' | t"
+        >
+          <span class="inventory__selection-count" aria-live="polite">
+            {{ 'inventory.selection.selected' | t: { count: selectedCount() } }}
+          </span>
+          <button
+            type="button"
+            class="site-button site-button--secondary"
+            (click)="selectPage()"
+          >
+            {{ 'inventory.selection.selectPage' | t }}
+          </button>
+          <button
+            type="button"
+            class="site-button site-button--secondary"
+            [disabled]="selectedCount() === 0"
+            (click)="clearSelection()"
+          >
+            {{ 'inventory.selection.clear' | t }}
+          </button>
+          <button
+            type="button"
+            class="site-button"
+            [disabled]="selectedCount() === 0"
+            (click)="openBulkMovement()"
+          >
+            {{ 'inventory.selection.register' | t }}
+          </button>
+        </div>
+      }
+
       <app-data-table
         [caption]="tableCaption()"
         [columns]="columns()"
@@ -178,6 +213,18 @@
   <ng-template #row let-item>
     @let row = $any(item);
     <tr>
+      @if (canBulkMove()) {
+        <td>
+          <input
+            type="checkbox"
+            [checked]="isSelected(row.id)"
+            (change)="toggleSelection(row.id, $event)"
+            [attr.aria-label]="
+              'inventory.selection.select' | t: { assetCode: row.assetCode }
+            "
+          />
+        </td>
+      }
       <td>
         <a
           class="inventory__code"

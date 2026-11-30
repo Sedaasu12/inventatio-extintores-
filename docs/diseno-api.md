@@ -1060,6 +1060,7 @@ frontend/
 | `/app/extintores/:id/ajuste` | Ajuste de colocación | `movements.adjust` + `movements.read` + `extinguishers.read` + `locations.read` + `catalogs.read` |
 | `/app/escanear` | Escáner | `extinguishers.read` |
 | `/app/movimientos` | Historial global | `movements.read` |
+| `/app/movimientos/masivo` | Movimiento para varios extintores | `movements.create` + `extinguishers.read` + `locations.read` |
 | `/app/movimientos/:id` | Detalle inmutable del movimiento | `movements.read` |
 | `/app/ubicaciones` | Árbol | `locations.read` |
 | `/app/mantenimiento` | Órdenes | `maintenance.read` |

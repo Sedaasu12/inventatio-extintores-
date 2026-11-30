@@ -562,6 +562,66 @@ export const ES_PE = {
     'Se registrará un ajuste de colocación de {assetCode} hacia {target}. La colocación anterior quedará en el historial. ¿Continuar?',
   'adjustment.confirmAction': 'Confirmar ajuste',
 
+  'inventory.selection.column': 'Selección',
+  'inventory.selection.group': 'Selección de extintores',
+  'inventory.selection.select': 'Seleccionar {assetCode}',
+  'inventory.selection.selected': '{count} seleccionados',
+  'inventory.selection.selectPage': 'Seleccionar página',
+  'inventory.selection.clear': 'Limpiar selección',
+  'inventory.selection.register': 'Registrar movimiento',
+
+  'bulkMovements.title': 'Registrar movimiento a varios extintores',
+  'bulkMovements.subtitle':
+    'Se registra un movimiento por activo. Cada uno se valida y confirma por separado: un error en uno no revierte los demás.',
+  'bulkMovements.loading': 'Cargando extintores seleccionados…',
+  'bulkMovements.back': 'Volver al inventario',
+  'bulkMovements.empty':
+    'No hay extintores seleccionados. Vuelve al inventario y elige al menos uno.',
+  'bulkMovements.sections.selection': 'Extintores seleccionados',
+  'bulkMovements.sections.type': 'Tipo de movimiento',
+  'bulkMovements.sections.destination': 'Destino',
+  'bulkMovements.sections.evidence': 'Responsables y evidencia',
+  'bulkMovements.count': '{count} extintores seleccionados',
+  'bulkMovements.fields.type': 'Tipo de movimiento',
+  'bulkMovements.fields.destination': 'Destino',
+  'bulkMovements.destinationPlaceholder': 'Selecciona el destino',
+  'bulkMovements.fields.movedAt': 'Fecha y hora del movimiento',
+  'bulkMovements.fields.requestedBy': 'Solicitado por',
+  'bulkMovements.fields.deliveredBy': 'Entregado por',
+  'bulkMovements.fields.receivedBy': 'Recibido por',
+  'bulkMovements.fields.reason': 'Motivo',
+  'bulkMovements.fields.documentRef': 'Referencia documental',
+  'bulkMovements.fields.notes': 'Observaciones',
+  'bulkMovements.hintOptional': 'Opcional',
+  'bulkMovements.hintReason':
+    'Entre 5 y 500 caracteres. Se aplica a todos los movimientos.',
+  'bulkMovements.hintDestination':
+    'El destino debe ser distinto de la ubicación actual de cada extintor.',
+  'bulkMovements.submit': 'Registrar movimientos',
+  'bulkMovements.submitting': 'Registrando movimientos…',
+  'bulkMovements.confirmTitle': 'Confirmar movimientos',
+  'bulkMovements.confirmMessage':
+    'Se registrará un movimiento {type} para {count} extintores hacia {destination}. Cada activo se procesa por separado. ¿Continuar?',
+  'bulkMovements.confirmAction': 'Confirmar movimientos',
+  'bulkMovements.noTypes':
+    'Ninguno de los extintores seleccionados admite un movimiento en este momento.',
+  'bulkMovements.blockedTitle': 'Movimiento no disponible',
+  'bulkMovements.unavailable.empty': 'No hay extintores seleccionados.',
+  'bulkMovements.unavailable.mixedOrigins':
+    'Para el traslado, todos los extintores deben estar en el mismo tipo de ubicación: todos en almacenes o todos en áreas.',
+  'bulkMovements.unavailable.asset': '{assetCode}: {reason}',
+  'bulkMovements.noDestinations':
+    'No hay destinos disponibles para la selección y el tipo elegido.',
+  'bulkMovements.results.title': 'Resultado por extintor',
+  'bulkMovements.results.summary': '{success} de {total} movimientos registrados.',
+  'bulkMovements.results.success': 'Registrado',
+  'bulkMovements.results.error': 'No registrado',
+  'bulkMovements.results.open': 'Ver movimiento',
+  'bulkMovements.reload': 'Recargar activos',
+  'bulkMovements.allDone':
+    'Todos los movimientos se registraron correctamente.',
+  'bulkMovements.registerMore': 'Registrar otro movimiento',
+
   'scan.title': 'Escanear extintor',
   'scan.subtitle':
     'Usa la cámara, un lector USB 2D o escribe el código del activo. Escanear no concede acceso: la sesión y los permisos se validan siempre.',
@@ -624,6 +684,7 @@ export const ES_PE = {
   'page.title.movementWizard': 'Registrar movimiento',
   'page.title.retirement': 'Dar de baja',
   'page.title.adjustment': 'Ajustar colocación',
+  'page.title.bulkMovements': 'Movimiento a varios extintores',
   'page.title.extinguisherDetail': 'Ficha del extintor',
   'page.title.extinguisherCreate': 'Nuevo extintor',
   'page.title.extinguisherEdit': 'Editar extintor',

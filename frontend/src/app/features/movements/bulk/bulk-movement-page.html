@@ -1,0 +1,419 @@
+<section class="bulk" aria-labelledby="bulk-title">
+  <a class="bulk__back" routerLink="/app/extintores">
+    <span aria-hidden="true">←</span>
+    {{ 'bulkMovements.back' | t }}
+  </a>
+
+  <header class="bulk__header">
+    <h1 id="bulk-title" class="bulk__title">
+      {{ 'bulkMovements.title' | t }}
+    </h1>
+    <p class="bulk__subtitle">{{ 'bulkMovements.subtitle' | t }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="bulk__loading" role="status">
+      {{ 'bulkMovements.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="site-alert" role="alert">
+      <p>{{ 'bulkMovements.empty' | t }}</p>
+      <a class="site-button site-button--secondary" routerLink="/app/extintores">
+        {{ 'bulkMovements.back' | t }}
+      </a>
+    </div>
+  } @else {
+    <section class="bulk__card" aria-labelledby="bulk-selection-title">
+      <h2 id="bulk-selection-title" class="bulk__card-title">
+        {{ 'bulkMovements.sections.selection' | t }}
+      </h2>
+      <p class="bulk__count">
+        {{ 'bulkMovements.count' | t: { count: items().length } }}
+      </p>
+      <ul class="bulk__assets">
+        @for (item of items(); track item.id) {
+          <li class="bulk__asset">
+            <span class="bulk__code">{{ item.assetCode }}</span>
+            <span>{{ item.type.name }}</span>
+            <span class="bulk__muted">{{ locationLabel(item) }}</span>
+            <span class="bulk__muted">
+              {{ logisticsKey(item.logisticsStatus) | t }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    @if (allDone()) {
+      <div class="site-alert site-alert--success" role="status">
+        {{ 'bulkMovements.allDone' | t }}
+      </div>
+    } @else {
+      @if (noTypes()) {
+        <div class="site-alert" role="alert">
+          {{ 'bulkMovements.noTypes' | t }}
+        </div>
+      }
+
+      <form
+        class="bulk__form"
+        [formGroup]="form"
+        (ngSubmit)="requestConfirmation()"
+        novalidate
+      >
+        <section class="bulk__card" aria-labelledby="bulk-type-title">
+          <h2 id="bulk-type-title" class="bulk__card-title">
+            {{ 'bulkMovements.sections.type' | t }}
+          </h2>
+
+          <fieldset class="bulk__types">
+            <legend class="visually-hidden">
+              {{ 'bulkMovements.fields.type' | t }}
+            </legend>
+            @for (choice of typeChoices(); track choice.type) {
+              <label
+                class="bulk__type"
+                [class.bulk__type--disabled]="!choice.available"
+              >
+                <input
+                  type="radio"
+                  formControlName="type"
+                  [value]="choice.type"
+                  [disabled]="!choice.available"
+                />
+                <span class="bulk__type-label">
+                  {{ choice.labelKey | t }}
+                </span>
+                @if (!choice.available) {
+                  <span class="bulk__reason">{{ reasonText(choice) }}</span>
+                }
+              </label>
+            }
+          </fieldset>
+        </section>
+
+        @if (selectedType() !== '') {
+          <section
+            class="bulk__card"
+            aria-labelledby="bulk-destination-title"
+          >
+            <h2 id="bulk-destination-title" class="bulk__card-title">
+              {{ 'bulkMovements.sections.destination' | t }}
+            </h2>
+
+            <div class="site-field">
+              <label for="destinationLocationId">
+                {{ 'bulkMovements.fields.destination' | t }}
+              </label>
+              <select
+                id="destinationLocationId"
+                formControlName="destinationLocationId"
+                [attr.aria-invalid]="showError('destinationLocationId')"
+                [attr.aria-describedby]="
+                  showError('destinationLocationId')
+                    ? 'destinationLocationId-error'
+                    : 'destinationLocationId-hint'
+                "
+              >
+                <option value="">
+                  {{ 'bulkMovements.destinationPlaceholder' | t }}
+                </option>
+                @for (group of destinationGroups(); track group.sede.id) {
+                  <optgroup [label]="group.sede.name">
+                    @for (option of group.options; track option.id) {
+                      <option [value]="option.id">
+                        {{ option.name }} ({{ option.code }})
+                      </option>
+                    }
+                  </optgroup>
+                }
+              </select>
+              <p id="destinationLocationId-hint" class="site-field__hint">
+                {{ 'bulkMovements.hintDestination' | t }}
+              </p>
+              @if (showError('destinationLocationId')) {
+                <p
+                  id="destinationLocationId-error"
+                  class="site-field__error"
+                >
+                  {{ errorKey('destinationLocationId') | t }}
+                </p>
+              }
+              @if (!hasDestination()) {
+                <p class="site-field__hint">
+                  {{ 'bulkMovements.noDestinations' | t }}
+                </p>
+              }
+            </div>
+          </section>
+
+          <section class="bulk__card" aria-labelledby="bulk-evidence-title">
+            <h2 id="bulk-evidence-title" class="bulk__card-title">
+              {{ 'bulkMovements.sections.evidence' | t }}
+            </h2>
+
+            <div class="bulk__grid">
+              <div class="site-field">
+                <label for="movedAt">
+                  {{ 'bulkMovements.fields.movedAt' | t }}
+                </label>
+                <input
+                  id="movedAt"
+                  type="datetime-local"
+                  step="1"
+                  formControlName="movedAt"
+                  [attr.aria-invalid]="showError('movedAt')"
+                  [attr.aria-describedby]="
+                    showError('movedAt') ? 'movedAt-error' : null
+                  "
+                />
+                @if (showError('movedAt')) {
+                  <p id="movedAt-error" class="site-field__error">
+                    {{ errorKey('movedAt') | t }}
+                  </p>
+                }
+              </div>
+
+              <div class="site-field">
+                <label for="requestedBy">
+                  {{ 'bulkMovements.fields.requestedBy' | t }}
+                  @if (selectedType() === 'RETORNO_ALMACEN') {
+                    <span class="bulk__optional">
+                      ({{ 'bulkMovements.hintOptional' | t }})
+                    </span>
+                  }
+                </label>
+                <input
+                  id="requestedBy"
+                  type="text"
+                  formControlName="requestedBy"
+                  autocomplete="off"
+                  [attr.aria-invalid]="showError('requestedBy')"
+                  [attr.aria-describedby]="
+                    showError('requestedBy') ? 'requestedBy-error' : null
+                  "
+                />
+                @if (showError('requestedBy')) {
+                  <p id="requestedBy-error" class="site-field__error">
+                    {{ errorKey('requestedBy') | t }}
+                  </p>
+                }
+              </div>
+
+              <div class="site-field">
+                <label for="deliveredBy">
+                  {{ 'bulkMovements.fields.deliveredBy' | t }}
+                </label>
+                <input
+                  id="deliveredBy"
+                  type="text"
+                  formControlName="deliveredBy"
+                  autocomplete="off"
+                  [attr.aria-invalid]="showError('deliveredBy')"
+                  [attr.aria-describedby]="
+                    showError('deliveredBy') ? 'deliveredBy-error' : null
+                  "
+                />
+                @if (showError('deliveredBy')) {
+                  <p id="deliveredBy-error" class="site-field__error">
+                    {{ errorKey('deliveredBy') | t }}
+                  </p>
+                }
+              </div>
+
+              <div class="site-field">
+                <label for="receivedBy">
+                  {{ 'bulkMovements.fields.receivedBy' | t }}
+                </label>
+                <input
+                  id="receivedBy"
+                  type="text"
+                  formControlName="receivedBy"
+                  autocomplete="off"
+                  [attr.aria-invalid]="showError('receivedBy')"
+                  [attr.aria-describedby]="
+                    showError('receivedBy') ? 'receivedBy-error' : null
+                  "
+                />
+                @if (showError('receivedBy')) {
+                  <p id="receivedBy-error" class="site-field__error">
+                    {{ errorKey('receivedBy') | t }}
+                  </p>
+                }
+              </div>
+
+              <div class="site-field bulk__wide">
+                <label for="reason">
+                  {{ 'bulkMovements.fields.reason' | t }}
+                </label>
+                <textarea
+                  id="reason"
+                  rows="4"
+                  formControlName="reason"
+                  [attr.aria-invalid]="showError('reason')"
+                  [attr.aria-describedby]="
+                    'reason-hint' + (showError('reason') ? ' reason-error' : '')
+                  "
+                ></textarea>
+                <p id="reason-hint" class="site-field__hint">
+                  {{ 'bulkMovements.hintReason' | t }}
+                </p>
+                @if (showError('reason')) {
+                  <p id="reason-error" class="site-field__error">
+                    {{ errorKey('reason') | t }}
+                  </p>
+                }
+              </div>
+
+              <div class="site-field bulk__wide">
+                <label for="documentRef">
+                  {{ 'bulkMovements.fields.documentRef' | t }}
+                  <span class="bulk__optional">
+                    ({{ 'bulkMovements.hintOptional' | t }})
+                  </span>
+                </label>
+                <input
+                  id="documentRef"
+                  type="text"
+                  formControlName="documentRef"
+                  autocomplete="off"
+                  [attr.aria-invalid]="showError('documentRef')"
+                  [attr.aria-describedby]="
+                    showError('documentRef') ? 'documentRef-error' : null
+                  "
+                />
+                @if (showError('documentRef')) {
+                  <p id="documentRef-error" class="site-field__error">
+                    {{ errorKey('documentRef') | t }}
+                  </p>
+                }
+              </div>
+
+              <div class="site-field bulk__wide">
+                <label for="notes">
+                  {{ 'bulkMovements.fields.notes' | t }}
+                  <span class="bulk__optional">
+                    ({{ 'bulkMovements.hintOptional' | t }})
+                  </span>
+                </label>
+                <textarea
+                  id="notes"
+                  rows="3"
+                  formControlName="notes"
+                  [attr.aria-invalid]="showError('notes')"
+                  [attr.aria-describedby]="
+                    showError('notes') ? 'notes-error' : null
+                  "
+                ></textarea>
+                @if (showError('notes')) {
+                  <p id="notes-error" class="site-field__error">
+                    {{ errorKey('notes') | t }}
+                  </p>
+                }
+              </div>
+            </div>
+          </section>
+        }
+
+        @if (submitError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+          </div>
+        }
+
+        <div class="bulk__actions">
+          <a class="site-button site-button--secondary" routerLink="/app/extintores">
+            {{ 'common.cancel' | t }}
+          </a>
+          <button
+            type="submit"
+            class="site-button"
+            [disabled]="
+              submitting() || selectedType() === '' || !hasDestination()
+            "
+          >
+            @if (submitting()) {
+              {{ 'bulkMovements.submitting' | t }}
+            } @else {
+              {{ 'bulkMovements.submit' | t }}
+            }
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (results().length > 0) {
+      <section
+        class="bulk__card"
+        aria-labelledby="bulk-results-title"
+        aria-live="polite"
+      >
+        <h2 id="bulk-results-title" class="bulk__card-title">
+          {{ 'bulkMovements.results.title' | t }}
+        </h2>
+        <p class="bulk__count">{{ resultsSummary() }}</p>
+
+        <ul class="bulk__results">
+          @for (result of results(); track result.extinguisherId) {
+            <li
+              class="bulk__result"
+              [class.bulk__result--error]="!result.ok"
+            >
+              <span class="bulk__code">{{ result.assetCode }}</span>
+              <span class="bulk__result-state">
+                {{
+                  (result.ok
+                    ? 'bulkMovements.results.success'
+                    : 'bulkMovements.results.error'
+                  ) | t
+                }}
+              </span>
+              <span class="bulk__muted">{{ result.message }}</span>
+              @if (result.movementId; as movementId) {
+                <a
+                  class="bulk__result-link"
+                  [routerLink]="['/app/movimientos', movementId]"
+                >
+                  {{ 'bulkMovements.results.open' | t }}
+                </a>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (!allDone()) {
+          <div class="bulk__actions">
+            <button
+              type="button"
+              class="site-button site-button--secondary"
+              [disabled]="submitting()"
+              (click)="retry()"
+            >
+              {{ 'bulkMovements.reload' | t }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+
+    <app-confirm-dialog
+      [open]="confirmOpen()"
+      [title]="'bulkMovements.confirmTitle' | t"
+      [message]="confirmMessage()"
+      [confirmLabel]="'bulkMovements.confirmAction' | t"
+      (confirmed)="confirm()"
+      (cancelled)="cancelConfirmation()"
+    />
+  }
+</section>

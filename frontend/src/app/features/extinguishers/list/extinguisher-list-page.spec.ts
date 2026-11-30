@@ -247,4 +247,36 @@ describe('ExtinguisherListPage', () => {
     expect(host.querySelector('a[href="/app/extintores/nuevo"]')).not.toBeNull();
     expect(text(fixture)).toContain('Nuevo extintor');
   });
+
+  it('selecciona activos y abre el movimiento masivo', () => {
+    const { fixture, page, router } = setup();
+    const host = fixture.nativeElement as HTMLElement;
+    const checkbox = host.querySelector(
+      'input[type="checkbox"][aria-label="Seleccionar EXT-000001"]',
+    ) as HTMLInputElement | null;
+
+    expect(checkbox).not.toBeNull();
+    checkbox!.click();
+    fixture.detectChanges();
+
+    expect(page.selectedCount()).toBe(1);
+    expect(text(fixture)).toContain('1 seleccionados');
+
+    page.openBulkMovement();
+
+    expect(router.navigate).toHaveBeenCalledWith(
+      ['/app/movimientos/masivo'],
+      { queryParams: { ids: 'ext-1' } },
+    );
+  });
+
+  it('selecciona la página y limpia la selección', () => {
+    const { page } = setup();
+
+    page.selectPage();
+    expect(page.selectedCount()).toBe(1);
+
+    page.clearSelection();
+    expect(page.selectedCount()).toBe(0);
+  });
 });

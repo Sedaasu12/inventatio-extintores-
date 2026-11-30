@@ -1332,6 +1332,31 @@ npm run e2e
 - **Pruebas:** 6 unitarias de la pantalla y un flujo E2E que reactiva el activo
   retirado ajustándolo a un almacén y verifica el movimiento `AJUSTE`.
 
+### Implementación 10C-3 (movimiento para varios extintores)
+
+- **Entrada:** el listado de inventario añade una columna de selección y una
+  barra con el conteo, «Seleccionar página», «Limpiar selección» y «Registrar
+  movimiento». Solo aparece con `movements.create` y `locations.read`. La
+  selección se reinicia al recargar la página o aplicar filtros.
+- **Ruta y permiso:** `/app/movimientos/masivo?ids=...` exige `movements.create`,
+  `extinguishers.read` y `locations.read`.
+- **Sin lote en el backend:** se envía una solicitud `POST
+  /extinguishers/:id/movements` por activo, con el origen actual de cada uno, su
+  `rowVersion` y una `Idempotency-Key` propia. El cliente nunca inventa el origen
+  ni reutiliza la versión de otro activo.
+- **Tipos disponibles:** un tipo solo se ofrece si todos los activos lo admiten.
+  El traslado exige además orígenes del mismo tipo (todos almacenes o todas
+  áreas). Los tipos no disponibles muestran el motivo y el activo que bloquea.
+- **Destino:** se deriva del tipo y del origen (área para salida, almacén para
+  retorno y el mismo tipo de origen para traslado) y se excluyen las ubicaciones
+  actuales de todos los seleccionados.
+- **Resultados:** cada activo se confirma o falla por separado. La pantalla
+  muestra el resultado por extintor, enlaza los movimientos creados y permite
+  reintentar solo los pendientes sin reenviar los que ya se registraron.
+- **Pruebas:** 7 unitarias de la pantalla, 7 de los cálculos de disponibilidad y
+  destino, 2 de selección en el listado y un flujo E2E que selecciona un activo y
+  registra su salida en lote.
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

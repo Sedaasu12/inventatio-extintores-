@@ -500,3 +500,58 @@ test('reactiva el extintor con un ajuste de colocación', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('registra un movimiento para varios extintores seleccionados', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto(`/app/extintores?q=${createdAssetCode}`);
+
+  await page
+    .getByLabel(`Seleccionar ${createdAssetCode}`)
+    .check();
+  await expect(page.getByText('1 seleccionados')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Registrar movimiento' }).click();
+
+  await expect(page).toHaveURL(/\/app\/movimientos\/masivo\?ids=/);
+  await expect(
+    page.getByRole('heading', {
+      name: 'Registrar movimiento a varios extintores',
+      level: 1,
+    }),
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole('radio', { name: 'Salida' }),
+  ).toBeChecked();
+
+  await page.locator('#destinationLocationId').selectOption(areaId);
+  await page.getByLabel('Solicitado por').fill('Jefatura masiva E2E');
+  await page.getByLabel('Entregado por').fill('Almacén masivo E2E');
+  await page.getByLabel('Recibido por').fill('Área masiva E2E');
+  await page
+    .getByLabel('Motivo')
+    .fill('Asignación masiva de prueba E2E');
+
+  await page
+    .getByRole('button', { name: 'Registrar movimientos' })
+    .click();
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Confirmar movimientos' })
+    .click();
+
+  await expect(
+    page.getByText('1 de 1 movimientos registrados.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Todos los movimientos se registraron correctamente.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Ver movimiento' }),
+  ).toBeVisible();
+
+  await expectNoA11yViolations(page);
+});
+
