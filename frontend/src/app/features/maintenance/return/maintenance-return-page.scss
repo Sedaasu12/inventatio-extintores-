@@ -1,0 +1,141 @@
+.return {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 52rem;
+}
+
+.return__back {
+  align-self: flex-start;
+  color: var(--site-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.return__back:hover {
+  text-decoration: underline;
+}
+
+.return__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.return__title {
+  font-size: 1.5rem;
+}
+
+.return__subtitle {
+  max-width: 70ch;
+  color: var(--site-muted);
+}
+
+.return__loading {
+  padding: 1.5rem;
+  border: 1px dashed var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  text-align: center;
+}
+
+.return__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.return__card-title {
+  font-size: 1.05rem;
+}
+
+.return__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.return__summary dt {
+  color: var(--site-muted);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.return__summary dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.return__link {
+  color: var(--site-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.return__link:hover {
+  text-decoration: underline;
+}
+
+.return__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.return__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.return__wide {
+  grid-column: 1 / -1;
+}
+
+.return__optional {
+  color: var(--site-muted);
+  font-weight: 400;
+}
+
+.return__required {
+  color: var(--site-danger);
+  font-weight: 700;
+}
+
+.return__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.return__alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.return__reference {
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .return__actions {
+    flex-direction: column-reverse;
+  }
+
+  .return__actions .site-button {
+    width: 100%;
+  }
+}

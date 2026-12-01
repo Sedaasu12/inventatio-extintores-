@@ -101,6 +101,24 @@
           {{ 'extinguisherDetail.adjust' | t }}
         </a>
       }
+      @if (canSendToMaintenance()) {
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id, 'mantenimiento']"
+        >
+          {{ 'extinguisherDetail.sendToMaintenance' | t }}
+        </a>
+      }
+      @if (canReadMaintenance()) {
+        @if (item.openMaintenanceOrder; as order) {
+          <a
+            class="site-button site-button--secondary"
+            [routerLink]="['/app/mantenimiento', order.id]"
+          >
+            {{ 'extinguisherDetail.viewMaintenanceOrder' | t }}
+          </a>
+        }
+      }
     </div>
 
     <div class="detail__grid">

@@ -49,7 +49,7 @@ describe('I18nService (D-30)', () => {
   it('muestra el mensaje en español del servidor para códigos no mapeados', () => {
     const error = new ApiClientError(
       422,
-      'ORIGIN_MISMATCH',
+      'SOME_UNMAPPED_CODE',
       'El origen no coincide con la ubicación actual.',
     );
 

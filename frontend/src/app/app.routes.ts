@@ -164,6 +164,24 @@ export const routes: Routes = [
           ).then((m) => m.MovementWizardPage),
       },
       {
+        path: 'extintores/:id/mantenimiento',
+        title: 'page.title.maintenanceSend',
+        canActivate: [permissionGuard],
+        data: {
+          permission: [
+            'maintenance.manage',
+            'extinguishers.read',
+            'locations.read',
+            'catalogs.read',
+          ],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/maintenance/send/maintenance-send-page'
+          ).then((m) => m.MaintenanceSendPage),
+      },
+      {
         path: 'extintores/:id',
         title: 'page.title.extinguisherDetail',
         canActivate: [permissionGuard],
@@ -172,6 +190,61 @@ export const routes: Routes = [
           import(
             './features/extinguishers/detail/extinguisher-detail-page'
           ).then((m) => m.ExtinguisherDetailPage),
+      },
+      {
+        path: 'mantenimiento',
+        title: 'page.title.maintenance',
+        canActivate: [permissionGuard],
+        data: { permission: 'maintenance.read' },
+        loadComponent: () =>
+          import(
+            './features/maintenance/list/maintenance-list-page'
+          ).then((m) => m.MaintenanceListPage),
+      },
+      {
+        path: 'mantenimiento/:id/servicios/nuevo',
+        title: 'page.title.maintenanceService',
+        canActivate: [permissionGuard],
+        data: {
+          permission: [
+            'maintenance.read',
+            'maintenance.manage',
+            'catalogs.read',
+          ],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/maintenance/service/maintenance-service-page'
+          ).then((m) => m.MaintenanceServicePage),
+      },
+      {
+        path: 'mantenimiento/:id/retorno',
+        title: 'page.title.maintenanceReturn',
+        canActivate: [permissionGuard],
+        data: {
+          permission: [
+            'maintenance.read',
+            'maintenance.manage',
+            'locations.read',
+            'catalogs.read',
+          ],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/maintenance/return/maintenance-return-page'
+          ).then((m) => m.MaintenanceReturnPage),
+      },
+      {
+        path: 'mantenimiento/:id',
+        title: 'page.title.maintenanceOrder',
+        canActivate: [permissionGuard],
+        data: { permission: 'maintenance.read' },
+        loadComponent: () =>
+          import(
+            './features/maintenance/detail/maintenance-detail-page'
+          ).then((m) => m.MaintenanceDetailPage),
       },
       {
         path: 'movimientos',

@@ -1,0 +1,274 @@
+<section class="order" aria-labelledby="order-title">
+  <a class="order__back" routerLink="/app/mantenimiento">
+    <span aria-hidden="true">←</span>
+    {{ 'maintenance.order.back' | t }}
+  </a>
+
+  @if (successMessage(); as message) {
+    <div class="site-alert site-alert--success" role="status">
+      {{ message }}
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="order__loading" role="status">
+      {{ 'maintenance.order.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (order(); as item) {
+    <header class="order__header">
+      <div>
+        <p class="order__eyebrow">{{ item.extinguisher.assetCode }}</p>
+        <h1 id="order-title" class="order__title">
+          {{ 'maintenance.order.title' | t }}
+        </h1>
+        <p class="order__subtitle">{{ destinationLabel(item) }}</p>
+      </div>
+      <app-status-chip
+        [label]="statusKey(item.status) | t"
+        [tone]="statusTone(item.status)"
+      />
+    </header>
+
+    <div class="order__actions">
+      <a
+        class="site-button site-button--secondary"
+        [routerLink]="['/app/extintores', item.extinguisher.id]"
+      >
+        {{ 'maintenance.order.viewAsset' | t }}
+      </a>
+      @if (canRegisterService()) {
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/mantenimiento', item.id, 'servicios', 'nuevo']"
+        >
+          {{ 'maintenance.order.registerService' | t }}
+        </a>
+      }
+      @if (canReturn()) {
+        <a
+          class="site-button"
+          [routerLink]="['/app/mantenimiento', item.id, 'retorno']"
+        >
+          {{ 'maintenance.order.registerReturn' | t }}
+        </a>
+      }
+    </div>
+
+    @if (!isActive()) {
+      <div class="site-alert" role="status">
+        {{
+          (item.status === 'CERRADA'
+            ? 'maintenance.order.closedNotice'
+            : 'maintenance.order.cancelledNotice'
+          ) | t
+        }}
+      </div>
+    } @else if (needsService()) {
+      <div class="site-alert" role="status">
+        {{ 'maintenance.order.serviceRequired' | t }}
+      </div>
+    }
+
+    <div class="order__grid">
+      <section class="order__card" aria-labelledby="order-summary-title">
+        <h2 id="order-summary-title" class="order__card-title">
+          {{ 'maintenance.order.sections.summary' | t }}
+        </h2>
+        <dl class="order__list">
+          <div>
+            <dt>{{ 'maintenance.order.fields.asset' | t }}</dt>
+            <dd>
+              <a
+                class="order__link"
+                [routerLink]="['/app/extintores', item.extinguisher.id]"
+              >
+                {{ item.extinguisher.assetCode }}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.destinationKind' | t }}</dt>
+            <dd>{{ destinationKindKey(item) | t }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.destination' | t }}</dt>
+            <dd>{{ destinationLabel(item) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.status' | t }}</dt>
+            <dd>
+              <app-status-chip
+                [label]="statusKey(item.status) | t"
+                [tone]="statusTone(item.status)"
+              />
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.openedAt' | t }}</dt>
+            <dd>{{ item.openedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.expectedReturnDate' | t }}</dt>
+            <dd>{{ item.expectedReturnDate | appDate }}</dd>
+          </div>
+          @if (item.closedAt !== null) {
+            <div>
+              <dt>{{ 'maintenance.order.fields.closedAt' | t }}</dt>
+              <dd>{{ item.closedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'maintenance.order.fields.reason' | t }}</dt>
+            <dd>{{ item.reason }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.authorizedBy' | t }}</dt>
+            <dd>{{ item.authorizedBy ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.documentRef' | t }}</dt>
+            <dd>{{ item.documentRef ?? ('maintenance.order.noDocumentRef' | t) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.createdBy' | t }}</dt>
+            <dd>{{ createdByName(item) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'maintenance.order.fields.createdAt' | t }}</dt>
+            <dd>{{ item.createdAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+        </dl>
+
+        <h3 class="order__subheading">
+          {{ 'maintenance.order.fields.notes' | t }}
+        </h3>
+        @if (item.notes !== null && item.notes !== '') {
+          <p class="order__notes">{{ item.notes }}</p>
+        } @else {
+          <p class="order__muted">{{ 'maintenance.order.noNotes' | t }}</p>
+        }
+      </section>
+
+      <section class="order__card" aria-labelledby="order-movements-title">
+        <h2 id="order-movements-title" class="order__card-title">
+          {{ 'maintenance.order.sections.movements' | t }}
+        </h2>
+        <dl class="order__list">
+          <div>
+            <dt>{{ 'maintenance.order.fields.sentMovement' | t }}</dt>
+            <dd>
+              <a
+                class="order__link"
+                [routerLink]="['/app/movimientos', item.sentMovementId]"
+              >
+                {{ 'maintenance.order.viewMovement' | t }}
+              </a>
+            </dd>
+          </div>
+          @if (item.returnMovementId !== null) {
+            <div>
+              <dt>{{ 'maintenance.order.fields.returnMovement' | t }}</dt>
+              <dd>
+                <a
+                  class="order__link"
+                  [routerLink]="['/app/movimientos', item.returnMovementId]"
+                >
+                  {{ 'maintenance.order.viewMovement' | t }}
+                </a>
+              </dd>
+            </div>
+          }
+        </dl>
+        @if (item.returnMovementId === null) {
+          <p class="order__muted">
+            {{ 'maintenance.order.noReturnMovement' | t }}
+          </p>
+        }
+      </section>
+    </div>
+
+    <section class="order__services" aria-labelledby="order-services-title">
+      <div class="order__services-header">
+        <h2 id="order-services-title" class="order__card-title">
+          {{ 'maintenance.order.sections.services' | t }}
+        </h2>
+        @if (canRegisterService() && item.services.length > 0) {
+          <a
+            class="site-button site-button--secondary"
+            [routerLink]="['/app/mantenimiento', item.id, 'servicios', 'nuevo']"
+          >
+            {{ 'maintenance.order.registerService' | t }}
+          </a>
+        }
+      </div>
+
+      @if (item.services.length === 0) {
+        <p class="order__muted">{{ 'maintenance.order.noServices' | t }}</p>
+      } @else {
+        <app-data-table
+          [caption]="servicesCaption()"
+          [columns]="columns()"
+          [rows]="item.services"
+          [rowTemplate]="serviceRow"
+        />
+      }
+    </section>
+
+    <ng-template #serviceRow let-service>
+      @let row = $any(service);
+      <tr>
+        <td>{{ serviceTypeKey(row.serviceType) | t }}</td>
+        <td>{{ row.performedAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
+        <td>
+          <app-status-chip
+            [label]="serviceResultKey(row.result) | t"
+            [tone]="serviceResultTone(row.result)"
+          />
+        </td>
+        <td>{{ performedByLabel(row) }}</td>
+        <td>{{ row.nextDueDate | appDate }}</td>
+        <td>
+          @if (row.certificateNo !== null || row.certificateDate !== null) {
+            <span class="order__mono">{{ row.certificateNo ?? '—' }}</span>
+            @if (row.certificateDate !== null) {
+              <span class="order__muted">
+                · {{ row.certificateDate | appDate }}
+              </span>
+            }
+          } @else {
+            —
+          }
+        </td>
+        <td>
+          @if (row.cost !== null) {
+            {{ row.cost | appNumber }} {{ currencyLabel(row.currency) }}
+          } @else {
+            —
+          }
+        </td>
+        <td>
+          @if (row.documentRef !== null) {
+            <span class="order__mono">{{ row.documentRef }}</span>
+          }
+          @if (row.notes !== null) {
+            <span class="order__notes-cell">{{ row.notes }}</span>
+          }
+          @if (row.documentRef === null && row.notes === null) {
+            —
+          }
+        </td>
+      </tr>
+    </ng-template>
+  }
+</section>

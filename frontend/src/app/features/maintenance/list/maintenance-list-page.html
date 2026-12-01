@@ -1,0 +1,191 @@
+<section class="maintenance" aria-labelledby="maintenance-title">
+  <header class="maintenance__header">
+    <div>
+      <h1 id="maintenance-title" class="maintenance__title">
+        {{ 'maintenance.title' | t }}
+      </h1>
+      <p class="maintenance__subtitle">{{ 'maintenance.subtitle' | t }}</p>
+    </div>
+    <a class="site-button site-button--secondary" routerLink="/app/extintores">
+      {{ 'maintenance.goToInventory' | t }}
+    </a>
+  </header>
+
+  <form
+    class="maintenance__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="maintenance-filters-title"
+  >
+    <h2 id="maintenance-filters-title" class="maintenance__filters-title">
+      {{ 'maintenance.filters.title' | t }}
+    </h2>
+
+    <div class="maintenance__filters-grid">
+      <div class="site-field">
+        <label for="filter-status">{{ 'maintenance.filters.status' | t }}</label>
+        <select id="filter-status" formControlName="status">
+          <option value="">{{ 'maintenance.filters.allStatuses' | t }}</option>
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field maintenance__search">
+        <label for="filter-asset-code">
+          {{ 'maintenance.filters.assetCode' | t }}
+        </label>
+        <input
+          id="filter-asset-code"
+          type="search"
+          formControlName="assetCode"
+          autocomplete="off"
+          [placeholder]="'maintenance.filters.assetCodePlaceholder' | t"
+        />
+      </div>
+
+      @if (canReadCatalogs()) {
+        <div class="site-field">
+          <label for="filter-provider">
+            {{ 'maintenance.filters.provider' | t }}
+          </label>
+          <select id="filter-provider" formControlName="providerId">
+            <option value="">{{ 'maintenance.filters.allProviders' | t }}</option>
+            @for (provider of providers(); track provider.id) {
+              <option [value]="provider.id">
+                {{ provider.name }} ({{ provider.code }})
+              </option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (canReadLocations()) {
+        <div class="site-field">
+          <label for="filter-workshop">
+            {{ 'maintenance.filters.workshop' | t }}
+          </label>
+          <select id="filter-workshop" formControlName="workshopLocationId">
+            <option value="">{{ 'maintenance.filters.allWorkshops' | t }}</option>
+            @for (workshop of workshops(); track workshop.id) {
+              <option [value]="workshop.id">
+                {{ workshop.name }} ({{ workshop.code }})
+              </option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="site-field">
+        <label for="filter-sort">{{ 'maintenance.filters.sort' | t }}</label>
+        <select id="filter-sort" formControlName="sort">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (filterOptionsError(); as message) {
+      <div class="site-alert maintenance__filters-error" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retryFilterOptions()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    }
+
+    <div class="maintenance__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'maintenance.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'maintenance.filters.clear' | t }}
+      </button>
+    </div>
+  </form>
+
+  <section
+    class="maintenance__results"
+    aria-live="polite"
+    [attr.aria-busy]="loading()"
+  >
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="maintenance__loading" role="status">
+        {{ 'maintenance.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state [title]="emptyTitle()" [message]="emptyMessage()" />
+    } @else {
+      <p class="maintenance__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let row = $any(item);
+    <tr>
+      <td>
+        <a
+          class="maintenance__code"
+          [routerLink]="['/app/mantenimiento', row.id]"
+          [attr.aria-label]="openOrderLabel(row)"
+        >
+          {{ row.extinguisher.assetCode }}
+        </a>
+      </td>
+      <td>{{ destinationLabel(row) }}</td>
+      <td>
+        <app-status-chip
+          [label]="statusKey(row.status) | t"
+          [tone]="statusTone(row.status)"
+        />
+      </td>
+      <td>{{ row.openedAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
+      <td>{{ row.expectedReturnDate | appDate }}</td>
+      <td>{{ row.closedAt | appDate }}</td>
+      <td>
+        <a
+          class="maintenance__action"
+          [routerLink]="['/app/mantenimiento', row.id]"
+        >
+          {{ 'maintenance.openOrderAction' | t }}
+        </a>
+      </td>
+    </tr>
+  </ng-template>
+</section>

@@ -1,0 +1,112 @@
+.maintenance {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.maintenance__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.maintenance__title {
+  font-size: 1.5rem;
+}
+
+.maintenance__subtitle {
+  max-width: 70ch;
+  color: var(--site-muted);
+}
+
+.maintenance__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.maintenance__filters-title {
+  font-size: 1.05rem;
+}
+
+.maintenance__filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.maintenance__search {
+  grid-column: span 2;
+}
+
+.maintenance__filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.maintenance__filters-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.maintenance__results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.maintenance__summary {
+  color: var(--site-muted);
+  font-size: 0.9375rem;
+}
+
+.maintenance__loading {
+  padding: 1.5rem;
+  border: 1px dashed var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  text-align: center;
+}
+
+.maintenance__code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--site-primary);
+  text-decoration: none;
+}
+
+.maintenance__code:hover,
+.maintenance__action:hover {
+  text-decoration: underline;
+}
+
+.maintenance__action {
+  color: var(--site-primary);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-alert button {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .maintenance__search {
+    grid-column: auto;
+  }
+}

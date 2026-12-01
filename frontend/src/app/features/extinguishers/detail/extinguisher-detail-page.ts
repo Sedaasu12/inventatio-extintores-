@@ -16,6 +16,7 @@ import {
 } from '../../movements/movements.models';
 import { ExtinguishersApi } from '../extinguishers.api';
 import { conditionTone, logisticsTone } from '../extinguisher-status';
+import { maintenanceSendAvailability } from '../../maintenance/maintenance.models';
 import {
   CAPACITY_UNIT_LABEL_KEYS,
   CONDITION_LABEL_KEYS,
@@ -103,6 +104,19 @@ export class ExtinguisherDetailPage {
   readonly canAdjust = computed(() =>
     this.permissions.has('movements.adjust'),
   );
+
+  readonly canReadMaintenance = computed(() =>
+    this.permissions.has('maintenance.read'),
+  );
+
+  readonly canSendToMaintenance = computed(() => {
+    const item = this.detail();
+    return (
+      item !== null &&
+      this.permissions.has('maintenance.manage') &&
+      maintenanceSendAvailability(item).available
+    );
+  });
 
   readonly logisticsTone = logisticsTone;
   readonly conditionTone = conditionTone;

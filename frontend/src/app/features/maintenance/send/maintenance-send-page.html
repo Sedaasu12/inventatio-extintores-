@@ -1,0 +1,417 @@
+<section class="send" aria-labelledby="send-title">
+  <a class="send__back" [routerLink]="['/app/extintores', id]">
+    <span aria-hidden="true">←</span>
+    {{ 'maintenance.send.back' | t }}
+  </a>
+
+  <header class="send__header">
+    <h1 id="send-title" class="send__title">
+      {{ 'maintenance.send.title' | t }}
+    </h1>
+    <p class="send__subtitle">{{ 'maintenance.send.subtitle' | t }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="send__loading" role="status">
+      {{ 'maintenance.send.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (detail(); as item) {
+    <section class="send__card" aria-labelledby="send-asset-title">
+      <h2 id="send-asset-title" class="send__card-title">
+        {{ 'maintenance.send.sections.asset' | t }}
+      </h2>
+      <dl class="send__summary">
+        <div>
+          <dt>{{ 'maintenance.send.fields.asset' | t }}</dt>
+          <dd class="send__mono">{{ item.assetCode }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'maintenance.send.fields.type' | t }}</dt>
+          <dd>{{ item.type.name }} ({{ item.type.code }})</dd>
+        </div>
+        <div>
+          <dt>{{ 'maintenance.send.fields.currentPlacement' | t }}</dt>
+          <dd>{{ currentPlacementLabel(item) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'maintenance.send.fields.status' | t }}</dt>
+          <dd class="send__chips">
+            <app-status-chip
+              [label]="logisticsKey(item) | t"
+              [tone]="logisticsTone(item.logisticsStatus)"
+            />
+            <app-status-chip
+              [label]="conditionKey(item) | t"
+              [tone]="conditionTone(item.technicalCondition)"
+            />
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    @if (isUnavailable()) {
+      <div class="site-alert" role="alert">
+        @if (availability()?.reasonKey; as reasonKey) {
+          <p>{{ reasonKey | t }}</p>
+        }
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id]"
+        >
+          {{ 'maintenance.send.back' | t }}
+        </a>
+      </div>
+    } @else if (!hasDestinationOptions()) {
+      <div class="site-alert" role="alert">
+        <p>{{ 'maintenance.send.noDestination' | t }}</p>
+      </div>
+    } @else {
+      <form
+        class="send__form"
+        [formGroup]="form"
+        (ngSubmit)="requestConfirmation()"
+        novalidate
+      >
+        <section
+          class="send__card"
+          aria-labelledby="send-destination-title"
+        >
+          <h2 id="send-destination-title" class="send__card-title">
+            {{ 'maintenance.send.sections.destination' | t }}
+          </h2>
+
+          <fieldset class="send__destination">
+            <legend>
+              {{ 'maintenance.send.fields.destinationKind' | t }}
+            </legend>
+            <label class="send__radio">
+              <input
+                type="radio"
+                formControlName="destinationKind"
+                value="EXTERNAL"
+              />
+              <span>{{ 'maintenance.send.destination.EXTERNAL' | t }}</span>
+            </label>
+            <label class="send__radio">
+              <input
+                type="radio"
+                formControlName="destinationKind"
+                value="INTERNAL"
+              />
+              <span>{{ 'maintenance.send.destination.INTERNAL' | t }}</span>
+            </label>
+          </fieldset>
+
+          @if (destinationKind() === 'EXTERNAL') {
+            <div class="site-field">
+              <label for="providerId">
+                {{ 'maintenance.send.fields.provider' | t }}
+              </label>
+              <select
+                id="providerId"
+                formControlName="providerId"
+                [attr.aria-invalid]="showError('providerId')"
+                [attr.aria-describedby]="
+                  showError('providerId') ? 'providerId-error' : null
+                "
+              >
+                <option value="">
+                  {{ 'maintenance.send.providerPlaceholder' | t }}
+                </option>
+                @for (provider of providers(); track provider.id) {
+                  <option [value]="provider.id">
+                    {{ provider.name }} ({{ provider.code }})
+                  </option>
+                }
+              </select>
+              @if (showError('providerId')) {
+                <p id="providerId-error" class="site-field__error">
+                  {{ errorKey('providerId') | t }}
+                </p>
+              }
+              @if (providers().length === 0) {
+                <p class="site-field__hint">
+                  {{ 'maintenance.send.noProviders' | t }}
+                </p>
+              }
+            </div>
+          } @else {
+            <div class="site-field">
+              <label for="workshopLocationId">
+                {{ 'maintenance.send.fields.workshop' | t }}
+              </label>
+              <select
+                id="workshopLocationId"
+                formControlName="workshopLocationId"
+                [attr.aria-invalid]="showError('workshopLocationId')"
+                [attr.aria-describedby]="
+                  showError('workshopLocationId')
+                    ? 'workshopLocationId-error'
+                    : null
+                "
+              >
+                <option value="">
+                  {{ 'maintenance.send.workshopPlaceholder' | t }}
+                </option>
+                @for (workshop of workshops(); track workshop.id) {
+                  <option [value]="workshop.id">
+                    {{ workshop.name }} ({{ workshop.code }})
+                  </option>
+                }
+              </select>
+              @if (showError('workshopLocationId')) {
+                <p id="workshopLocationId-error" class="site-field__error">
+                  {{ errorKey('workshopLocationId') | t }}
+                </p>
+              }
+              @if (workshops().length === 0) {
+                <p class="site-field__hint">
+                  {{ 'maintenance.send.noWorkshops' | t }}
+                </p>
+              }
+            </div>
+          }
+
+          <div class="site-field">
+            <label for="expectedReturnDate">
+              {{ 'maintenance.send.fields.expectedReturnDate' | t }}
+              <span class="send__optional">
+                ({{ 'maintenance.send.hintOptional' | t }})
+              </span>
+            </label>
+            <input
+              id="expectedReturnDate"
+              type="date"
+              formControlName="expectedReturnDate"
+              [attr.aria-invalid]="showError('expectedReturnDate')"
+              [attr.aria-describedby]="
+                showError('expectedReturnDate')
+                  ? 'expectedReturnDate-error'
+                  : 'expectedReturnDate-hint'
+              "
+            />
+            <p id="expectedReturnDate-hint" class="site-field__hint">
+              {{ 'maintenance.send.hintExpectedReturnDate' | t }}
+            </p>
+            @if (showError('expectedReturnDate')) {
+              <p id="expectedReturnDate-error" class="site-field__error">
+                {{ errorKey('expectedReturnDate') | t }}
+              </p>
+            }
+          </div>
+        </section>
+
+        <section class="send__card" aria-labelledby="send-evidence-title">
+          <h2 id="send-evidence-title" class="send__card-title">
+            {{ 'maintenance.send.sections.evidence' | t }}
+          </h2>
+
+          <div class="send__grid">
+            <div class="site-field">
+              <label for="movedAt">
+                {{ 'maintenance.send.fields.movedAt' | t }}
+              </label>
+              <input
+                id="movedAt"
+                type="datetime-local"
+                step="1"
+                formControlName="movedAt"
+                [attr.aria-invalid]="showError('movedAt')"
+                [attr.aria-describedby]="
+                  showError('movedAt') ? 'movedAt-error' : null
+                "
+              />
+              @if (showError('movedAt')) {
+                <p id="movedAt-error" class="site-field__error">
+                  {{ errorKey('movedAt') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="authorizedBy">
+                {{ 'maintenance.send.fields.authorizedBy' | t }}
+                <span class="send__optional">
+                  ({{ 'maintenance.send.hintOptional' | t }})
+                </span>
+              </label>
+              <input
+                id="authorizedBy"
+                type="text"
+                formControlName="authorizedBy"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('authorizedBy')"
+                [attr.aria-describedby]="
+                  showError('authorizedBy') ? 'authorizedBy-error' : null
+                "
+              />
+              @if (showError('authorizedBy')) {
+                <p id="authorizedBy-error" class="site-field__error">
+                  {{ errorKey('authorizedBy') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="deliveredBy">
+                {{ 'maintenance.send.fields.deliveredBy' | t }}
+              </label>
+              <input
+                id="deliveredBy"
+                type="text"
+                formControlName="deliveredBy"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('deliveredBy')"
+                [attr.aria-describedby]="
+                  showError('deliveredBy') ? 'deliveredBy-error' : null
+                "
+              />
+              @if (showError('deliveredBy')) {
+                <p id="deliveredBy-error" class="site-field__error">
+                  {{ errorKey('deliveredBy') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field send__wide">
+              <label for="reason">
+                {{ 'maintenance.send.fields.reason' | t }}
+              </label>
+              <textarea
+                id="reason"
+                rows="4"
+                formControlName="reason"
+                [attr.aria-invalid]="showError('reason')"
+                [attr.aria-describedby]="
+                  'reason-hint' + (showError('reason') ? ' reason-error' : '')
+                "
+              ></textarea>
+              <p id="reason-hint" class="site-field__hint">
+                {{ 'maintenance.send.hintReason' | t }}
+              </p>
+              @if (showError('reason')) {
+                <p id="reason-error" class="site-field__error">
+                  {{ errorKey('reason') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field send__wide">
+              <label for="documentRef">
+                {{ 'maintenance.send.fields.documentRef' | t }}
+                @if (destinationKind() === 'EXTERNAL') {
+                  <span class="send__required">*</span>
+                }
+              </label>
+              <input
+                id="documentRef"
+                type="text"
+                formControlName="documentRef"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('documentRef')"
+                [attr.aria-describedby]="
+                  'documentRef-hint' +
+                  (showError('documentRef') ? ' documentRef-error' : '')
+                "
+              />
+              <p id="documentRef-hint" class="site-field__hint">
+                {{
+                  (destinationKind() === 'EXTERNAL'
+                    ? 'maintenance.send.hintDocumentRefExternal'
+                    : 'maintenance.send.hintDocumentRefInternal'
+                  ) | t
+                }}
+              </p>
+              @if (showError('documentRef')) {
+                <p id="documentRef-error" class="site-field__error">
+                  {{ errorKey('documentRef') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field send__wide">
+              <label for="notes">
+                {{ 'maintenance.send.fields.notes' | t }}
+                <span class="send__optional">
+                  ({{ 'maintenance.send.hintOptional' | t }})
+                </span>
+              </label>
+              <textarea
+                id="notes"
+                rows="3"
+                formControlName="notes"
+                [attr.aria-invalid]="showError('notes')"
+                [attr.aria-describedby]="
+                  showError('notes') ? 'notes-error' : null
+                "
+              ></textarea>
+              @if (showError('notes')) {
+                <p id="notes-error" class="site-field__error">
+                  {{ errorKey('notes') | t }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (submitError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+            @if (errorReference(); as reference) {
+              <p class="send__reference">
+                {{ 'errors.requestId' | t: { requestId: reference } }}
+              </p>
+            }
+            @if (showReload()) {
+              <div class="send__alert-actions">
+                <button
+                  type="button"
+                  class="site-button site-button--secondary"
+                  (click)="reload()"
+                >
+                  {{ 'maintenance.send.reload' | t }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="send__actions">
+          <a
+            class="site-button site-button--secondary"
+            [routerLink]="['/app/extintores', item.id]"
+          >
+            {{ 'common.cancel' | t }}
+          </a>
+          <button type="submit" class="site-button" [disabled]="submitting()">
+            @if (submitting()) {
+              {{ 'maintenance.send.submitting' | t }}
+            } @else {
+              {{ 'maintenance.send.submit' | t }}
+            }
+          </button>
+        </div>
+      </form>
+
+      <app-confirm-dialog
+        [open]="confirmOpen()"
+        [title]="'maintenance.send.confirmTitle' | t"
+        [message]="confirmMessage()"
+        [confirmLabel]="'maintenance.send.confirmAction' | t"
+        (confirmed)="confirm()"
+        (cancelled)="cancelConfirmation()"
+      />
+    }
+  }
+</section>

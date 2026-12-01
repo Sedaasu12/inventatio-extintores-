@@ -166,11 +166,12 @@ export interface RetireExtinguisherPayload {
 
 export type AdjustmentPlacement = 'INTERNAL' | 'EXTERNAL';
 
-/** Contraparte externa activa que puede recibir un ajuste de colocación. */
+/** Contraparte externa activa que puede recibir un ajuste o un envío. */
 export interface ExternalPartyOption {
   id: string;
   code: string;
   name: string;
+  partyType?: string;
   active: boolean;
 }
 

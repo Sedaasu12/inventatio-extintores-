@@ -1357,6 +1357,44 @@ npm run e2e
   destino, 2 de selección en el listado y un flujo E2E que selecciona un activo y
   registra su salida en lote.
 
+### Implementación 10D (mantenimiento)
+
+- **Listado y detalle:** `/app/mantenimiento` (`maintenance.read`) consulta
+  `GET /maintenance-orders` con filtros por estado, activo, proveedor, taller y
+  orden, y pagina en servidor. `/app/mantenimiento/:id` muestra el resumen, los
+  movimientos asociados y los servicios; las acciones de servicio y retorno solo
+  aparecen con `maintenance.manage`, orden activa y, para el retorno, al menos un
+  servicio registrado.
+- **Envío:** `/app/extintores/:id/mantenimiento` exige `maintenance.manage`,
+  `extinguishers.read`, `locations.read` y `catalogs.read`. El destino es
+  exactamente un proveedor externo activo (`PROVEEDOR_MANTENIMIENTO`/`TALLER`) o
+  un taller interno activo. Un proveedor externo exige referencia documental; un
+  taller interno no. El origen y la `rowVersion` los valida el servidor. Si no
+  hay proveedores pero sí talleres, el formulario arranca en taller interno.
+- **Servicios:** `/app/mantenimiento/:id/servicios/nuevo` registra
+  `MANTENIMIENTO`, `RECARGA`, `REPARACION` o `PRUEBA_HIDROSTATICA` con resultado,
+  fechas y certificado opcionales. En una orden externa el proveedor se toma de la
+  orden; en una interna el responsable es el usuario autenticado (suposición
+  documentada: `maintenance.manage` no incluye `users.read`). El costo y la moneda
+  se informan juntos o quedan ambos vacíos, sin moneda por defecto (D-29).
+- **Retorno:** `/app/mantenimiento/:id/retorno` exige un destino `ALMACEN`/`AREA`
+  activo, al menos un servicio, `receivedBy`, motivo, `rowVersion` y, si la orden
+  es externa, referencia documental. La fecha por defecto es posterior al envío,
+  al último servicio y al instante actual. El servidor cierra la orden
+  (`CERRADA`), registra `RETORNO_MANTENIMIENTO` y actualiza la colocación en una
+  transacción.
+- **Doble envío y errores:** envío, servicio y retorno generan una
+  `Idempotency-Key` por intento y bloquean el botón mientras `submitting` está
+  activo. Envío y retorno confirman con `ConfirmDialogComponent`; un
+  `CONCURRENCY_CONFLICT` ofrece recargar la orden.
+- **Corrección reactiva:** el selector de destino del envío usa una señal
+  actualizada con `valueChanges`; así el formulario cambia entre proveedor y
+  taller sin depender de una lectura no reactiva del formulario.
+- **Pruebas:** 5 unitarias del listado, 7 del detalle, 7 del envío, 6 de servicios
+  y 8 del retorno (179/179 en total), más un flujo E2E que envía a un taller
+  interno, registra un servicio, cierra la orden con el retorno y verifica que ya
+  no admite acciones (16/16 E2E).
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

@@ -15,9 +15,13 @@ const PARTY_PAGE_SIZE = 100;
 export class ExternalPartiesApi {
   private readonly api = inject(ApiClient);
 
-  listActive(): Observable<ExternalPartyListResponse> {
+  listActive(partyType?: string): Observable<ExternalPartyListResponse> {
     return this.api.get<ExternalPartyListResponse>('/external-parties', {
-      params: { active: 'true', pageSize: PARTY_PAGE_SIZE },
+      params: {
+        active: 'true',
+        pageSize: PARTY_PAGE_SIZE,
+        partyType,
+      },
     });
   }
 }

@@ -48,6 +48,7 @@ let warehouseLabel = '';
 let warehouseEndpoint = '';
 let areaId = '';
 let areaEndpoint = '';
+let workshopId = '';
 let createdExtinguisherId = '';
 let createdAssetCode = '';
 
@@ -93,10 +94,14 @@ test.beforeAll(async ({ request }) => {
   const area = locations.data
     .flatMap((sede) => sede.children)
     .find((location) => location.type === 'AREA');
+  const workshop = locations.data
+    .flatMap((sede) => sede.children)
+    .find((location) => location.type === 'TALLER');
 
   expect(type, 'debe existir al menos un tipo de extintor').toBeDefined();
   expect(warehouse, 'debe existir al menos un almacén').toBeDefined();
   expect(area, 'debe existir al menos un área').toBeDefined();
+  expect(workshop, 'debe existir al menos un taller interno').toBeDefined();
 
   typeId = type.id;
   typeCapacity = type.nominalCapacity;
@@ -106,6 +111,7 @@ test.beforeAll(async ({ request }) => {
   warehouseEndpoint = `${warehouse!.code} - ${warehouse!.name}`;
   areaId = area!.id;
   areaEndpoint = `${area!.code} - ${area!.name}`;
+  workshopId = workshop!.id;
 
   const created = await request.post(`${API_URL}/extinguishers`, {
     headers: {
@@ -551,6 +557,93 @@ test('registra un movimiento para varios extintores seleccionados', async ({
   await expect(
     page.getByRole('link', { name: 'Ver movimiento' }),
   ).toBeVisible();
+
+  await expectNoA11yViolations(page);
+});
+
+test('envía a un taller interno, registra un servicio y cierra la orden con el retorno', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto(`/app/extintores/${createdExtinguisherId}`);
+
+  await page.getByRole('link', { name: 'Enviar a mantenimiento' }).click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`/app/extintores/${createdExtinguisherId}/mantenimiento`),
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Enviar a mantenimiento', level: 1 }),
+  ).toBeVisible();
+
+  await page.getByRole('radio', { name: 'Taller interno' }).check();
+  await page.locator('#workshopLocationId').selectOption(workshopId);
+  await page.getByLabel('Entregado por').fill('Almacén E2E');
+  await page
+    .getByLabel('Motivo del envío')
+    .fill('Mantenimiento preventivo de prueba E2E');
+  await page.getByRole('button', { name: 'Enviar a mantenimiento' }).click();
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar envío' }).click();
+
+  await expect(page).toHaveURL(/\/app\/mantenimiento\/[0-9a-f-]{36}/);
+  await expect(
+    page.getByText('Orden de mantenimiento registrada.'),
+  ).toBeVisible();
+  await expect(page.getByText('En proveedor', { exact: true }).first()).toBeVisible();
+
+  await expectNoA11yViolations(page);
+
+  await page.getByRole('link', { name: 'Registrar servicio' }).click();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Registrar servicio de mantenimiento',
+      level: 1,
+    }),
+  ).toBeVisible();
+
+  await page.locator('#serviceType').selectOption('MANTENIMIENTO');
+  await page.locator('#result').selectOption('APROBADO');
+  await page.getByLabel('Número de certificado').fill(`CERT-E2E-${runId}`);
+  await page.getByRole('button', { name: 'Registrar servicio' }).click();
+
+  await expect(
+    page.getByText('Servicio de mantenimiento registrado.'),
+  ).toBeVisible();
+  await expect(page.getByText('Mantenimiento', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('link', { name: 'Registrar retorno' }).click();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Registrar retorno de mantenimiento',
+      level: 1,
+    }),
+  ).toBeVisible();
+
+  await page.locator('#destinationLocationId').selectOption(warehouseId);
+  await page.getByLabel('Recibido por').fill('Almacén E2E');
+  await page
+    .getByLabel('Motivo del retorno')
+    .fill('Retorno conforme tras el mantenimiento E2E');
+  await page.getByRole('button', { name: 'Registrar retorno' }).click();
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar retorno' }).click();
+
+  await expect(
+    page.getByText('Retorno de mantenimiento registrado y orden cerrada.'),
+  ).toBeVisible();
+  await expect(page.getByText('Cerrada', { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByText('La orden está cerrada; ya no admite cambios.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Registrar servicio' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Registrar retorno' }),
+  ).toHaveCount(0);
 
   await expectNoA11yViolations(page);
 });

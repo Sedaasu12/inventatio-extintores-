@@ -1,0 +1,379 @@
+<section class="service" aria-labelledby="service-title">
+  <a class="service__back" [routerLink]="['/app/mantenimiento', orderId]">
+    <span aria-hidden="true">←</span>
+    {{ 'maintenance.service.back' | t }}
+  </a>
+
+  <header class="service__header">
+    <h1 id="service-title" class="service__title">
+      {{ 'maintenance.service.title' | t }}
+    </h1>
+    <p class="service__subtitle">
+      {{ 'maintenance.service.subtitle' | t }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <p class="service__loading" role="status">
+      {{ 'maintenance.service.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (order(); as item) {
+    <section class="service__card" aria-labelledby="service-order-title">
+      <h2 id="service-order-title" class="service__card-title">
+        {{ 'maintenance.service.sections.order' | t }}
+      </h2>
+      <dl class="service__summary">
+        <div>
+          <dt>{{ 'maintenance.service.fields.asset' | t }}</dt>
+          <dd>
+            <a
+              class="service__link"
+              [routerLink]="['/app/extintores', item.extinguisher.id]"
+            >
+              {{ item.extinguisher.assetCode }}
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'maintenance.service.fields.destination' | t }}</dt>
+          <dd>{{ destinationLabel(item) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'maintenance.service.fields.orderStatus' | t }}</dt>
+          <dd>
+            <app-status-chip
+              [label]="statusKey(item.status) | t"
+              [tone]="statusTone(item.status)"
+            />
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'maintenance.service.fields.openedAt' | t }}</dt>
+          <dd>{{ item.openedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    @if (!isActive() || !canManage()) {
+      <div class="site-alert" role="alert">
+        <p>{{ 'maintenance.service.closed' | t }}</p>
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/mantenimiento', item.id]"
+        >
+          {{ 'maintenance.service.back' | t }}
+        </a>
+      </div>
+    } @else {
+      <form
+        class="service__form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        novalidate
+      >
+        <section class="service__card" aria-labelledby="service-data-title">
+          <h2 id="service-data-title" class="service__card-title">
+            {{ 'maintenance.service.sections.service' | t }}
+          </h2>
+
+          <div class="service__grid">
+            <div class="site-field">
+              <label for="serviceType">
+                {{ 'maintenance.service.fields.serviceType' | t }}
+              </label>
+              <select
+                id="serviceType"
+                formControlName="serviceType"
+                [attr.aria-invalid]="showError('serviceType')"
+                [attr.aria-describedby]="
+                  showError('serviceType') ? 'serviceType-error' : null
+                "
+              >
+                <option value="">
+                  {{ 'maintenance.service.serviceTypePlaceholder' | t }}
+                </option>
+                @for (option of serviceTypeOptions; track option.value) {
+                  <option [value]="option.value">
+                    {{ option.labelKey | t }}
+                  </option>
+                }
+              </select>
+              @if (showError('serviceType')) {
+                <p id="serviceType-error" class="site-field__error">
+                  {{ errorKey('serviceType') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="performedAt">
+                {{ 'maintenance.service.fields.performedAt' | t }}
+              </label>
+              <input
+                id="performedAt"
+                type="datetime-local"
+                step="1"
+                formControlName="performedAt"
+                [attr.aria-invalid]="showError('performedAt')"
+                [attr.aria-describedby]="
+                  showError('performedAt') ? 'performedAt-error' : null
+                "
+              />
+              @if (showError('performedAt')) {
+                <p id="performedAt-error" class="site-field__error">
+                  {{ errorKey('performedAt') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="result">
+                {{ 'maintenance.service.fields.result' | t }}
+              </label>
+              <select
+                id="result"
+                formControlName="result"
+                [attr.aria-invalid]="showError('result')"
+                [attr.aria-describedby]="
+                  showError('result') ? 'result-error' : null
+                "
+              >
+                <option value="">
+                  {{ 'maintenance.service.resultPlaceholder' | t }}
+                </option>
+                @for (option of serviceResultOptions; track option.value) {
+                  <option [value]="option.value">
+                    {{ option.labelKey | t }}
+                  </option>
+                }
+              </select>
+              @if (showError('result')) {
+                <p id="result-error" class="site-field__error">
+                  {{ errorKey('result') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="nextDueDate">
+                {{ 'maintenance.service.fields.nextDueDate' | t }}
+              </label>
+              <input
+                id="nextDueDate"
+                type="date"
+                formControlName="nextDueDate"
+                aria-describedby="nextDueDate-hint"
+              />
+              <p id="nextDueDate-hint" class="site-field__hint">
+                {{ 'maintenance.service.hintNextDueDate' | t }}
+              </p>
+            </div>
+
+            <div class="site-field service__wide">
+              <span class="service__label">
+                {{ 'maintenance.service.fields.performedBy' | t }}
+              </span>
+              <p class="service__readonly">{{ performedByLabel() }}</p>
+              <p class="site-field__hint">
+                {{ performedByHintKey() | t }}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="service__card" aria-labelledby="service-document-title">
+          <h2 id="service-document-title" class="service__card-title">
+            {{ 'maintenance.service.sections.document' | t }}
+          </h2>
+
+          <div class="service__grid">
+            <div class="site-field">
+              <label for="certificateNo">
+                {{ 'maintenance.service.fields.certificateNo' | t }}
+              </label>
+              <input
+                id="certificateNo"
+                type="text"
+                formControlName="certificateNo"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('certificateNo')"
+                [attr.aria-describedby]="
+                  showError('certificateNo') ? 'certificateNo-error' : null
+                "
+              />
+              @if (showError('certificateNo')) {
+                <p id="certificateNo-error" class="site-field__error">
+                  {{ errorKey('certificateNo') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="certificateDate">
+                {{ 'maintenance.service.fields.certificateDate' | t }}
+              </label>
+              <input
+                id="certificateDate"
+                type="date"
+                formControlName="certificateDate"
+              />
+            </div>
+
+            <div class="site-field service__wide">
+              <label for="documentRef">
+                {{ 'maintenance.service.fields.documentRef' | t }}
+              </label>
+              <input
+                id="documentRef"
+                type="text"
+                formControlName="documentRef"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('documentRef')"
+                [attr.aria-describedby]="
+                  showError('documentRef') ? 'documentRef-error' : null
+                "
+              />
+              @if (showError('documentRef')) {
+                <p id="documentRef-error" class="site-field__error">
+                  {{ errorKey('documentRef') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field service__wide">
+              <label for="notes">
+                {{ 'maintenance.service.fields.notes' | t }}
+              </label>
+              <textarea
+                id="notes"
+                rows="3"
+                formControlName="notes"
+                [attr.aria-invalid]="showError('notes')"
+                [attr.aria-describedby]="
+                  showError('notes') ? 'notes-error' : null
+                "
+              ></textarea>
+              @if (showError('notes')) {
+                <p id="notes-error" class="site-field__error">
+                  {{ errorKey('notes') | t }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="service__card" aria-labelledby="service-cost-title">
+          <h2 id="service-cost-title" class="service__card-title">
+            {{ 'maintenance.service.sections.cost' | t }}
+          </h2>
+
+          <div class="service__grid">
+            <div class="site-field">
+              <label for="cost">
+                {{ 'maintenance.service.fields.cost' | t }}
+              </label>
+              <input
+                id="cost"
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="cost"
+                [attr.aria-invalid]="showError('cost')"
+                [attr.aria-describedby]="
+                  'cost-hint' + (showError('cost') ? ' cost-error' : '')
+                "
+              />
+              @if (showError('cost')) {
+                <p id="cost-error" class="site-field__error">
+                  {{ errorKey('cost') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="currency">
+                {{ 'maintenance.service.fields.currency' | t }}
+              </label>
+              <input
+                id="currency"
+                type="text"
+                maxlength="3"
+                formControlName="currency"
+                autocomplete="off"
+                aria-describedby="currency-hint"
+                [attr.aria-invalid]="showError('currency')"
+              />
+              <p id="currency-hint" class="site-field__hint">
+                {{ 'maintenance.service.hintCurrency' | t }}
+              </p>
+              @if (showError('currency')) {
+                <p class="site-field__error">
+                  {{ errorKey('currency') | t }}
+                </p>
+              }
+            </div>
+
+            <p id="cost-hint" class="site-field__hint service__wide">
+              {{ 'maintenance.service.hintCostCurrency' | t }}
+            </p>
+          </div>
+
+          @if (submitted() && costCurrencyMismatch()) {
+            <p class="site-field__error" role="alert">
+              {{ 'maintenance.service.errorCostCurrency' | t }}
+            </p>
+          }
+        </section>
+
+        @if (submitError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+            @if (errorReference(); as reference) {
+              <p class="service__reference">
+                {{ 'errors.requestId' | t: { requestId: reference } }}
+              </p>
+            }
+            @if (showReload()) {
+              <div class="service__alert-actions">
+                <button
+                  type="button"
+                  class="site-button site-button--secondary"
+                  (click)="reload()"
+                >
+                  {{ 'maintenance.service.reload' | t }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="service__actions">
+          <a
+            class="site-button site-button--secondary"
+            [routerLink]="['/app/mantenimiento', item.id]"
+          >
+            {{ 'common.cancel' | t }}
+          </a>
+          <button type="submit" class="site-button" [disabled]="submitting()">
+            @if (submitting()) {
+              {{ 'maintenance.service.submitting' | t }}
+            } @else {
+              {{ 'maintenance.service.submit' | t }}
+            }
+          </button>
+        </div>
+      </form>
+    }
+  }
+</section>
