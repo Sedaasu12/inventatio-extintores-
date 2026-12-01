@@ -280,6 +280,26 @@ export const routes: Routes = [
           ).then((m) => m.InspectionDetailPage),
       },
       {
+        path: 'alertas/configuracion',
+        title: 'page.title.alertSettings',
+        canActivate: [permissionGuard],
+        data: { permission: 'alerts.settings' },
+        loadComponent: () =>
+          import(
+            './features/alerts/settings/alert-settings-page'
+          ).then((m) => m.AlertSettingsPage),
+      },
+      {
+        path: 'alertas',
+        title: 'page.title.alerts',
+        canActivate: [permissionGuard],
+        data: { permission: 'alerts.read' },
+        loadComponent: () =>
+          import(
+            './features/alerts/list/alerts-list-page'
+          ).then((m) => m.AlertsListPage),
+      },
+      {
         path: 'movimientos',
         title: 'page.title.movements',
         canActivate: [permissionGuard],

@@ -1,0 +1,226 @@
+<section class="alerts" aria-labelledby="alerts-title">
+  <header class="alerts__header">
+    <div>
+      <h1 id="alerts-title" class="alerts__title">
+        {{ 'alerts.title' | t }}
+      </h1>
+      <p class="alerts__subtitle">{{ 'alerts.subtitle' | t }}</p>
+    </div>
+    <div class="alerts__header-actions">
+      @if (canManageSettings()) {
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/alertas/configuracion"
+        >
+          {{ 'alerts.goToSettings' | t }}
+        </a>
+      }
+      <a class="site-button site-button--secondary" routerLink="/app/extintores">
+        {{ 'alerts.goToInventory' | t }}
+      </a>
+    </div>
+  </header>
+
+  <form
+    class="alerts__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="alerts-filters-title"
+  >
+    <h2 id="alerts-filters-title" class="alerts__filters-title">
+      {{ 'alerts.filters.title' | t }}
+    </h2>
+
+    <div class="alerts__filters-grid">
+      <div class="site-field">
+        <label for="filter-event-type">
+          {{ 'alerts.filters.eventType' | t }}
+        </label>
+        <select id="filter-event-type" formControlName="eventType">
+          <option value="">{{ 'alerts.filters.allEventTypes' | t }}</option>
+          @for (option of eventTypeOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field">
+        <label for="filter-status">{{ 'alerts.filters.status' | t }}</label>
+        <select id="filter-status" formControlName="status">
+          <option value="">{{ 'alerts.filters.allStatuses' | t }}</option>
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      @if (canReadLocations()) {
+        <div class="site-field">
+          <label for="filter-location">
+            {{ 'alerts.filters.location' | t }}
+          </label>
+          <select id="filter-location" formControlName="locationId">
+            <option value="">{{ 'alerts.filters.allLocations' | t }}</option>
+            @for (location of locationOptions(); track location.id) {
+              <option [value]="location.id">
+                {{ location.code }} · {{ location.name }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="site-field">
+        <label for="filter-asset-code">
+          {{ 'alerts.filters.assetCode' | t }}
+        </label>
+        <input
+          id="filter-asset-code"
+          type="search"
+          formControlName="assetCode"
+          autocomplete="off"
+          [placeholder]="'alerts.filters.assetCodePlaceholder' | t"
+        />
+      </div>
+
+      <div class="site-field">
+        <label for="filter-sort">{{ 'alerts.filters.sort' | t }}</label>
+        <select id="filter-sort" formControlName="sort">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field alerts__checkbox">
+        <label>
+          <input type="checkbox" formControlName="includeRetired" />
+          {{ 'alerts.filters.includeRetired' | t }}
+        </label>
+      </div>
+    </div>
+
+    <div class="alerts__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'alerts.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'alerts.filters.clear' | t }}
+      </button>
+    </div>
+
+    @if (filterOptionsError(); as message) {
+      <p class="site-field__hint">{{ message }}</p>
+    }
+  </form>
+
+  <section class="alerts__summary" aria-labelledby="alerts-summary-title">
+    <h2 id="alerts-summary-title" class="alerts__summary-title">
+      {{ 'alerts.summary.title' | t }}
+    </h2>
+    <ul class="alerts__cards">
+      @for (card of statusCards(); track card.status) {
+        <li class="alerts__card">
+          <span class="alerts__card-label">{{ card.labelKey | t }}</span>
+          <span class="alerts__card-value" [class]="'alerts__card-value--' + card.tone">
+            {{ card.count }}
+          </span>
+        </li>
+      }
+    </ul>
+    <p class="alerts__note">{{ 'alerts.summary.note' | t }}</p>
+  </section>
+
+  <section
+    class="alerts__results"
+    aria-live="polite"
+    [attr.aria-busy]="loading()"
+  >
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="alerts__loading" role="status">
+        {{ 'alerts.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state
+        [title]="'alerts.empty.title' | t"
+        [message]="emptyMessage()"
+      />
+    } @else {
+      <p class="alerts__count">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let alert = $any(item);
+    <tr>
+      <td>
+        @if (canReadExtinguishers()) {
+          <a
+            class="alerts__code"
+            [routerLink]="['/app/extintores', alert.extinguisherId]"
+            [attr.aria-label]="rowLabel(alert)"
+          >
+            {{ alert.assetCode }}
+          </a>
+        } @else {
+          <span class="alerts__code">{{ alert.assetCode }}</span>
+        }
+      </td>
+      <td>{{ placement(alert) || '—' }}</td>
+      <td>{{ eventTypeKey(alert.eventType) | t }}</td>
+      <td>
+        @if (alert.dueDate !== null) {
+          {{ alert.dueDate | appDate }}
+        } @else {
+          <span class="alerts__muted">{{ 'alerts.noDueDate' | t }}</span>
+        }
+      </td>
+      <td class="alerts__numeric">
+        {{ alert.daysRemaining === null ? '—' : alert.daysRemaining }}
+      </td>
+      <td>
+        <app-status-chip
+          [label]="statusKey(alert.status) | t"
+          [tone]="statusTone(alert.status)"
+        />
+      </td>
+      <td>
+        @if (alert.thresholdConfigured) {
+          {{ 'alerts.thresholdDays' | t: { days: alert.thresholdDays } }}
+        } @else {
+          <span class="alerts__muted">{{ 'alerts.noThreshold' | t }}</span>
+        }
+      </td>
+    </tr>
+  </ng-template>
+</section>

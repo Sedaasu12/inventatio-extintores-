@@ -1430,6 +1430,32 @@ npm run e2e
   una inspección con checklist, verifica la próxima fecha y vuelve a la ficha
   (17/17 E2E).
 
+### Implementación 10F (alertas y umbrales)
+
+- **Listado:** `/app/alertas` (`alerts.read`) consulta `GET /alerts` con filtros
+  por categoría, estado, ubicación, código de activo y bajas incluidas, y ordena
+  por fecha objetivo, días restantes, código o estado. Los filtros y la página
+  viven en la URL y el servidor filtra, ordena y pagina; el cliente no
+  reclasifica ninguna fecha. La tabla muestra ubicación o entidad externa, fecha
+  objetivo, días restantes, estado y umbral aplicado, y enlaza a la ficha solo con
+  `extinguishers.read`.
+- **Resumen:** se alimenta de `GET /alerts/summary` con los mismos filtros menos
+  `status`, de modo que los cuatro contadores muestran la distribución completa y
+  no un único estado. La pantalla explica esa decisión.
+- **Configuración:** `/app/alertas/configuracion` (`alerts.settings`) lista las
+  cinco categorías con `enabled` y `daysBefore`. Dejar los días vacíos envía
+  `null` y desactiva "por vencer" para esa categoría; no se siembran periodos
+  (D-11). Cada fila se guarda por separado y muestra la última actualización y su
+  autor; el botón queda deshabilitado hasta que la fila cambia y un guardado
+  simultáneo en otra fila espera su turno.
+- **Campo numérico:** `<input type="number">` entrega un número, no una cadena;
+  el primer intento llamaba `trim()` sobre él y el guardado se detenía sin error
+  visible. Ahora el control admite `string | number`, normaliza ambos y una prueba
+  unitaria cubre el caso.
+- **Pruebas:** 5 unitarias de la API, 6 del listado y 6 de la configuración
+  (218/218 en total), más dos flujos E2E que consultan el resumen y guardan un
+  umbral que persiste al recargar (19/19 E2E, con axe).
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

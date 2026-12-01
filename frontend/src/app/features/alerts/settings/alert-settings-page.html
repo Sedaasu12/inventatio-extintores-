@@ -1,0 +1,122 @@
+<section class="settings" aria-labelledby="settings-title">
+  <a class="settings__back" routerLink="/app/alertas">
+    <span aria-hidden="true">←</span>
+    {{ 'alerts.settings.back' | t }}
+  </a>
+
+  <header class="settings__header">
+    <h1 id="settings-title" class="settings__title">
+      {{ 'alerts.settings.title' | t }}
+    </h1>
+    <p class="settings__subtitle">{{ 'alerts.settings.subtitle' | t }}</p>
+    <p class="settings__note">{{ 'alerts.settings.note' | t }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="settings__loading" role="status">
+      {{ 'alerts.settings.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else {
+    @if (savingError(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    <form class="settings__list" novalidate>
+      @for (row of rows(); track row.eventType) {
+        <fieldset class="settings__card">
+          <legend class="settings__legend">{{ labelKey(row.eventType) | t }}</legend>
+
+          <div class="settings__grid">
+            <div class="site-field settings__toggle">
+              <label [for]="fieldId(row.eventType, 'enabled')">
+                <input
+                  [id]="fieldId(row.eventType, 'enabled')"
+                  type="checkbox"
+                  [formControl]="row.form.controls.enabled"
+                />
+                {{ 'alerts.settings.enabled' | t }}
+              </label>
+            </div>
+
+            <div class="site-field">
+              <label [for]="fieldId(row.eventType, 'daysBefore')">
+                {{ 'alerts.settings.daysBefore' | t }}
+              </label>
+              <input
+                [id]="fieldId(row.eventType, 'daysBefore')"
+                type="number"
+                min="0"
+                step="1"
+                inputmode="numeric"
+                [formControl]="row.form.controls.daysBefore"
+                [attr.aria-invalid]="showError(row)"
+                [attr.aria-describedby]="
+                  fieldId(row.eventType, 'daysBefore-hint')
+                "
+              />
+              <p
+                [id]="fieldId(row.eventType, 'daysBefore-hint')"
+                class="site-field__hint"
+              >
+                {{ 'alerts.settings.daysBeforeHint' | t }}
+              </p>
+              @if (showError(row)) {
+                <p class="site-field__error">
+                  {{ 'alerts.settings.daysBeforeInvalid' | t }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="settings__footer">
+            <p class="settings__meta">
+              @if (settingFor(row.eventType); as setting) {
+                @if (setting.updatedAt !== null) {
+                  {{ 'alerts.settings.updated' | t: {
+                    date: (setting.updatedAt | appDate: 'dd/MM/yyyy HH:mm'),
+                    user: setting.updatedBy?.fullName ?? '—'
+                  } }}
+                } @else {
+                  {{ 'alerts.settings.neverUpdated' | t }}
+                }
+              }
+            </p>
+
+            <div class="settings__actions">
+              @if (savedType() === row.eventType) {
+                <span class="settings__saved" role="status">
+                  {{ 'alerts.settings.saved' | t }}
+                </span>
+              }
+              <button
+                type="button"
+                class="site-button"
+                [disabled]="!isDirty(row.eventType) || isSaving(row.eventType)"
+                (click)="save(row)"
+              >
+                @if (isSaving(row.eventType)) {
+                  {{ 'alerts.settings.saving' | t }}
+                } @else {
+                  {{ 'alerts.settings.save' | t }}
+                }
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      }
+    </form>
+  }
+</section>
