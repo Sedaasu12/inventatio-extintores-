@@ -101,6 +101,14 @@
           {{ 'extinguisherDetail.adjust' | t }}
         </a>
       }
+      @if (canCreateInspection()) {
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id, 'inspeccion']"
+        >
+          {{ 'extinguisherDetail.registerInspection' | t }}
+        </a>
+      }
       @if (canSendToMaintenance()) {
         <a
           class="site-button site-button--secondary"
@@ -299,7 +307,18 @@
           <dl class="detail__list">
             <div>
               <dt>{{ 'extinguisherDetail.fields.inspectedOn' | t }}</dt>
-              <dd>{{ inspection.inspectedOn | appDate }}</dd>
+              <dd>
+                @if (canReadInspections()) {
+                  <a
+                    class="detail__link"
+                    [routerLink]="['/app/inspecciones', inspection.id]"
+                  >
+                    {{ inspection.inspectedOn | appDate }}
+                  </a>
+                } @else {
+                  {{ inspection.inspectedOn | appDate }}
+                }
+              </dd>
             </div>
             <div>
               <dt>{{ 'extinguisherDetail.fields.inspector' | t }}</dt>

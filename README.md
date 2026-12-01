@@ -18,10 +18,11 @@ y el cambio de condición (fase 9B), el escaneo QR con cámara, la entrada
 manual/USB y la etiqueta imprimible (fase 9C), el dashboard (fase 10A), el
 historial, detalle y asistente de movimientos `SALIDA`, `TRASLADO` y
 `RETORNO_ALMACEN` (fase 10B), la baja y el ajuste de colocación y el movimiento
-para varios extintores seleccionados (fase 10C), y el ciclo de mantenimiento
-desde la interfaz: listado, detalle, envío, servicios y retorno (fase 10D).
-Incluye pruebas E2E con Playwright y axe contra la API real. Las inspecciones,
-las alertas, los reportes y la administración corresponden al resto de la fase 10.
+para varios extintores seleccionados (fase 10C), el ciclo de mantenimiento
+desde la interfaz: listado, detalle, envío, servicios y retorno (fase 10D), y las
+inspecciones: listado, detalle y registro con checklist libre y próxima fecha
+(fase 10E). Incluye pruebas E2E con Playwright y axe contra la API real. Las
+alertas, los reportes y la administración corresponden al resto de la fase 10.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.

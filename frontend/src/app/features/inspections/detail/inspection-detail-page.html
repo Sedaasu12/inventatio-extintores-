@@ -1,0 +1,184 @@
+<section class="inspection" aria-labelledby="inspection-title">
+  <a class="inspection__back" routerLink="/app/inspecciones">
+    <span aria-hidden="true">←</span>
+    {{ 'inspections.detail.back' | t }}
+  </a>
+
+  @if (successMessage(); as message) {
+    <div class="site-alert site-alert--success" role="status">
+      {{ message }}
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="inspection__loading" role="status">
+      {{ 'inspections.detail.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (inspection(); as item) {
+    <header class="inspection__header">
+      <div>
+        <p class="inspection__eyebrow">{{ item.extinguisher.assetCode }}</p>
+        <h1 id="inspection-title" class="inspection__title">
+          {{ 'inspections.detail.title' | t }}
+        </h1>
+        <p class="inspection__subtitle">
+          {{ item.inspectedOn | appDate }}
+        </p>
+      </div>
+      <app-status-chip
+        [label]="resultKey(item.result) | t"
+        [tone]="resultTone(item.result)"
+      />
+    </header>
+
+    <div class="inspection__actions">
+      <a
+        class="site-button site-button--secondary"
+        [routerLink]="['/app/extintores', item.extinguisher.id]"
+      >
+        {{ 'inspections.detail.viewAsset' | t }}
+      </a>
+    </div>
+
+    <div class="inspection__grid">
+      <section
+        class="inspection__card"
+        aria-labelledby="inspection-summary-title"
+      >
+        <h2 id="inspection-summary-title" class="inspection__card-title">
+          {{ 'inspections.detail.sections.summary' | t }}
+        </h2>
+        <dl class="inspection__list">
+          <div>
+            <dt>{{ 'inspections.detail.fields.asset' | t }}</dt>
+            <dd>
+              <a
+                class="inspection__link"
+                [routerLink]="['/app/extintores', item.extinguisher.id]"
+              >
+                {{ item.extinguisher.assetCode }}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'inspections.detail.fields.inspectedOn' | t }}</dt>
+            <dd>{{ item.inspectedOn | appDate }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'inspections.detail.fields.inspectedAt' | t }}</dt>
+            <dd>{{ item.inspectedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'inspections.detail.fields.inspector' | t }}</dt>
+            <dd>{{ inspectedBy(item) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'inspections.detail.fields.result' | t }}</dt>
+            <dd>{{ resultKey(item.result) | t }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'inspections.detail.fields.nextDueDate' | t }}</dt>
+            <dd>
+              @if (item.nextDueDate !== null) {
+                {{ item.nextDueDate | appDate }}
+              } @else {
+                <span class="inspection__muted">
+                  {{ 'inspections.detail.noNextDueDate' | t }}
+                </span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'inspections.detail.fields.documentRef' | t }}</dt>
+            <dd>{{ item.documentRef ?? '—' }}</dd>
+          </div>
+          @if (item.correctsId !== null) {
+            <div>
+              <dt>{{ 'inspections.detail.fields.corrects' | t }}</dt>
+              <dd class="inspection__mono">{{ item.correctsId }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section
+        class="inspection__card"
+        aria-labelledby="inspection-audit-title"
+      >
+        <h2 id="inspection-audit-title" class="inspection__card-title">
+          {{ 'inspections.detail.sections.audit' | t }}
+        </h2>
+        <dl class="inspection__list">
+          <div>
+            <dt>{{ 'inspections.detail.fields.createdBy' | t }}</dt>
+            <dd>{{ createdByName(item) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'inspections.detail.fields.createdAt' | t }}</dt>
+            <dd>{{ item.createdAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'inspections.detail.fields.inspectorUser' | t }}</dt>
+            <dd>{{ item.inspectorUser?.fullName ?? '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        class="inspection__card inspection__card--wide"
+        aria-labelledby="inspection-checklist-title"
+      >
+        <h2 id="inspection-checklist-title" class="inspection__card-title">
+          {{ 'inspections.detail.sections.checklist' | t }}
+        </h2>
+        @if (hasChecklist()) {
+          <app-data-table
+            [caption]="checklistCaption()"
+            [columns]="checklistColumns()"
+            [rows]="checklist()"
+            [rowTemplate]="checklistRow"
+          />
+        } @else {
+          <p class="inspection__muted">
+            {{ 'inspections.detail.noChecklist' | t }}
+          </p>
+        }
+      </section>
+
+      <section
+        class="inspection__card inspection__card--wide"
+        aria-labelledby="inspection-notes-title"
+      >
+        <h2 id="inspection-notes-title" class="inspection__card-title">
+          {{ 'inspections.detail.sections.notes' | t }}
+        </h2>
+        @if (item.notes !== null && item.notes !== '') {
+          <p class="inspection__notes">{{ item.notes }}</p>
+        } @else {
+          <p class="inspection__muted">
+            {{ 'inspections.detail.noNotes' | t }}
+          </p>
+        }
+      </section>
+    </div>
+  }
+
+  <ng-template #checklistRow let-item>
+    @let entry = $any(item);
+    <tr>
+      <td>{{ entry.label }}</td>
+      <td>{{ entry.value }}</td>
+    </tr>
+  </ng-template>
+</section>

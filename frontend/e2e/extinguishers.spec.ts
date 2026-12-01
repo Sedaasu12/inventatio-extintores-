@@ -648,3 +648,46 @@ test('envía a un taller interno, registra un servicio y cierra la orden con el 
   await expectNoA11yViolations(page);
 });
 
+test('registra una inspección con checklist y muestra la próxima fecha', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto(`/app/extintores/${createdExtinguisherId}`);
+
+  await page.getByRole('link', { name: 'Registrar inspección' }).click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`/app/extintores/${createdExtinguisherId}/inspeccion`),
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Registrar inspección', level: 1 }),
+  ).toBeVisible();
+
+  const futureYear = new Date().getFullYear() + 2;
+  await page.locator('#inspectorName').fill('Inspector E2E');
+  await page.locator('#result').selectOption('APROBADO');
+  await page.locator('#nextDueDate').fill(`${futureYear}-06-30`);
+  await page.locator('#documentRef').fill(`INS-E2E-${runId}`);
+
+  await page.getByRole('button', { name: 'Agregar punto' }).click();
+  await page.locator('#checklist-label-1').fill('presion');
+  await page.locator('#checklist-value-1').fill('OK');
+
+  await page.getByRole('button', { name: 'Registrar inspección' }).click();
+
+  await expect(page).toHaveURL(/\/app\/inspecciones\/[0-9a-f-]{36}/);
+  await expect(page.getByText('Inspección registrada.')).toBeVisible();
+  await expect(page.getByText('presion', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Aprobado', { exact: true }).first(),
+  ).toBeVisible();
+
+  await expectNoA11yViolations(page);
+
+  await page.getByRole('link', { name: 'Ver ficha del activo' }).click();
+  await expect(page.getByText('Inspector E2E', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Registrar inspección' }),
+  ).toBeVisible();
+});
+

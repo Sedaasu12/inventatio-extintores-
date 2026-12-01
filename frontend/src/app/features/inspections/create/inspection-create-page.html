@@ -1,0 +1,353 @@
+<section class="inspection-create" aria-labelledby="inspection-create-title">
+  <a
+    class="inspection-create__back"
+    [routerLink]="['/app/extintores', id]"
+  >
+    <span aria-hidden="true">←</span>
+    {{ 'inspections.create.back' | t }}
+  </a>
+
+  <header class="inspection-create__header">
+    <h1 id="inspection-create-title" class="inspection-create__title">
+      {{ 'inspections.create.title' | t }}
+    </h1>
+    <p class="inspection-create__subtitle">
+      {{ 'inspections.create.subtitle' | t }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <p class="inspection-create__loading" role="status">
+      {{ 'inspections.create.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (detail(); as item) {
+    <section class="inspection-create__card" aria-labelledby="asset-title">
+      <h2 id="asset-title" class="inspection-create__card-title">
+        {{ 'inspections.create.sections.asset' | t }}
+      </h2>
+      <dl class="inspection-create__summary">
+        <div>
+          <dt>{{ 'inspections.create.fields.asset' | t }}</dt>
+          <dd>
+            <a
+              class="inspection-create__link"
+              [routerLink]="['/app/extintores', item.id]"
+            >
+              {{ item.assetCode }}
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'inspections.create.fields.type' | t }}</dt>
+          <dd>{{ item.type.name }} ({{ item.type.code }})</dd>
+        </div>
+        <div>
+          <dt>{{ 'inspections.create.fields.location' | t }}</dt>
+          <dd>{{ locationLabel(item) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'inspections.create.fields.logisticsStatus' | t }}</dt>
+          <dd>
+            <app-status-chip
+              [label]="logisticsKey(item) | t"
+              [tone]="logisticsTone(item.logisticsStatus)"
+            />
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'inspections.create.fields.technicalCondition' | t }}</dt>
+          <dd>
+            <app-status-chip
+              [label]="conditionKey(item) | t"
+              [tone]="conditionTone(item.technicalCondition)"
+            />
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    @if (isRetired()) {
+      <div class="site-alert" role="alert">
+        <p>{{ 'inspections.create.retired' | t }}</p>
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/extintores', item.id]"
+        >
+          {{ 'inspections.create.back' | t }}
+        </a>
+      </div>
+    } @else {
+      <form
+        class="inspection-create__form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        novalidate
+      >
+        <section
+          class="inspection-create__card"
+          aria-labelledby="inspection-data-title"
+        >
+          <h2 id="inspection-data-title" class="inspection-create__card-title">
+            {{ 'inspections.create.sections.inspection' | t }}
+          </h2>
+
+          <div class="inspection-create__grid">
+            <div class="site-field">
+              <label for="inspectedAt">
+                {{ 'inspections.create.fields.inspectedAt' | t }}
+              </label>
+              <input
+                id="inspectedAt"
+                type="datetime-local"
+                step="1"
+                formControlName="inspectedAt"
+                [attr.aria-invalid]="showError('inspectedAt')"
+                [attr.aria-describedby]="
+                  showError('inspectedAt') ? 'inspectedAt-error' : null
+                "
+              />
+              @if (showError('inspectedAt')) {
+                <p id="inspectedAt-error" class="site-field__error">
+                  {{ errorKey('inspectedAt') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="inspectorName">
+                {{ 'inspections.create.fields.inspectorName' | t }}
+              </label>
+              <input
+                id="inspectorName"
+                type="text"
+                formControlName="inspectorName"
+                autocomplete="name"
+                [attr.aria-invalid]="showError('inspectorName')"
+                [attr.aria-describedby]="
+                  showError('inspectorName') ? 'inspectorName-error' : null
+                "
+              />
+              @if (showError('inspectorName')) {
+                <p id="inspectorName-error" class="site-field__error">
+                  {{ errorKey('inspectorName') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="result">
+                {{ 'inspections.create.fields.result' | t }}
+              </label>
+              <select
+                id="result"
+                formControlName="result"
+                [attr.aria-invalid]="showError('result')"
+                [attr.aria-describedby]="
+                  showError('result') ? 'result-error' : null
+                "
+              >
+                <option value="">
+                  {{ 'inspections.create.resultPlaceholder' | t }}
+                </option>
+                @for (option of resultOptions; track option.value) {
+                  <option [value]="option.value">
+                    {{ option.labelKey | t }}
+                  </option>
+                }
+              </select>
+              @if (showError('result')) {
+                <p id="result-error" class="site-field__error">
+                  {{ errorKey('result') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field">
+              <label for="nextDueDate">
+                {{ 'inspections.create.fields.nextDueDate' | t }}
+              </label>
+              <input
+                id="nextDueDate"
+                type="date"
+                formControlName="nextDueDate"
+                [attr.aria-invalid]="showError('nextDueDate')"
+                [attr.aria-describedby]="
+                  'nextDueDate-hint' +
+                  (showError('nextDueDate') ? ' nextDueDate-error' : '')
+                "
+              />
+              <p id="nextDueDate-hint" class="site-field__hint">
+                {{ 'inspections.create.hintNextDueDate' | t }}
+              </p>
+              @if (showError('nextDueDate')) {
+                <p id="nextDueDate-error" class="site-field__error">
+                  {{ errorKey('nextDueDate') | t }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="inspection-create__card"
+          aria-labelledby="checklist-title"
+        >
+          <div class="inspection-create__card-header">
+            <h2 id="checklist-title" class="inspection-create__card-title">
+              {{ 'inspections.create.sections.checklist' | t }}
+            </h2>
+            <button
+              type="button"
+              class="site-button site-button--secondary"
+              (click)="addChecklistItem()"
+            >
+              {{ 'inspections.create.checklist.add' | t }}
+            </button>
+          </div>
+          <p class="site-field__hint">
+            {{ 'inspections.create.hintChecklist' | t }}
+          </p>
+
+          @if (checklist().length === 0) {
+            <p class="inspection-create__muted">
+              {{ 'inspections.create.checklist.empty' | t }}
+            </p>
+          } @else {
+            <div class="inspection-create__checklist">
+              @for (item of checklist(); track item.id) {
+                <div class="inspection-create__checklist-row">
+                  <div class="site-field">
+                    <label [for]="'checklist-label-' + item.id">
+                      {{ 'inspections.create.checklist.label' | t }}
+                    </label>
+                    <input
+                      [id]="'checklist-label-' + item.id"
+                      type="text"
+                      [value]="item.label"
+                      autocomplete="off"
+                      (input)="updateChecklistItem(item.id, 'label', $event)"
+                    />
+                  </div>
+                  <div class="site-field">
+                    <label [for]="'checklist-value-' + item.id">
+                      {{ 'inspections.create.checklist.value' | t }}
+                    </label>
+                    <input
+                      [id]="'checklist-value-' + item.id"
+                      type="text"
+                      [value]="item.value"
+                      autocomplete="off"
+                      (input)="updateChecklistItem(item.id, 'value', $event)"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    class="site-button site-button--secondary inspection-create__remove"
+                    (click)="removeChecklistItem(item.id)"
+                  >
+                    {{ 'inspections.create.checklist.remove' | t }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          @if (checklistError(); as message) {
+            <p class="site-field__error" role="alert">{{ message }}</p>
+          }
+        </section>
+
+        <section class="inspection-create__card" aria-labelledby="evidence-title">
+          <h2 id="evidence-title" class="inspection-create__card-title">
+            {{ 'inspections.create.sections.evidence' | t }}
+          </h2>
+
+          <div class="inspection-create__grid">
+            <div class="site-field">
+              <label for="documentRef">
+                {{ 'inspections.create.fields.documentRef' | t }}
+              </label>
+              <input
+                id="documentRef"
+                type="text"
+                formControlName="documentRef"
+                autocomplete="off"
+                [attr.aria-invalid]="showError('documentRef')"
+                [attr.aria-describedby]="
+                  'documentRef-hint' +
+                  (showError('documentRef') ? ' documentRef-error' : '')
+                "
+              />
+              <p id="documentRef-hint" class="site-field__hint">
+                {{ 'inspections.create.hintDocumentRef' | t }}
+              </p>
+              @if (showError('documentRef')) {
+                <p id="documentRef-error" class="site-field__error">
+                  {{ errorKey('documentRef') | t }}
+                </p>
+              }
+            </div>
+
+            <div class="site-field inspection-create__wide">
+              <label for="notes">
+                {{ 'inspections.create.fields.notes' | t }}
+              </label>
+              <textarea
+                id="notes"
+                rows="4"
+                formControlName="notes"
+                [attr.aria-invalid]="showError('notes')"
+                [attr.aria-describedby]="
+                  showError('notes') ? 'notes-error' : null
+                "
+              ></textarea>
+              @if (showError('notes')) {
+                <p id="notes-error" class="site-field__error">
+                  {{ errorKey('notes') | t }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (submitError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+            @if (errorReference(); as reference) {
+              <p class="inspection-create__reference">
+                {{ 'errors.requestId' | t: { requestId: reference } }}
+              </p>
+            }
+          </div>
+        }
+
+        <div class="inspection-create__actions">
+          <a
+            class="site-button site-button--secondary"
+            [routerLink]="['/app/extintores', item.id]"
+          >
+            {{ 'common.cancel' | t }}
+          </a>
+          <button type="submit" class="site-button" [disabled]="submitting()">
+            @if (submitting()) {
+              {{ 'inspections.create.submitting' | t }}
+            } @else {
+              {{ 'inspections.create.submit' | t }}
+            }
+          </button>
+        </div>
+      </form>
+    }
+  }
+</section>

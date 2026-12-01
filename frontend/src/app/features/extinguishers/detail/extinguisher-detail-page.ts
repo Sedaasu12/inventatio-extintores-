@@ -109,6 +109,19 @@ export class ExtinguisherDetailPage {
     this.permissions.has('maintenance.read'),
   );
 
+  readonly canCreateInspection = computed(() => {
+    const item = this.detail();
+    return (
+      item !== null &&
+      this.permissions.has('inspections.create') &&
+      item.retiredAt === null
+    );
+  });
+
+  readonly canReadInspections = computed(() =>
+    this.permissions.has('inspections.read'),
+  );
+
   readonly canSendToMaintenance = computed(() => {
     const item = this.detail();
     return (

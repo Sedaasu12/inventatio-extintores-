@@ -1395,6 +1395,41 @@ npm run e2e
   interno, registra un servicio, cierra la orden con el retorno y verifica que ya
   no admite acciones (16/16 E2E).
 
+### Implementación 10E (inspecciones)
+
+- **Listado y detalle:** `/app/inspecciones` (`inspections.read`) consulta
+  `GET /inspections` con filtros por código de activo, resultado y rango de fecha
+  de inspección, y ordena por fecha de inspección o de registro; los filtros y la
+  página viven en la URL y el servidor filtra y pagina. `/app/inspecciones/:id`
+  muestra el resumen, la auditoría, el checklist y las observaciones. Ninguna de
+  las dos pantallas ofrece edición ni borrado: la corrección de una inspección
+  sigue diferida a `POST /inspections/:id/corrections`.
+- **Registro:** `/app/extintores/:id/inspeccion` exige `inspections.create` y
+  `extinguishers.read` (ADMIN y SEGURIDAD). La ficha del activo muestra el acceso
+  solo si el extintor no está retirado y el usuario tiene el permiso.
+- **Checklist libre:** el formulario no impone un catálogo reglamentario; el
+  usuario agrega pares punto/resultado y el cliente rechaza nombres vacíos,
+  duplicados (sin distinguir mayúsculas) y payloads mayores a 20 KB, que es el
+  límite del servidor. Así no se inventan periodos ni criterios.
+- **Datos del hecho:** la fecha y hora por defecto es el instante local; el
+  inspector se precarga con el usuario autenticado porque `inspections.create` no
+  implica `users.read`. La próxima fecha es opcional, debe ser posterior a la
+  fecha de la inspección (`PRESCRIPTION_INVALID`) y se toma del certificado o del
+  responsable autorizado.
+- **Sin efectos laterales:** la inspección no cambia la condición técnica, la
+  ubicación ni `rowVersion`; solo actualiza la proyección `INSPECCION` cuando el
+  hecho es más reciente que la fecha vigente.
+- **Doble envío y errores:** cada intento usa una `Idempotency-Key` nueva y el
+  botón se bloquea mientras `submitting` está activo. Tras el alta se navega al
+  detalle con `?created=true`, que muestra el aviso una sola vez.
+- **Fechas estables en pruebas:** `T-INS-06` fijaba `nextDueDate=2026-12-01`; al
+  llegar esa fecha la validación la rechazaba por no ser posterior al hecho. Ahora
+  la calcula a partir del alta, así que no caduca con el calendario.
+- **Pruebas:** 4 unitarias de la API, 5 del listado, 4 del detalle y 7 del alta
+  (201/201 en total), 2 nuevas de la ficha del activo, y un flujo E2E que registra
+  una inspección con checklist, verifica la próxima fecha y vuelve a la ficha
+  (17/17 E2E).
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

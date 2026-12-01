@@ -1,0 +1,155 @@
+<section class="inspections" aria-labelledby="inspections-title">
+  <header class="inspections__header">
+    <div>
+      <h1 id="inspections-title" class="inspections__title">
+        {{ 'inspections.title' | t }}
+      </h1>
+      <p class="inspections__subtitle">{{ 'inspections.subtitle' | t }}</p>
+    </div>
+    <a class="site-button site-button--secondary" routerLink="/app/extintores">
+      {{ 'inspections.goToInventory' | t }}
+    </a>
+  </header>
+
+  <form
+    class="inspections__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="inspections-filters-title"
+  >
+    <h2 id="inspections-filters-title" class="inspections__filters-title">
+      {{ 'inspections.filters.title' | t }}
+    </h2>
+
+    <div class="inspections__filters-grid">
+      <div class="site-field inspections__search">
+        <label for="filter-asset-code">
+          {{ 'inspections.filters.assetCode' | t }}
+        </label>
+        <input
+          id="filter-asset-code"
+          type="search"
+          formControlName="assetCode"
+          autocomplete="off"
+          [placeholder]="'inspections.filters.assetCodePlaceholder' | t"
+        />
+      </div>
+
+      <div class="site-field">
+        <label for="filter-result">{{ 'inspections.filters.result' | t }}</label>
+        <select id="filter-result" formControlName="result">
+          <option value="">{{ 'inspections.filters.allResults' | t }}</option>
+          @for (option of resultOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field">
+        <label for="filter-from">{{ 'inspections.filters.from' | t }}</label>
+        <input id="filter-from" type="date" formControlName="inspectedFrom" />
+      </div>
+
+      <div class="site-field">
+        <label for="filter-to">{{ 'inspections.filters.to' | t }}</label>
+        <input id="filter-to" type="date" formControlName="inspectedTo" />
+      </div>
+
+      <div class="site-field">
+        <label for="filter-sort">{{ 'inspections.filters.sort' | t }}</label>
+        <select id="filter-sort" formControlName="sort">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="inspections__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'inspections.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'inspections.filters.clear' | t }}
+      </button>
+    </div>
+  </form>
+
+  <section
+    class="inspections__results"
+    aria-live="polite"
+    [attr.aria-busy]="loading()"
+  >
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="inspections__loading" role="status">
+        {{ 'inspections.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state [title]="emptyTitle()" [message]="emptyMessage()" />
+    } @else {
+      <p class="inspections__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let inspection = $any(item);
+    <tr>
+      <td>
+        <a
+          class="inspections__code"
+          [routerLink]="['/app/inspecciones', inspection.id]"
+          [attr.aria-label]="openInspectionLabel(inspection)"
+        >
+          {{ inspection.extinguisher.assetCode }}
+        </a>
+      </td>
+      <td>{{ inspection.inspectedOn | appDate }}</td>
+      <td>{{ inspection.inspectorName }}</td>
+      <td>
+        <app-status-chip
+          [label]="resultKey(inspection.result) | t"
+          [tone]="resultTone(inspection.result)"
+        />
+      </td>
+      <td>{{ inspection.nextDueDate | appDate }}</td>
+      <td>
+        <a
+          class="inspections__action"
+          [routerLink]="['/app/inspecciones', inspection.id]"
+        >
+          {{ 'inspections.openAction' | t }}
+        </a>
+      </td>
+    </tr>
+  </ng-template>
+</section>

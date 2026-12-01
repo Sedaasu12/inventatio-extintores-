@@ -182,6 +182,19 @@ export const routes: Routes = [
           ).then((m) => m.MaintenanceSendPage),
       },
       {
+        path: 'extintores/:id/inspeccion',
+        title: 'page.title.inspectionCreate',
+        canActivate: [permissionGuard],
+        data: {
+          permission: ['inspections.create', 'extinguishers.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/inspections/create/inspection-create-page'
+          ).then((m) => m.InspectionCreatePage),
+      },
+      {
         path: 'extintores/:id',
         title: 'page.title.extinguisherDetail',
         canActivate: [permissionGuard],
@@ -245,6 +258,26 @@ export const routes: Routes = [
           import(
             './features/maintenance/detail/maintenance-detail-page'
           ).then((m) => m.MaintenanceDetailPage),
+      },
+      {
+        path: 'inspecciones',
+        title: 'page.title.inspections',
+        canActivate: [permissionGuard],
+        data: { permission: 'inspections.read' },
+        loadComponent: () =>
+          import(
+            './features/inspections/list/inspection-list-page'
+          ).then((m) => m.InspectionListPage),
+      },
+      {
+        path: 'inspecciones/:id',
+        title: 'page.title.inspection',
+        canActivate: [permissionGuard],
+        data: { permission: 'inspections.read' },
+        loadComponent: () =>
+          import(
+            './features/inspections/detail/inspection-detail-page'
+          ).then((m) => m.InspectionDetailPage),
       },
       {
         path: 'movimientos',

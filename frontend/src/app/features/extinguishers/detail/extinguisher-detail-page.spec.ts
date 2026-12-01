@@ -214,4 +214,31 @@ describe('ExtinguisherDetailPage', () => {
       ),
     ).not.toBeNull();
   });
+
+  it('ofrece registrar y consultar inspecciones con sus permisos', () => {
+    const { fixture } = setup({
+      permissions: ['inspections.create', 'inspections.read'],
+    });
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(text(fixture)).toContain('Registrar inspección');
+    expect(
+      host.querySelector('a[href="/app/extintores/ext-1/inspeccion"]'),
+    ).not.toBeNull();
+    expect(
+      host.querySelector('a[href="/app/inspecciones/insp-1"]'),
+    ).not.toBeNull();
+  });
+
+  it('no ofrece registrar inspecciones si el activo está dado de baja', () => {
+    const { fixture } = setup({
+      permissions: ['inspections.create', 'inspections.read'],
+      detail: {
+        ...DETAIL,
+        retiredAt: '2026-11-30T00:00:00.000Z',
+      },
+    });
+
+    expect(text(fixture)).not.toContain('Registrar inspección');
+  });
 });
