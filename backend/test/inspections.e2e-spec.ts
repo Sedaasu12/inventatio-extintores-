@@ -352,12 +352,20 @@ describe('Inspecciones (e2e)', () => {
       }),
     ).expect(201);
 
+    // Fecha relativa al alta: debe ser posterior a la inspección retroactiva
+    // y anterior a la vigente (2028-01-15) sin depender del día de ejecución.
+    const earlierDueDate = new Date(
+      new Date(at(created, 30)).getTime() + 24 * 60 * 60 * 1000,
+    )
+      .toISOString()
+      .slice(0, 10);
+
     await postInspection(
       seguridadToken,
       created.id,
       inspectionPayload(created, {
         inspectedAt: at(created, 30),
-        nextDueDate: '2026-12-01',
+        nextDueDate: earlierDueDate,
       }),
     ).expect(201);
 
