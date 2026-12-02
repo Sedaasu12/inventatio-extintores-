@@ -1,4 +1,9 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpHeaders,
+  HttpParams,
+  HttpResponse,
+} from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -46,6 +51,18 @@ export class ApiClient {
     return this.http.get(this.url(path), {
       ...this.options(options),
       responseType: 'blob',
+    });
+  }
+
+  /** Conserva las cabeceras para leer `Content-Disposition` al descargar. */
+  getBlobResponse(
+    path: string,
+    options: RequestOptions = {},
+  ): Observable<HttpResponse<Blob>> {
+    return this.http.get(this.url(path), {
+      ...this.options(options),
+      responseType: 'blob',
+      observe: 'response',
     });
   }
 

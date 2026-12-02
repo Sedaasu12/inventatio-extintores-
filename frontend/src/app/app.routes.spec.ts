@@ -1,0 +1,53 @@
+import { Route, Routes } from '@angular/router';
+import { routes } from './app.routes';
+
+/**
+ * Angular rechaza una ruta que combine `redirectTo` con guardas: la redirección
+ * ocurre antes de ejecutar `canActivate`. Un error así deja la aplicación en
+ * blanco, por eso se valida la configuración completa en una prueba.
+ */
+function assertRedirectRoutesArePure(children: Routes, path = ''): void {
+  for (const route of children) {
+    const current = route.path === undefined ? path : `${path}/${route.path}`;
+    if (route.redirectTo !== undefined) {
+      expect(
+        route.canActivate ?? [],
+        `La ruta ${current} no puede tener canActivate y redirectTo`,
+      ).toHaveLength(0);
+      expect(
+        route.canActivateChild ?? [],
+        `La ruta ${current} no puede tener canActivateChild y redirectTo`,
+      ).toHaveLength(0);
+    }
+    if (route.children !== undefined) {
+      assertRedirectRoutesArePure(route.children, current);
+    }
+  }
+}
+
+function collect(children: Routes): Route[] {
+  return children.flatMap((route) => [
+    route,
+    ...collect(route.children ?? []),
+  ]);
+}
+
+describe('app.routes', () => {
+  it('no combina redirecciones con guardas', () => {
+    assertRedirectRoutesArePure(routes);
+  });
+
+  it('publica una ruta por tipo de reporte', () => {
+    const paths = collect(routes).map((route) => route.path);
+
+    for (const segment of [
+      'reportes/inventario',
+      'reportes/movimientos',
+      'reportes/mantenimiento',
+      'reportes/inspecciones',
+      'reportes/bajas',
+    ]) {
+      expect(paths).toContain(segment);
+    }
+  });
+});

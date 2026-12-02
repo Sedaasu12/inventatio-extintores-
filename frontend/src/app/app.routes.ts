@@ -300,6 +300,62 @@ export const routes: Routes = [
           ).then((m) => m.AlertsListPage),
       },
       {
+        path: 'reportes',
+        pathMatch: 'full',
+        title: 'page.title.reports',
+        redirectTo: 'reportes/inventario',
+      },
+      {
+        path: 'reportes/inventario',
+        title: 'page.title.reportInventory',
+        canActivate: [permissionGuard],
+        data: { permission: 'reports.read' },
+        loadComponent: () =>
+          import(
+            './features/reports/inventory/inventory-report-page'
+          ).then((m) => m.InventoryReportPage),
+      },
+      {
+        path: 'reportes/movimientos',
+        title: 'page.title.reportMovements',
+        canActivate: [permissionGuard],
+        data: { permission: 'reports.read' },
+        loadComponent: () =>
+          import(
+            './features/reports/movements/movements-report-page'
+          ).then((m) => m.MovementsReportPage),
+      },
+      {
+        path: 'reportes/mantenimiento',
+        title: 'page.title.reportMaintenance',
+        canActivate: [permissionGuard],
+        data: { permission: 'reports.read' },
+        loadComponent: () =>
+          import(
+            './features/reports/maintenance/maintenance-report-page'
+          ).then((m) => m.MaintenanceReportPage),
+      },
+      {
+        path: 'reportes/inspecciones',
+        title: 'page.title.reportInspections',
+        canActivate: [permissionGuard],
+        data: { permission: 'reports.read' },
+        loadComponent: () =>
+          import(
+            './features/reports/inspections/inspections-report-page'
+          ).then((m) => m.InspectionsReportPage),
+      },
+      {
+        path: 'reportes/bajas',
+        title: 'page.title.reportRetired',
+        canActivate: [permissionGuard],
+        data: { permission: 'reports.read' },
+        loadComponent: () =>
+          import(
+            './features/reports/retired/retired-report-page'
+          ).then((m) => m.RetiredReportPage),
+      },
+      {
         path: 'movimientos',
         title: 'page.title.movements',
         canActivate: [permissionGuard],

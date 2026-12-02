@@ -1,0 +1,207 @@
+<section class="reports" aria-labelledby="reports-title">
+  <header class="reports__header">
+    <div>
+      <h1 id="reports-title" class="reports__title">
+        {{ 'reports.movements.title' | t }}
+      </h1>
+      <p class="reports__subtitle">
+        {{ 'reports.movements.subtitle' | t }}
+      </p>
+    </div>
+    <div class="reports__actions">
+      @if (canExport()) {
+        <button
+          type="button"
+          class="site-button"
+          [disabled]="loading() || exporting()"
+          (click)="exportCsv()"
+        >
+          {{ (exporting() ? 'reports.exporting' : 'reports.export') | t }}
+        </button>
+      }
+      <a class="site-button site-button--secondary" routerLink="/app/movimientos">
+        {{ 'nav.movements' | t }}
+      </a>
+    </div>
+  </header>
+
+  <app-report-tabs />
+
+  @if (exportError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form
+    class="reports__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="reports-filters-title"
+  >
+    <h2 id="reports-filters-title" class="reports__filters-title">
+      {{ 'reports.filters.title' | t }}
+    </h2>
+
+    <div class="reports__filters-grid">
+      <div class="site-field">
+        <label for="report-asset-code">
+          {{ 'reports.filters.assetCode' | t }}
+        </label>
+        <input
+          id="report-asset-code"
+          type="text"
+          formControlName="assetCode"
+          autocomplete="off"
+          [placeholder]="'reports.filters.assetCodePlaceholder' | t"
+        />
+      </div>
+
+      <div class="site-field">
+        <label for="report-movement-type">
+          {{ 'reports.filters.type' | t }}
+        </label>
+        <select id="report-movement-type" formControlName="type">
+          <option value="">{{ 'reports.filters.allTypes' | t }}</option>
+          @for (option of typeOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      @if (canReadLocations()) {
+        <div class="site-field">
+          <label for="report-location">
+            {{ 'inventory.filters.location' | t }}
+          </label>
+          <select id="report-location" formControlName="locationId">
+            <option value="">{{ 'inventory.filters.allLocations' | t }}</option>
+            @for (group of locationGroups(); track group.sede.id) {
+              <optgroup [label]="group.sede.name">
+                @for (option of group.options; track option.id) {
+                  <option [value]="option.id">
+                    {{ option.name }} ({{ option.code }})
+                  </option>
+                }
+              </optgroup>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="site-field">
+        <label for="report-from">{{ 'reports.filters.from' | t }}</label>
+        <input id="report-from" type="date" formControlName="from" />
+      </div>
+
+      <div class="site-field">
+        <label for="report-to">{{ 'reports.filters.to' | t }}</label>
+        <input id="report-to" type="date" formControlName="to" />
+      </div>
+
+      <div class="site-field">
+        <label for="report-sort">{{ 'reports.filters.sort' | t }}</label>
+        <select id="report-sort" formControlName="sort">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (filterOptionsError(); as message) {
+      <div class="site-alert reports__filters-error" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retryFilterOptions()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    }
+
+    <div class="reports__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'reports.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'reports.filters.clear' | t }}
+      </button>
+    </div>
+
+    <p class="reports__note">{{ 'reports.exportLimit' | t }}</p>
+  </form>
+
+  <section
+    class="reports__results"
+    aria-live="polite"
+    [attr.aria-busy]="loading()"
+  >
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="reports__loading" role="status">
+        {{ 'reports.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state
+        [title]="'reports.empty.title' | t"
+        [message]="emptyMessage()"
+      />
+    } @else {
+      <p class="reports__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let row = $any(item);
+    <tr>
+      <td>
+        <a
+          class="reports__code"
+          [routerLink]="['/app/extintores', row.extinguisher.id]"
+          [attr.aria-label]="
+            'inventory.openDetail' | t: { assetCode: row.extinguisher.assetCode }
+          "
+        >
+          {{ row.extinguisher.assetCode }}
+        </a>
+      </td>
+      <td>{{ typeKey(row.type) | t }}</td>
+      <td>{{ row.movedAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
+      <td>{{ endpointLabel(row.origin) }}</td>
+      <td>{{ endpointLabel(row.destination) }}</td>
+      <td>{{ createdByLabel(row) }}</td>
+    </tr>
+  </ng-template>
+</section>

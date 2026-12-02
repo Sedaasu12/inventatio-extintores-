@@ -1,0 +1,181 @@
+<section class="reports" aria-labelledby="reports-title">
+  <header class="reports__header">
+    <div>
+      <h1 id="reports-title" class="reports__title">
+        {{ 'reports.inspections.title' | t }}
+      </h1>
+      <p class="reports__subtitle">
+        {{ 'reports.inspections.subtitle' | t }}
+      </p>
+    </div>
+    <div class="reports__actions">
+      @if (canExport()) {
+        <button
+          type="button"
+          class="site-button"
+          [disabled]="loading() || exporting()"
+          (click)="exportCsv()"
+        >
+          {{ (exporting() ? 'reports.exporting' : 'reports.export') | t }}
+        </button>
+      }
+      <a
+        class="site-button site-button--secondary"
+        routerLink="/app/inspecciones"
+      >
+        {{ 'nav.inspections' | t }}
+      </a>
+    </div>
+  </header>
+
+  <app-report-tabs />
+
+  @if (exportError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form
+    class="reports__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="reports-filters-title"
+  >
+    <h2 id="reports-filters-title" class="reports__filters-title">
+      {{ 'reports.filters.title' | t }}
+    </h2>
+
+    <div class="reports__filters-grid">
+      <div class="site-field">
+        <label for="report-asset-code">
+          {{ 'reports.filters.assetCode' | t }}
+        </label>
+        <input
+          id="report-asset-code"
+          type="text"
+          formControlName="assetCode"
+          autocomplete="off"
+          [placeholder]="'reports.filters.assetCodePlaceholder' | t"
+        />
+      </div>
+
+      <div class="site-field">
+        <label for="report-result">{{ 'reports.filters.result' | t }}</label>
+        <select id="report-result" formControlName="result">
+          <option value="">{{ 'reports.filters.allResults' | t }}</option>
+          @for (option of resultOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field">
+        <label for="report-from">{{ 'reports.filters.from' | t }}</label>
+        <input id="report-from" type="date" formControlName="inspectedFrom" />
+      </div>
+
+      <div class="site-field">
+        <label for="report-to">{{ 'reports.filters.to' | t }}</label>
+        <input id="report-to" type="date" formControlName="inspectedTo" />
+      </div>
+
+      <div class="site-field">
+        <label for="report-sort">{{ 'reports.filters.sort' | t }}</label>
+        <select id="report-sort" formControlName="sort">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="reports__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'reports.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'reports.filters.clear' | t }}
+      </button>
+    </div>
+
+    <p class="reports__note">{{ 'reports.exportLimit' | t }}</p>
+  </form>
+
+  <section
+    class="reports__results"
+    aria-live="polite"
+    [attr.aria-busy]="loading()"
+  >
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="reports__loading" role="status">
+        {{ 'reports.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state
+        [title]="'reports.empty.title' | t"
+        [message]="emptyMessage()"
+      />
+    } @else {
+      <p class="reports__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let row = $any(item);
+    <tr>
+      <td>
+        <a
+          class="reports__code"
+          [routerLink]="['/app/inspecciones', row.id]"
+          [attr.aria-label]="
+            'inspections.openInspection' | t: { assetCode: row.extinguisher.assetCode }
+          "
+        >
+          {{ row.extinguisher.assetCode }}
+        </a>
+      </td>
+      <td>{{ row.inspectedOn ? (row.inspectedOn | appDate: 'dd/MM/yyyy') : '—' }}</td>
+      <td>{{ row.inspectorName }}</td>
+      <td>
+        <app-status-chip
+          [label]="resultKey(row.result) | t"
+          [tone]="resultTone(row.result)"
+        />
+      </td>
+      <td>
+        {{ row.nextDueDate ? (row.nextDueDate | appDate: 'dd/MM/yyyy') : '—' }}
+      </td>
+    </tr>
+  </ng-template>
+</section>

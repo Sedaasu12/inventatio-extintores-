@@ -1456,6 +1456,31 @@ npm run e2e
   (218/218 en total), más dos flujos E2E que consultan el resumen y guardan un
   umbral que persiste al recargar (19/19 E2E, con axe).
 
+### Implementación 10G (reportes y CSV)
+
+- **Rutas:** `/app/reportes` redirige a `/app/reportes/inventario`; las pestañas
+  `movimientos`, `mantenimiento`, `inspecciones` y `bajas` son rutas propias
+  (`reports.read`) para que los filtros vivan en la URL y se puedan compartir.
+  Cada pestaña conserva su encabezado, filtros, tabla y paginación.
+- **Contrato:** no se agregó API nueva. Las páginas consumen
+  `GET /reports/{inventory,movements,maintenance,inspections,retired}` con los
+  mismos modelos de filtros del listado operativo; mantenimiento añade el rango
+  de retorno previsto y bajas usa tipo `BAJA`/`AJUSTE`, motivo, autorización y
+  movimiento corregido.
+- **Exportación:** el botón solo aparece con `reports.export` y llama
+  `GET /reports/:type/export?format=csv` con los filtros activos. El nombre del
+  archivo se lee de `Content-Disposition`; si falta, se usa
+  `reporte-<tipo>.csv`. El CSV no se pagina y el servidor limita a 100 000
+  filas; la pantalla lo advierte.
+- **Descarga:** `ApiClient.getBlobResponse` conserva las cabeceras y
+  `shared/utils/download.ts` libera el object URL después de iniciar la
+  descarga. Un doble clic no repite la petición porque el botón se deshabilita
+  mientras exporta.
+- **Pruebas:** 7 unitarias de la API y del nombre del CSV, 22 casos de páginas
+  y 2 de configuración de rutas (251/251 en total), más 3 flujos E2E que
+  recorren las pestañas, aplican un filtro de servidor y descargan el CSV real
+  (22/22 E2E, con axe).
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)
