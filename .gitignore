@@ -14,6 +14,7 @@ coverage/
 
 # Logs y temporales
 *.log
+e2e-results.json
 npm-debug.log*
 .DS_Store
 Thumbs.db

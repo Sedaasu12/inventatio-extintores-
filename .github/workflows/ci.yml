@@ -59,7 +59,14 @@ jobs:
 
       - name: Backend - pruebas e2e
         working-directory: backend
-        run: npm run test:e2e
+        run: npx jest --config ./test/jest-e2e.json --json --outputFile e2e-results.json
+
+      # Los logs del job no son públicos, pero las anotaciones sí. Este paso
+      # publica el nombre y el inicio del error de cada prueba fallida.
+      - name: Backend - resumir fallos e2e
+        if: failure()
+        working-directory: backend
+        run: node test/report-e2e-failures.js e2e-results.json
 
       - name: Backend - build
         working-directory: backend
