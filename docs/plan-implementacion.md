@@ -1481,6 +1481,42 @@ npm run e2e
   recorren las pestañas, aplican un filtro de servidor y descargan el CSV real
   (22/22 E2E, con axe).
 
+### Implementación 10H-1 (administración de usuarios y roles)
+
+- **Alcance:** alta y edición de usuarios, asignación de roles, desactivación,
+  restablecimiento de contraseña y matriz de permisos por rol. Ubicaciones,
+  catálogos y auditoría quedan para los bloques 10H-2, 10H-3 y 10H-4.
+- **Contrato:** no se agregó API nueva. La interfaz usa `GET/POST /users`,
+  `PATCH /users/:id`, `POST /users/:id/deactivate`,
+  `POST /users/:id/reset-password`, `GET /roles`, `GET /permissions` y
+  `PUT /roles/:id/permissions`. El servidor sigue validando roles, contraseña y
+  permisos; el cliente solo decide qué mostrar.
+- **Rutas:** `/app/admin` redirige a `/app/admin/usuarios`. El listado exige
+  `users.read`; el alta y la edición exigen `users.manage` + `users.read`; la
+  matriz de roles se consulta con `users.read` y solo se guarda con
+  `roles.manage`. Las rutas del formulario se declaran antes que el listado para
+  que `nuevo` y `:id` no se confundan.
+- **Listado:** filtros de estado y rol en la URL, paginación de servidor y
+  acciones por fila. La fila del propio usuario no ofrece desactivación y el
+  restablecimiento pide confirmación. La contraseña temporal se muestra una sola
+  vez y no se vuelve a solicitar.
+- **Alta y edición:** el correo es inmutable al editar; la contraseña es
+  opcional al crear (vacía genera una temporal) y se valida entre 12 y 128
+  caracteres. Un usuario no puede modificar sus propios roles desde la interfaz.
+- **Autobloqueo:** el backend rechaza con `409 SELF_ADMIN_LOCKOUT` la
+  desactivación propia, el cambio de los propios roles y la edición de un rol
+  asignado al actor cuando la proyección de permisos le quitaría
+  `users.manage` o `roles.manage`. La matriz marca la advertencia y deshabilita
+  el guardado en ese caso. Desactivar a otro administrador sigue permitido.
+- **Roles:** código y nombre son inmutables en el MVP. Cada rol se guarda por
+  separado con el conjunto completo de permisos y el cambio queda auditado; los
+  permisos se agrupan por recurso y se traducen en la interfaz.
+- **Pruebas:** 13/13 casos E2E de RBAC en el backend, incluidos 5 de
+  autoprotección; 137/137 unitarias del backend. En el frontend, 278/278 pruebas
+  unitarias en 54 archivos, lint, typecheck y build de producción sin avisos. La
+  suite E2E completa pasa 24/24 con axe, incorporando los dos flujos
+  administrativos.
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

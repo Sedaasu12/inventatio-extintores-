@@ -33,8 +33,12 @@ export class ApiError extends Error {
     return new ApiError(404, ErrorCodes.NOT_FOUND, message);
   }
 
-  static conflict(code: ErrorCode, message: string): ApiError {
-    return new ApiError(409, code, message);
+  static conflict(
+    code: ErrorCode,
+    message: string,
+    details?: unknown,
+  ): ApiError {
+    return new ApiError(409, code, message, details);
   }
 
   static unprocessable(

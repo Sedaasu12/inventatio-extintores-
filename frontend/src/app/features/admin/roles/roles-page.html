@@ -1,0 +1,131 @@
+<section class="admin" aria-labelledby="roles-title">
+  <a class="admin__back" routerLink="/app/admin/usuarios">
+    <span aria-hidden="true">←</span>
+    {{ 'admin.roles.back' | t }}
+  </a>
+
+  <header class="admin__header">
+    <div>
+      <h1 id="roles-title" class="admin__title">
+        {{ 'admin.roles.title' | t }}
+      </h1>
+      <p class="admin__subtitle">{{ 'admin.roles.subtitle' | t }}</p>
+      <p class="admin__note">{{ 'admin.roles.note' | t }}</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="admin__loading" role="status">
+      {{ 'admin.roles.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else {
+    @if (saveError(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    <div class="admin__roles">
+      @for (role of roles(); track role.id) {
+        <section class="admin__role" [attr.aria-labelledby]="'role-' + role.id">
+          <header class="admin__role-header">
+            <div>
+              <h2 [id]="'role-' + role.id" class="admin__role-title">
+                {{ role.name }}
+              </h2>
+              <p class="admin__role-code">{{ role.code }}</p>
+              @if (role.description) {
+                <p class="admin__hint">{{ role.description }}</p>
+              }
+            </div>
+            <p class="admin__role-summary-count">
+              {{ 'admin.roles.permissionCount' | t: { count: permissionCount(role) } }}
+              @if (role.isSystem) {
+                — {{ 'admin.roles.system' | t }}
+              }
+            </p>
+          </header>
+
+          @for (group of groups(); track group.resource) {
+            <fieldset class="admin__permission-group">
+              <legend class="admin__permission-legend">
+                {{ resourceLabel(group.resource) }}
+              </legend>
+              <div class="admin__permissions">
+                @for (permission of group.permissions; track permission.id) {
+                  <label class="admin__permission">
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(role, permission.code)"
+                      [disabled]="!canManage() || isSaving(role)"
+                      (change)="
+                        toggle(
+                          role,
+                          permission.code,
+                          $any($event.target).checked
+                        )
+                      "
+                    />
+                    <span>
+                      {{ permission.description }}
+                      <span class="admin__hint">{{ permission.code }}</span>
+                    </span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+          }
+
+          @if (losesOwnAdministration(role)) {
+            <p class="admin__role-warning" role="alert">
+              {{ 'admin.roles.selfLockout' | t }}
+            </p>
+          }
+
+          @if (isSaved(role)) {
+            <p class="admin__saved" role="status">
+              {{ 'admin.roles.saved' | t }}
+            </p>
+          }
+
+          @if (canManage()) {
+            <div class="admin__role-actions">
+              <button
+                type="button"
+                class="site-button"
+                [disabled]="!canSave(role)"
+                (click)="save(role)"
+              >
+                {{
+                  (isSaving(role)
+                    ? 'admin.roles.saving'
+                    : 'admin.roles.save'
+                  ) | t
+                }}
+              </button>
+              <button
+                type="button"
+                class="site-button site-button--secondary"
+                [disabled]="!isDirty(role) || isSaving(role)"
+                (click)="reset(role)"
+              >
+                {{ 'admin.roles.reset' | t }}
+              </button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</section>

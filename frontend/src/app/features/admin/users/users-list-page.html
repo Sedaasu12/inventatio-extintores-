@@ -1,0 +1,220 @@
+<section class="admin" aria-labelledby="users-title">
+  <header class="admin__header">
+    <div>
+      <h1 id="users-title" class="admin__title">
+        {{ 'admin.users.title' | t }}
+      </h1>
+      <p class="admin__subtitle">{{ 'admin.users.subtitle' | t }}</p>
+    </div>
+    <div class="admin__actions">
+      @if (canManageRoles()) {
+        <a class="site-button site-button--secondary" routerLink="/app/admin/roles">
+          {{ 'admin.users.rolesLink' | t }}
+        </a>
+      }
+      @if (canManage()) {
+        <a class="site-button" routerLink="/app/admin/usuarios/nuevo">
+          {{ 'admin.users.new' | t }}
+        </a>
+      }
+    </div>
+  </header>
+
+  @if (temporaryPassword(); as temporary) {
+    <div class="site-alert admin__temporary" role="status">
+      <p>
+        {{ 'admin.users.temporary.title' | t }}
+      </p>
+      <p class="admin__temporary-value">
+        <span class="admin__temporary-email">{{ temporary.email }}</span>
+        <code>{{ temporary.password }}</code>
+      </p>
+      <p class="admin__hint">{{ 'admin.users.temporary.hint' | t }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="dismissTemporaryPassword()"
+      >
+        {{ 'admin.users.temporary.dismiss' | t }}
+      </button>
+    </div>
+  }
+
+  @if (actionError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form
+    class="admin__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="users-filters-title"
+  >
+    <h2 id="users-filters-title" class="admin__filters-title">
+      {{ 'admin.filters.title' | t }}
+    </h2>
+
+    <div class="admin__filters-grid">
+      <div class="site-field">
+        <label for="user-active">{{ 'admin.users.filters.active' | t }}</label>
+        <select id="user-active" formControlName="active">
+          @for (option of activeOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field">
+        <label for="user-role">{{ 'admin.users.filters.role' | t }}</label>
+        <select id="user-role" formControlName="role">
+          <option value="">{{ 'admin.users.filters.allRoles' | t }}</option>
+          @for (role of roles(); track role.id) {
+            <option [value]="role.code">{{ role.name }} ({{ role.code }})</option>
+          }
+        </select>
+        @if (rolesError(); as message) {
+          <p class="site-field__error">{{ message }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="admin__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'admin.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'admin.filters.clear' | t }}
+      </button>
+    </div>
+  </form>
+
+  <section class="admin__results" aria-live="polite" [attr.aria-busy]="loading()">
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="admin__loading" role="status">
+        {{ 'admin.users.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state
+        [title]="'admin.users.empty.title' | t"
+        [message]="emptyMessage()"
+      />
+    } @else {
+      <p class="admin__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let user = $any(item);
+    <tr>
+      <td>
+        @if (canManage()) {
+          <a
+            class="admin__link"
+            [routerLink]="['/app/admin/usuarios', user.id]"
+          >
+            {{ user.email }}
+          </a>
+        } @else {
+          {{ user.email }}
+        }
+      </td>
+      <td>{{ user.fullName }}</td>
+      <td>{{ roleNames(user) }}</td>
+      <td>
+        <app-status-chip
+          [label]="activeLabelKey(user.active) | t"
+          [tone]="user.active ? 'success' : 'neutral'"
+        />
+      </td>
+      <td>
+        @if (user.lastLoginAt) {
+          {{ user.lastLoginAt | appDate: 'dd/MM/yyyy HH:mm' }}
+        } @else {
+          {{ 'admin.users.neverLoggedIn' | t }}
+        }
+      </td>
+      <td class="admin__cell-actions">
+        @if (canManage()) {
+          <a
+            class="admin__action-link"
+            [routerLink]="['/app/admin/usuarios', user.id]"
+          >
+            {{ 'admin.users.actions.edit' | t }}
+          </a>
+          <button
+            type="button"
+            class="admin__action-button"
+            [disabled]="actionLoading()"
+            (click)="openReset(user)"
+          >
+            {{ 'admin.users.actions.reset' | t }}
+          </button>
+          <button
+            type="button"
+            class="admin__action-button admin__action-button--danger"
+            [disabled]="isSelf(user) || actionLoading()"
+            [attr.aria-describedby]="isSelf(user) ? 'self-user-hint' : null"
+            (click)="openDeactivate(user)"
+          >
+            {{ 'admin.users.actions.deactivate' | t }}
+          </button>
+          @if (isSelf(user)) {
+            <span id="self-user-hint" class="admin__hint">
+              {{ 'admin.users.selfHint' | t }}
+            </span>
+          }
+        }
+      </td>
+    </tr>
+  </ng-template>
+
+  <app-confirm-dialog
+    [open]="deactivateTarget() !== null"
+    [title]="'admin.users.deactivate.title' | t"
+    [message]="deactivateMessage()"
+    [confirmLabel]="'admin.users.deactivate.submit' | t"
+    (confirmed)="confirmDeactivate()"
+    (cancelled)="cancelDeactivate()"
+  />
+
+  <app-confirm-dialog
+    [open]="resetTarget() !== null"
+    [title]="'admin.users.reset.title' | t"
+    [message]="resetMessage()"
+    [confirmLabel]="'admin.users.reset.submit' | t"
+    (confirmed)="confirmReset()"
+    (cancelled)="cancelReset()"
+  />
+</section>

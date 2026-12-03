@@ -1,0 +1,217 @@
+<section class="admin" aria-labelledby="user-form-title">
+  <a class="admin__back" routerLink="/app/admin/usuarios">
+    <span aria-hidden="true">←</span>
+    {{ 'admin.userForm.back' | t }}
+  </a>
+
+  <header class="admin__header">
+    <div>
+      <h1 id="user-form-title" class="admin__title">
+        {{
+          (mode === 'create' ? 'admin.userForm.createTitle' : 'admin.userForm.editTitle')
+            | t
+        }}
+      </h1>
+      <p class="admin__subtitle">
+        {{
+          (mode === 'create'
+            ? 'admin.userForm.createSubtitle'
+            : 'admin.userForm.editSubtitle')
+            | t
+        }}
+      </p>
+    </div>
+  </header>
+
+  @if (created(); as result) {
+    <div class="site-alert admin__temporary" role="status">
+      <h2 class="admin__filters-title">
+        {{ 'admin.userForm.created.title' | t }}
+      </h2>
+      <p>{{ result.user.fullName }} ({{ result.user.email }})</p>
+
+      @if (result.temporaryPassword; as password) {
+        <p class="admin__temporary-value">
+          <span>{{ 'admin.userForm.created.temporary' | t }}</span>
+          <code>{{ password }}</code>
+        </p>
+        <p class="admin__hint">{{ 'admin.users.temporary.hint' | t }}</p>
+      } @else {
+        <p class="admin__hint">
+          {{ 'admin.userForm.created.providedPassword' | t }}
+        </p>
+      }
+
+      <div class="admin__filters-actions">
+        <a class="site-button" routerLink="/app/admin/usuarios">
+          {{ 'admin.userForm.created.back' | t }}
+        </a>
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/admin/usuarios/nuevo"
+        >
+          {{ 'admin.userForm.created.another' | t }}
+        </a>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <p class="admin__loading" role="status">
+      {{ 'admin.userForm.loading' | t }}
+    </p>
+  } @else if (loadError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (!canManage()) {
+    <div class="site-alert" role="alert">
+      <p>{{ 'admin.userForm.forbidden' | t }}</p>
+    </div>
+  } @else {
+    @if (submitError(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    @if (savedMessage(); as message) {
+      <p class="admin__saved" role="status">{{ message }}</p>
+    }
+
+    <form class="admin__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="admin__form-grid">
+        <div class="site-field">
+          <label for="user-email">{{ 'admin.userForm.email' | t }}</label>
+          <input
+            id="user-email"
+            type="email"
+            formControlName="email"
+            autocomplete="off"
+            [readonly]="mode === 'edit'"
+            [attr.aria-invalid]="showError('email')"
+            [attr.aria-describedby]="
+              mode === 'edit' ? 'user-email-hint' : null
+            "
+          />
+          @if (mode === 'edit') {
+            <p id="user-email-hint" class="site-field__hint">
+              {{ 'admin.userForm.emailImmutable' | t }}
+            </p>
+          }
+          @if (showError('email')) {
+            <p class="site-field__error">
+              {{ 'admin.userForm.emailInvalid' | t }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="user-full-name">{{ 'admin.userForm.fullName' | t }}</label>
+          <input
+            id="user-full-name"
+            type="text"
+            formControlName="fullName"
+            autocomplete="off"
+            maxlength="150"
+            [attr.aria-invalid]="showError('fullName')"
+          />
+          @if (showError('fullName')) {
+            <p class="site-field__error">
+              {{ 'admin.userForm.fullNameRequired' | t }}
+            </p>
+          }
+        </div>
+
+        @if (mode === 'create') {
+          <div class="site-field">
+            <label for="user-password">{{ 'admin.userForm.password' | t }}</label>
+            <input
+              id="user-password"
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              [attr.aria-invalid]="showError('password')"
+              aria-describedby="user-password-hint"
+            />
+            <p id="user-password-hint" class="site-field__hint">
+              {{
+                'admin.userForm.passwordHint'
+                  | t: {
+                      min: passwordMinLength,
+                      max: passwordMaxLength
+                    }
+              }}
+            </p>
+            @if (showError('password')) {
+              <p class="site-field__error">
+                {{
+                  'admin.userForm.passwordInvalid'
+                    | t: { min: passwordMinLength, max: passwordMaxLength }
+                }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+
+      <fieldset class="admin__permission-group">
+        <legend class="admin__permission-legend">
+          {{ 'admin.userForm.roles' | t }}
+        </legend>
+
+        @if (rolesError(); as message) {
+          <p class="site-field__error">{{ message }}</p>
+        } @else if (roles().length === 0) {
+          <p class="admin__hint">{{ 'admin.userForm.rolesEmpty' | t }}</p>
+        } @else {
+          <div class="admin__permissions">
+            @for (role of roles(); track role.id) {
+              <label class="admin__permission">
+                <input
+                  type="checkbox"
+                  [checked]="isRoleSelected(role.code)"
+                  [disabled]="rolesLocked()"
+                  (change)="toggleRole(role.code, $any($event.target).checked)"
+                />
+                <span>
+                  {{ role.name }} ({{ role.code }})
+                  @if (role.description) {
+                    <span class="admin__hint">{{ role.description }}</span>
+                  }
+                </span>
+              </label>
+            }
+          </div>
+        }
+
+        @if (rolesLocked()) {
+          <p class="admin__hint">{{ 'admin.userForm.rolesLocked' | t }}</p>
+        } @else {
+          <p class="admin__hint">{{ 'admin.userForm.rolesHint' | t }}</p>
+        }
+      </fieldset>
+
+      <div class="admin__form-actions">
+        <button type="submit" class="site-button" [disabled]="submitting()">
+          {{
+            (submitting()
+              ? 'admin.userForm.saving'
+              : mode === 'create'
+                ? 'admin.userForm.create'
+                : 'admin.userForm.save'
+            ) | t
+          }}
+        </button>
+        <a class="site-button site-button--secondary" routerLink="/app/admin/usuarios">
+          {{ 'admin.userForm.cancel' | t }}
+        </a>
+      </div>
+    </form>
+  }
+</section>

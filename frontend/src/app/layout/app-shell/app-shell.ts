@@ -70,6 +70,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     exact: false,
   },
   {
+    labelKey: 'nav.admin',
+    path: '/app/admin',
+    permission: 'users.read',
+    exact: false,
+  },
+  {
     labelKey: 'nav.scan',
     path: '/app/escanear',
     permission: 'extinguishers.read',

@@ -2,7 +2,12 @@ import { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
 import request from 'supertest';
 import { createTestApp } from './e2e-app';
-import { AuthFixtures, TEST_PASSWORD, seedAuthFixtures } from './e2e-fixtures';
+import {
+  AuthFixtures,
+  PERMISSIONS,
+  TEST_PASSWORD,
+  seedAuthFixtures,
+} from './e2e-fixtures';
 import { prisma, resetDatabase } from './integration/test-db';
 
 interface ErrorBody {
@@ -153,6 +158,107 @@ describe('RBAC y auditoría (e2e)', () => {
     });
     expect(audit.entityId).toBe(role.id);
     expect(JSON.stringify(audit.beforeData)).toContain('extinguishers.read');
+  });
+
+  it('no permite que el administrador se desactive a sí mismo', async () => {
+    const response = await request(server)
+      .post(`/api/v1/users/${fixtures.admin.id}/deactivate`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .expect(409);
+
+    expect((response.body as ErrorBody).error.code).toBe('SELF_ADMIN_LOCKOUT');
+
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id: fixtures.admin.id },
+    });
+    expect(user.active).toBe(true);
+    expect(
+      await prisma.auditLog.count({ where: { action: 'USER_UPDATED' } }),
+    ).toBe(0);
+  });
+
+  it('no permite que el administrador se quite sus propios roles', async () => {
+    const response = await request(server)
+      .patch(`/api/v1/users/${fixtures.admin.id}`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ roleCodes: ['CONSULTA'] })
+      .expect(409);
+
+    expect((response.body as ErrorBody).error.code).toBe('SELF_ADMIN_LOCKOUT');
+
+    const roles = await prisma.userRole.findMany({
+      where: { userId: fixtures.admin.id },
+      select: { role: { select: { code: true } } },
+    });
+    expect(roles.map((role) => role.role.code)).toEqual(['ADMIN']);
+  });
+
+  it('no permite quitarse los permisos de administración desde su propio rol', async () => {
+    const role = await prisma.role.findFirstOrThrow({
+      where: { code: 'ADMIN' },
+    });
+    const before = await prisma.rolePermission.count({
+      where: { roleId: role.id },
+    });
+
+    const response = await request(server)
+      .put(`/api/v1/roles/${role.id}/permissions`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ permissionCodes: ['users.read', 'audit.read'] })
+      .expect(409);
+
+    const body = response.body as ErrorBody;
+    expect(body.error.code).toBe('SELF_ADMIN_LOCKOUT');
+    expect(body.error.details).toEqual({
+      permissions: ['roles.manage', 'users.manage'],
+    });
+    expect(
+      await prisma.rolePermission.count({ where: { roleId: role.id } }),
+    ).toBe(before);
+  });
+
+  it('permite editar su propio rol si conserva la administración', async () => {
+    const role = await prisma.role.findFirstOrThrow({
+      where: { code: 'ADMIN' },
+    });
+
+    const response = await request(server)
+      .put(`/api/v1/roles/${role.id}/permissions`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({
+        permissionCodes: PERMISSIONS.filter(
+          (permission) => permission !== 'audit.read',
+        ),
+      })
+      .expect(200);
+
+    expect(
+      (response.body as { permissions: string[] }).permissions,
+    ).not.toContain('audit.read');
+  });
+
+  it('permite desactivar a otro administrador', async () => {
+    const created = await request(server)
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({
+        email: 'segundo.admin@test.local',
+        fullName: 'Segundo Admin',
+        roleCodes: ['ADMIN'],
+      })
+      .expect(201);
+
+    const other = created.body as { user: { id: string } };
+
+    await request(server)
+      .post(`/api/v1/users/${other.user.id}/deactivate`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .expect(204);
+
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id: other.user.id },
+    });
+    expect(user.active).toBe(false);
   });
 
   it('rechaza permisos inexistentes con 422', async () => {

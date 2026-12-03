@@ -32,6 +32,13 @@ const USER_SELECT = {
 
 type UserRow = Prisma.UserGetPayload<{ select: typeof USER_SELECT }>;
 
+/**
+ * Permisos que sostienen la administración del sistema. Una operación no puede
+ * quitárselos a quien la ejecuta: el actor siempre conserva la capacidad de
+ * administrar usuarios y roles (protección contra autobloqueo).
+ */
+const ADMINISTRATION_PERMISSIONS = ['roles.manage', 'users.manage'] as const;
+
 export interface UserView {
   id: string;
   email: string;
@@ -197,6 +204,8 @@ export class UsersService {
     if (existing === null) {
       throw ApiError.notFound('El usuario no existe.');
     }
+
+    this.assertOwnAccountChangesAllowed(id, dto, actor, existing);
 
     const roles =
       dto.roleCodes === undefined
@@ -401,6 +410,12 @@ export class UsersService {
       .map((rolePermission) => rolePermission.permission.code)
       .sort();
 
+    await this.assertRoleChangeKeepsOwnAdministration(
+      actor.id,
+      roleId,
+      permissionCodes,
+    );
+
     await this.prisma.$transaction(async (tx) => {
       await tx.rolePermission.deleteMany({ where: { roleId } });
       if (permissions.length > 0) {
@@ -434,6 +449,89 @@ export class UsersService {
     return this.listRoles().then((roles) =>
       roles.find((item) => item.id === roleId),
     );
+  }
+
+  /** Evita que el actor se desactive o se quite sus propios roles. */
+  private assertOwnAccountChangesAllowed(
+    id: string,
+    dto: UpdateUserDto,
+    actor: { id: string; fullName: string },
+    existing: UserRow,
+  ): void {
+    if (id !== actor.id) {
+      return;
+    }
+    if (dto.active === false) {
+      throw ApiError.conflict(
+        ErrorCodes.SELF_ADMIN_LOCKOUT,
+        'No puedes desactivar tu propio usuario; pide a otro administrador que lo haga.',
+      );
+    }
+    if (dto.roleCodes !== undefined) {
+      const current = existing.userRoles
+        .map((userRole) => userRole.role.code)
+        .sort()
+        .join('|');
+      const next = [...dto.roleCodes].sort().join('|');
+      if (current !== next) {
+        throw ApiError.conflict(
+          ErrorCodes.SELF_ADMIN_LOCKOUT,
+          'No puedes modificar tus propios roles; pide a otro administrador que lo haga.',
+        );
+      }
+    }
+  }
+
+  /**
+   * Si el rol pertenece al actor, verifica que el nuevo conjunto de permisos no
+   * le quite `users.manage` ni `roles.manage`. Así el sistema nunca queda sin
+   * administradores por una acción propia.
+   */
+  private async assertRoleChangeKeepsOwnAdministration(
+    actorId: string,
+    roleId: string,
+    nextPermissionCodes: readonly string[],
+  ): Promise<void> {
+    const actorRoles = await this.prisma.userRole.findMany({
+      where: { userId: actorId },
+      select: {
+        roleId: true,
+        role: {
+          select: {
+            permissions: {
+              select: { permission: { select: { code: true } } },
+            },
+          },
+        },
+      },
+    });
+
+    const current = new Set<string>();
+    const projected = new Set<string>();
+    for (const userRole of actorRoles) {
+      const currentCodes = userRole.role.permissions.map(
+        (rolePermission) => rolePermission.permission.code,
+      );
+      for (const code of currentCodes) {
+        current.add(code);
+      }
+      const nextCodes =
+        userRole.roleId === roleId ? nextPermissionCodes : currentCodes;
+      for (const code of nextCodes) {
+        projected.add(code);
+      }
+    }
+
+    const lost = ADMINISTRATION_PERMISSIONS.filter(
+      (permission) => current.has(permission) && !projected.has(permission),
+    );
+    if (lost.length > 0) {
+      throw ApiError.conflict(
+        ErrorCodes.SELF_ADMIN_LOCKOUT,
+        'La operación te quitaría la capacidad de administrar usuarios y roles; pide a otro administrador que la realice.',
+        { permissions: lost },
+      );
+    }
   }
 
   private async resolveRoles(

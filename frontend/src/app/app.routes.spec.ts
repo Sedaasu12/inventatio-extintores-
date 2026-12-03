@@ -50,4 +50,20 @@ describe('app.routes', () => {
       expect(paths).toContain(segment);
     }
   });
+
+  it('publica las rutas de administración con sus permisos', () => {
+    const flat = collect(routes);
+
+    for (const segment of [
+      'admin/usuarios',
+      'admin/usuarios/nuevo',
+      'admin/usuarios/:id',
+      'admin/roles',
+    ]) {
+      expect(flat.map((route) => route.path)).toContain(segment);
+    }
+
+    const create = flat.find((route) => route.path === 'admin/usuarios/nuevo');
+    expect(create?.data?.['permission']).toContain('users.manage');
+  });
 });

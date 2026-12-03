@@ -356,6 +356,60 @@ export const routes: Routes = [
           ).then((m) => m.RetiredReportPage),
       },
       {
+        path: 'admin',
+        pathMatch: 'full',
+        title: 'page.title.admin',
+        redirectTo: 'admin/usuarios',
+      },
+      {
+        path: 'admin/usuarios/nuevo',
+        title: 'page.title.adminUserCreate',
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'create',
+          permission: ['users.manage', 'users.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import('./features/admin/users/user-form-page').then(
+            (m) => m.UserFormPage,
+          ),
+      },
+      {
+        path: 'admin/usuarios/:id',
+        title: 'page.title.adminUserEdit',
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'edit',
+          permission: ['users.manage', 'users.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import('./features/admin/users/user-form-page').then(
+            (m) => m.UserFormPage,
+          ),
+      },
+      {
+        path: 'admin/roles',
+        title: 'page.title.adminRoles',
+        canActivate: [permissionGuard],
+        data: { permission: 'users.read' },
+        loadComponent: () =>
+          import('./features/admin/roles/roles-page').then(
+            (m) => m.RolesPage,
+          ),
+      },
+      {
+        path: 'admin/usuarios',
+        title: 'page.title.adminUsers',
+        canActivate: [permissionGuard],
+        data: { permission: 'users.read' },
+        loadComponent: () =>
+          import('./features/admin/users/users-list-page').then(
+            (m) => m.UsersListPage,
+          ),
+      },
+      {
         path: 'movimientos',
         title: 'page.title.movements',
         canActivate: [permissionGuard],
