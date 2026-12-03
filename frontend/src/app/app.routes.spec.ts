@@ -59,11 +59,19 @@ describe('app.routes', () => {
       'admin/usuarios/nuevo',
       'admin/usuarios/:id',
       'admin/roles',
+      'admin/ubicaciones',
+      'admin/ubicaciones/nueva',
+      'admin/ubicaciones/:id',
     ]) {
       expect(flat.map((route) => route.path)).toContain(segment);
     }
 
     const create = flat.find((route) => route.path === 'admin/usuarios/nuevo');
     expect(create?.data?.['permission']).toContain('users.manage');
+
+    const createLocation = flat.find(
+      (route) => route.path === 'admin/ubicaciones/nueva',
+    );
+    expect(createLocation?.data?.['permission']).toContain('locations.manage');
   });
 });

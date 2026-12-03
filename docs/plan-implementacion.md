@@ -1517,6 +1517,40 @@ npm run e2e
   suite E2E completa pasa 24/24 con axe, incorporando los dos flujos
   administrativos.
 
+### Implementación 10H-2 (administración de ubicaciones)
+
+- **Alcance:** listado de sedes, almacenes, áreas y talleres con filtros y
+  paginación de servidor, alta con sede padre, edición de nombre y dirección, y
+  desactivación. Catálogos y auditoría quedan para los bloques 10H-3 y 10H-4.
+- **Contrato:** no se agregó API nueva. La interfaz usa `GET /locations`
+  (listado y árbol), `GET /locations/:id`, `POST /locations`,
+  `PATCH /locations/:id` y `POST /locations/:id/deactivate`. El servidor sigue
+  validando la jerarquía (solo una sede activa puede ser padre y una sede no
+  tiene padre), la unicidad del nombre por padre, los conflictos de
+  desactivación y la auditoría.
+- **Rutas:** `/app/admin/ubicaciones` exige `locations.read`; el alta y la
+  edición exigen `locations.manage` + `locations.read`. Las rutas del formulario
+  se declaran antes que el listado para que `nueva` y `:id` no se confundan.
+- **Navegación:** se agrega un componente compartido `AdminNavComponent` con las
+  pestañas Usuarios, Roles y permisos y Ubicaciones, filtradas por
+  `users.read`/`locations.read`. Las pantallas de 10H-1 lo reutilizan; no hay
+  enlaces muertos.
+- **Listado:** filtros de búsqueda, tipo y estado en la URL, paginación de
+  servidor y contadores de extintores y sububicaciones. La fila enlaza a la
+  edición solo con permiso de administración.
+- **Alta y edición:** el código lo genera el servidor. Al crear, el tipo decide si
+  se exige sede padre; al cambiar a sede se limpia el padre. Al editar solo se
+  envían nombre y dirección porque el tipo y el padre son inmutables en el MVP y
+  el servidor no ofrece esa transición.
+- **Desactivación:** solo se habilita sin extintores en la ubicación; una
+  sububicación activa o una orden de mantenimiento abierta se rechazan con el
+  mensaje del servidor. El historial y la auditoría se conservan y no existe
+  reactivación ni borrado en esta fase.
+- **Pruebas:** 298/298 unitarias del frontend en 58 archivos, lint, typecheck y
+  build de producción sin avisos; backend sin cambios (137/137). La suite E2E
+  completa pasa 25/25 con axe e incorpora el flujo de alta, búsqueda, edición y
+  desactivación de una sede.
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

@@ -1,0 +1,223 @@
+<section class="admin" aria-labelledby="location-form-title">
+  <a class="admin__back" routerLink="/app/admin/ubicaciones">
+    <span aria-hidden="true">←</span>
+    {{ 'admin.locationForm.back' | t }}
+  </a>
+
+  <header class="admin__header">
+    <div>
+      <h1 id="location-form-title" class="admin__title">
+        {{
+          (mode === 'create'
+            ? 'admin.locationForm.createTitle'
+            : 'admin.locationForm.editTitle') | t
+        }}
+      </h1>
+      <p class="admin__subtitle">
+        {{
+          (mode === 'create'
+            ? 'admin.locationForm.createSubtitle'
+            : 'admin.locationForm.editSubtitle') | t
+        }}
+      </p>
+    </div>
+  </header>
+
+  <app-admin-nav />
+
+  @if (created(); as location) {
+    <div class="site-alert admin__temporary" role="status">
+      <h2 class="admin__filters-title">
+        {{ 'admin.locationForm.created.title' | t }}
+      </h2>
+      <p>
+        {{ location.name }}
+        <span class="admin__hint">{{ location.code }}</span>
+      </p>
+
+      <div class="admin__filters-actions">
+        <a class="site-button" routerLink="/app/admin/ubicaciones">
+          {{ 'admin.locationForm.created.back' | t }}
+        </a>
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/admin/ubicaciones/nueva"
+        >
+          {{ 'admin.locationForm.created.another' | t }}
+        </a>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <p class="admin__loading" role="status">
+      {{ 'admin.locationForm.loading' | t }}
+    </p>
+  } @else if (loadError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (!canManage()) {
+    <div class="site-alert" role="alert">
+      <p>{{ 'admin.locationForm.forbidden' | t }}</p>
+    </div>
+  } @else {
+    @if (submitError(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    @if (savedMessage(); as message) {
+      <p class="admin__saved" role="status">{{ message }}</p>
+    }
+
+    <form
+      class="admin__form"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+    >
+      <div class="admin__form-grid">
+        <div class="site-field">
+          <label for="location-name">
+            {{ 'admin.locationForm.name' | t }}
+          </label>
+          <input
+            id="location-name"
+            type="text"
+            formControlName="name"
+            autocomplete="off"
+            [attr.maxlength]="nameMaxLength"
+            [attr.aria-invalid]="showNameError()"
+          />
+          @if (showNameError()) {
+            <p class="site-field__error">
+              {{
+                'admin.locationForm.nameInvalid'
+                  | t: { min: nameMinLength, max: nameMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        @if (mode === 'create') {
+          <div class="site-field">
+            <label for="location-type">
+              {{ 'admin.locationForm.type' | t }}
+            </label>
+            <select id="location-type" formControlName="type">
+              @for (type of typeOptions; track type) {
+                <option [value]="type">{{ typeLabelKeys[type] | t }}</option>
+              }
+            </select>
+          </div>
+
+          @if (requiresParent()) {
+            <div class="site-field">
+              <label for="location-parent">
+                {{ 'admin.locationForm.parent' | t }}
+              </label>
+              <select
+                id="location-parent"
+                formControlName="parentId"
+                [attr.aria-invalid]="showParentError()"
+              >
+                <option value="">
+                  {{ 'admin.locationForm.parentPlaceholder' | t }}
+                </option>
+                @for (parent of parentOptions(); track parent.id) {
+                  <option [value]="parent.id">
+                    {{ parent.name }} ({{ parent.code }})
+                  </option>
+                }
+              </select>
+              @if (parentOptionsError(); as message) {
+                <p class="site-field__error">{{ message }}</p>
+              } @else if (showParentError()) {
+                <p class="site-field__error">
+                  {{ 'admin.locationForm.parentRequired' | t }}
+                </p>
+              } @else {
+                <p class="site-field__hint">
+                  {{ 'admin.locationForm.parentHint' | t }}
+                </p>
+              }
+            </div>
+          }
+        } @else {
+          <div class="site-field">
+            <span class="admin__hint">
+              {{ 'admin.locationForm.type' | t }}
+            </span>
+            <p>{{ typeLabelKeys[form.controls.type.value] | t }}</p>
+          </div>
+
+          <div class="site-field">
+            <span class="admin__hint">
+              {{ 'admin.locationForm.parent' | t }}
+            </span>
+            <p>
+              @if (existingParent(); as parent) {
+                {{ parent.name }} ({{ parent.code }})
+              } @else {
+                {{ 'admin.locations.noParent' | t }}
+              }
+            </p>
+            <p class="site-field__hint">
+              {{ 'admin.locationForm.parentLocked' | t }}
+            </p>
+          </div>
+        }
+
+        <div class="site-field">
+          <label for="location-address">
+            {{ 'admin.locationForm.address' | t }}
+          </label>
+          <textarea
+            id="location-address"
+            formControlName="address"
+            rows="2"
+            [attr.maxlength]="addressMaxLength"
+            [attr.aria-invalid]="showAddressError()"
+          ></textarea>
+          <p class="site-field__hint">
+            {{ 'admin.locationForm.addressHint' | t }}
+          </p>
+          @if (showAddressError()) {
+            <p class="site-field__error">
+              {{
+                'admin.locationForm.addressInvalid'
+                  | t: { max: addressMaxLength }
+              }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="admin__form-actions">
+        <button type="submit" class="site-button" [disabled]="submitting()">
+          {{
+            (submitting()
+              ? 'admin.locationForm.saving'
+              : mode === 'create'
+                ? 'admin.locationForm.create'
+                : 'admin.locationForm.save'
+            ) | t
+          }}
+        </button>
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/admin/ubicaciones"
+        >
+          {{ 'admin.locationForm.cancel' | t }}
+        </a>
+      </div>
+    </form>
+  }
+</section>

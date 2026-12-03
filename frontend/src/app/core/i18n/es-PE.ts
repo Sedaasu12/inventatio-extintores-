@@ -346,6 +346,84 @@ export const ES_PE = {
   'admin.filters.title': 'Filtros',
   'admin.filters.apply': 'Aplicar filtros',
   'admin.filters.clear': 'Limpiar filtros',
+
+  'admin.nav.label': 'Administración',
+  'admin.nav.users': 'Usuarios',
+  'admin.nav.roles': 'Roles y permisos',
+  'admin.nav.locations': 'Ubicaciones',
+
+  'admin.locations.title': 'Ubicaciones',
+  'admin.locations.subtitle':
+    'Sedes, almacenes, áreas y talleres. Cada cambio queda registrado en la auditoría.',
+  'admin.locations.new': 'Nueva ubicación',
+  'admin.locations.loading': 'Cargando ubicaciones…',
+  'admin.locations.results': 'Mostrando {count} de {total} ubicaciones.',
+  'admin.locations.empty.title': 'Sin ubicaciones',
+  'admin.locations.empty.filtered':
+    'No hay ubicaciones que coincidan con los filtros seleccionados.',
+  'admin.locations.empty.none':
+    'Todavía no hay ubicaciones registradas.',
+  'admin.locations.tableCaption': 'Ubicaciones registradas',
+  'admin.locations.columns.code': 'Código',
+  'admin.locations.columns.name': 'Nombre',
+  'admin.locations.columns.type': 'Tipo',
+  'admin.locations.columns.parent': 'Sede padre',
+  'admin.locations.columns.active': 'Estado',
+  'admin.locations.columns.counts': 'Contenido',
+  'admin.locations.columns.actions': 'Acciones',
+  'admin.locations.noParent': 'Sin padre',
+  'admin.locations.countsValue':
+    '{extinguishers} extintores · {children} sububicaciones',
+  'admin.locations.active.all': 'Todas',
+  'admin.locations.active.true': 'Activas',
+  'admin.locations.active.false': 'Inactivas',
+  'admin.locations.filters.search': 'Buscar',
+  'admin.locations.filters.type': 'Tipo',
+  'admin.locations.filters.allTypes': 'Todos los tipos',
+  'admin.locations.filters.active': 'Estado',
+  'admin.locations.actions.edit': 'Editar',
+  'admin.locations.actions.deactivate': 'Desactivar',
+  'admin.locations.assetsHint': 'Traslada primero sus extintores.',
+  'admin.locations.deactivate.title': 'Desactivar ubicación',
+  'admin.locations.deactivate.confirm':
+    'Se desactivará {name} ({code}) si no tiene extintores, sububicaciones activas ni órdenes de mantenimiento abiertas. El historial se conserva.',
+  'admin.locations.deactivate.submit': 'Desactivar',
+
+  'admin.locationForm.back': 'Volver a ubicaciones',
+  'admin.locationForm.createTitle': 'Nueva ubicación',
+  'admin.locationForm.editTitle': 'Editar ubicación',
+  'admin.locationForm.createSubtitle':
+    'El código lo genera el sistema. Las sedes no tienen padre; almacenes, áreas y talleres dependen de una sede.',
+  'admin.locationForm.editSubtitle':
+    'Actualiza el nombre y la dirección. El tipo y la sede padre no se editan en el MVP.',
+  'admin.locationForm.loading': 'Cargando ubicación…',
+  'admin.locationForm.forbidden':
+    'Necesitas el permiso para administrar ubicaciones.',
+  'admin.locationForm.name': 'Nombre',
+  'admin.locationForm.nameInvalid':
+    'El nombre debe tener entre {min} y {max} caracteres.',
+  'admin.locationForm.type': 'Tipo',
+  'admin.locationForm.parent': 'Sede padre',
+  'admin.locationForm.parentPlaceholder': 'Selecciona una sede',
+  'admin.locationForm.parentRequired': 'Selecciona la sede padre.',
+  'admin.locationForm.parentHint':
+    'Solo las sedes activas pueden ser padre.',
+  'admin.locationForm.parentLocked':
+    'El tipo y la sede padre no se modifican desde este formulario.',
+  'admin.locationForm.address': 'Dirección (opcional)',
+  'admin.locationForm.addressHint':
+    'Referencia física o dirección de la sede.',
+  'admin.locationForm.addressInvalid':
+    'La dirección no puede superar {max} caracteres.',
+  'admin.locationForm.create': 'Crear ubicación',
+  'admin.locationForm.save': 'Guardar cambios',
+  'admin.locationForm.saving': 'Guardando…',
+  'admin.locationForm.cancel': 'Cancelar',
+  'admin.locationForm.saved': 'Cambios guardados.',
+  'admin.locationForm.created.title': 'Ubicación creada',
+  'admin.locationForm.created.back': 'Ir al listado',
+  'admin.locationForm.created.another': 'Crear otra ubicación',
+
   'admin.users.title': 'Usuarios',
   'admin.users.subtitle':
     'Cuentas, roles y estado de acceso. Cada cambio queda registrado en la auditoría.',
@@ -1324,6 +1402,9 @@ export const ES_PE = {
   'page.title.adminUserCreate': 'Nuevo usuario',
   'page.title.adminUserEdit': 'Editar usuario',
   'page.title.adminRoles': 'Roles y permisos',
+  'page.title.adminLocations': 'Ubicaciones',
+  'page.title.adminLocationCreate': 'Nueva ubicación',
+  'page.title.adminLocationEdit': 'Editar ubicación',
   'page.title.extinguisherDetail': 'Ficha del extintor',
   'page.title.extinguisherCreate': 'Nuevo extintor',
   'page.title.extinguisherEdit': 'Editar extintor',

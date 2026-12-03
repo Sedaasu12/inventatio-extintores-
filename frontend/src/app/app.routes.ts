@@ -410,6 +410,44 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/ubicaciones/nueva',
+        title: 'page.title.adminLocationCreate',
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'create',
+          permission: ['locations.manage', 'locations.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/admin/locations/location-form-page'
+          ).then((m) => m.LocationFormPage),
+      },
+      {
+        path: 'admin/ubicaciones/:id',
+        title: 'page.title.adminLocationEdit',
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'edit',
+          permission: ['locations.manage', 'locations.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/admin/locations/location-form-page'
+          ).then((m) => m.LocationFormPage),
+      },
+      {
+        path: 'admin/ubicaciones',
+        title: 'page.title.adminLocations',
+        canActivate: [permissionGuard],
+        data: { permission: 'locations.read' },
+        loadComponent: () =>
+          import(
+            './features/admin/locations/locations-list-page'
+          ).then((m) => m.LocationsListPage),
+      },
+      {
         path: 'movimientos',
         title: 'page.title.movements',
         canActivate: [permissionGuard],

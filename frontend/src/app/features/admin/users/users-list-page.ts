@@ -23,6 +23,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { StatusChipComponent } from '../../../shared/components/status-chip/status-chip';
 import { ListMeta } from '../../extinguishers/extinguisher.models';
+import { AdminNavComponent } from '../admin-nav/admin-nav';
 import { AdminApi } from '../admin.api';
 import {
   ADMIN_PAGE_SIZE,
@@ -102,6 +103,7 @@ interface TemporaryPassword {
     RouterLink,
     TPipe,
     AppDatePipe,
+    AdminNavComponent,
     DataTableComponent,
     EmptyStateComponent,
     PaginationComponent,
@@ -121,9 +123,6 @@ export class UsersListPage {
   private readonly formBuilder = inject(FormBuilder);
 
   readonly canManage = computed(() => this.permissions.has('users.manage'));
-  readonly canManageRoles = computed(() =>
-    this.permissions.has('roles.manage'),
-  );
 
   readonly form = this.formBuilder.nonNullable.group({
     active: ['all'],

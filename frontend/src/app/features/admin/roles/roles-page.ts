@@ -6,6 +6,7 @@ import { TranslationKey } from '../../../core/i18n/es-PE';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { PermissionService } from '../../../core/permissions/permission.service';
+import { AdminNavComponent } from '../admin-nav/admin-nav';
 import { AdminApi } from '../admin.api';
 import {
   ADMINISTRATION_PERMISSIONS,
@@ -21,7 +22,7 @@ import {
  */
 @Component({
   selector: 'app-roles-page',
-  imports: [TPipe],
+  imports: [TPipe, AdminNavComponent],
   templateUrl: './roles-page.html',
   styleUrls: ['../admin-page.scss'],
 })

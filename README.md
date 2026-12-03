@@ -24,9 +24,9 @@ inspecciones: listado, detalle y registro con checklist libre y próxima fecha
 (fase 10E), y las alertas calculadas con su resumen y la configuración de
 umbrales (fase 10F), los reportes de inventario, movimientos, mantenimiento,
 inspecciones y bajas con exportación CSV (fase 10G) y la administración de
-usuarios y roles con protección de autobloqueo (fase 10H-1). Incluye pruebas E2E
-con Playwright y axe contra la API real. La administración de ubicaciones,
-catálogos y auditoría corresponde al resto de la fase 10.
+usuarios y roles con protección de autobloqueo (fase 10H-1) y de ubicaciones
+(fase 10H-2). Incluye pruebas E2E con Playwright y axe contra la API real. La
+administración de catálogos y auditoría corresponde al resto de la fase 10.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
@@ -177,10 +177,11 @@ escrito o leído por USB, etiqueta imprimible con el QR del activo, baja del
 extintor con confirmación y estado retirado, reactivación mediante un ajuste de
 colocación, movimiento de varios extintores seleccionados, administración de
 usuarios con clave temporal y desactivación, matriz de permisos con advertencia
-de autobloqueo, uso a 360 px y navegación por teclado con foco visible. Son 24
-pruebas. axe valida WCAG 2.1/2.2 AA. En CI, el trabajo `e2e` levanta MySQL 8.4,
-migra, siembra, compila el backend, instala Chromium y ejecuta la suite; si falla,
-publica el reporte HTML como artefacto.
+de autobloqueo, alta, edición y desactivación de ubicaciones, uso a 360 px y
+navegación por teclado con foco visible. Son 25 pruebas. axe valida WCAG 2.1/2.2
+AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
+backend, instala Chromium y ejecuta la suite; si falla, publica el reporte HTML
+como artefacto.
 
 Endpoints disponibles:
 

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { ApiClientError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -58,6 +59,7 @@ function setup(
   TestBed.configureTestingModule({
     imports: [RolesPage],
     providers: [
+      provideRouter([]),
       { provide: AdminApi, useValue: api },
       {
         provide: AuthService,

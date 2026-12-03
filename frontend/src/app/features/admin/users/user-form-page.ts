@@ -11,6 +11,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { PermissionService } from '../../../core/permissions/permission.service';
+import { AdminNavComponent } from '../admin-nav/admin-nav';
 import { AdminApi } from '../admin.api';
 import { RoleView, UserView } from '../admin.models';
 
@@ -47,7 +48,7 @@ const optionalPassword: ValidatorFn = (control) => {
  */
 @Component({
   selector: 'app-user-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TPipe],
+  imports: [ReactiveFormsModule, RouterLink, TPipe, AdminNavComponent],
   templateUrl: './user-form-page.html',
   styleUrls: ['../admin-page.scss'],
 })

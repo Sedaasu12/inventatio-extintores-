@@ -10,9 +10,11 @@
         {{ 'admin.roles.title' | t }}
       </h1>
       <p class="admin__subtitle">{{ 'admin.roles.subtitle' | t }}</p>
-      <p class="admin__note">{{ 'admin.roles.note' | t }}</p>
+      <p class="admin__hint">{{ 'admin.roles.note' | t }}</p>
     </div>
   </header>
+
+  <app-admin-nav />
 
   @if (loading()) {
     <p class="admin__loading" role="status">
@@ -49,7 +51,7 @@
                 <p class="admin__hint">{{ role.description }}</p>
               }
             </div>
-            <p class="admin__role-summary-count">
+            <p class="admin__hint">
               {{ 'admin.roles.permissionCount' | t: { count: permissionCount(role) } }}
               @if (role.isSystem) {
                 — {{ 'admin.roles.system' | t }}

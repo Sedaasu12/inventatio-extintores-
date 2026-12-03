@@ -1,0 +1,199 @@
+<section class="admin" aria-labelledby="locations-title">
+  <header class="admin__header">
+    <div>
+      <h1 id="locations-title" class="admin__title">
+        {{ 'admin.locations.title' | t }}
+      </h1>
+      <p class="admin__subtitle">{{ 'admin.locations.subtitle' | t }}</p>
+    </div>
+    <div class="admin__actions">
+      @if (canManage()) {
+        <a class="site-button" routerLink="/app/admin/ubicaciones/nueva">
+          {{ 'admin.locations.new' | t }}
+        </a>
+      }
+    </div>
+  </header>
+
+  <app-admin-nav />
+
+  @if (actionError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form
+    class="admin__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="locations-filters-title"
+  >
+    <h2 id="locations-filters-title" class="admin__filters-title">
+      {{ 'admin.filters.title' | t }}
+    </h2>
+
+    <div class="admin__filters-grid">
+      <div class="site-field">
+        <label for="location-search">
+          {{ 'admin.locations.filters.search' | t }}
+        </label>
+        <input
+          id="location-search"
+          type="search"
+          formControlName="search"
+          autocomplete="off"
+          maxlength="150"
+        />
+      </div>
+
+      <div class="site-field">
+        <label for="location-type">
+          {{ 'admin.locations.filters.type' | t }}
+        </label>
+        <select id="location-type" formControlName="type">
+          <option value="">{{ 'admin.locations.filters.allTypes' | t }}</option>
+          @for (type of typeOptions; track type) {
+            <option [value]="type">{{ typeLabelKeys[type] | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field">
+        <label for="location-active">
+          {{ 'admin.locations.filters.active' | t }}
+        </label>
+        <select id="location-active" formControlName="active">
+          @for (option of activeOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="admin__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'admin.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'admin.filters.clear' | t }}
+      </button>
+    </div>
+  </form>
+
+  <section class="admin__results" aria-live="polite" [attr.aria-busy]="loading()">
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="admin__loading" role="status">
+        {{ 'admin.locations.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state
+        [title]="'admin.locations.empty.title' | t"
+        [message]="emptyMessage()"
+      />
+    } @else {
+      <p class="admin__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let location = $any(item);
+    <tr>
+      <td>{{ location.code }}</td>
+      <td>
+        @if (canManage()) {
+          <a
+            class="admin__link"
+            [routerLink]="['/app/admin/ubicaciones', location.id]"
+          >
+            {{ location.name }}
+          </a>
+        } @else {
+          {{ location.name }}
+        }
+        @if (location.address) {
+          <span class="admin__hint">{{ location.address }}</span>
+        }
+      </td>
+      <td>{{ typeLabelKey(location.type) | t }}</td>
+      <td>{{ parentLabel(location) }}</td>
+      <td>
+        <app-status-chip
+          [label]="activeLabelKey(location.active) | t"
+          [tone]="location.active ? 'success' : 'neutral'"
+        />
+      </td>
+      <td>{{ countsLabel(location) }}</td>
+      <td class="admin__cell-actions">
+        @if (canManage()) {
+          <a
+            class="admin__action-link"
+            [routerLink]="['/app/admin/ubicaciones', location.id]"
+          >
+            {{ 'admin.locations.actions.edit' | t }}
+          </a>
+          <button
+            type="button"
+            class="admin__action-button admin__action-button--danger"
+            [disabled]="!canDeactivate(location) || actionLoading()"
+            [attr.aria-describedby]="
+              hasAssets(location)
+                ? 'location-assets-hint-' + location.id
+                : null
+            "
+            (click)="openDeactivate(location)"
+          >
+            {{ 'admin.locations.actions.deactivate' | t }}
+          </button>
+          @if (hasAssets(location)) {
+            <span
+              [id]="'location-assets-hint-' + location.id"
+              class="admin__hint"
+            >
+              {{ 'admin.locations.assetsHint' | t }}
+            </span>
+          }
+        }
+      </td>
+    </tr>
+  </ng-template>
+
+  <app-confirm-dialog
+    [open]="deactivateTarget() !== null"
+    [title]="'admin.locations.deactivate.title' | t"
+    [message]="deactivateMessage()"
+    [confirmLabel]="'admin.locations.deactivate.submit' | t"
+    (confirmed)="confirmDeactivate()"
+    (cancelled)="cancelDeactivate()"
+  />
+</section>

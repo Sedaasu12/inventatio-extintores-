@@ -7,11 +7,6 @@
       <p class="admin__subtitle">{{ 'admin.users.subtitle' | t }}</p>
     </div>
     <div class="admin__actions">
-      @if (canManageRoles()) {
-        <a class="site-button site-button--secondary" routerLink="/app/admin/roles">
-          {{ 'admin.users.rolesLink' | t }}
-        </a>
-      }
       @if (canManage()) {
         <a class="site-button" routerLink="/app/admin/usuarios/nuevo">
           {{ 'admin.users.new' | t }}
@@ -20,13 +15,15 @@
     </div>
   </header>
 
+  <app-admin-nav />
+
   @if (temporaryPassword(); as temporary) {
     <div class="site-alert admin__temporary" role="status">
       <p>
         {{ 'admin.users.temporary.title' | t }}
       </p>
       <p class="admin__temporary-value">
-        <span class="admin__temporary-email">{{ temporary.email }}</span>
+        <strong>{{ temporary.email }}</strong>
         <code>{{ temporary.password }}</code>
       </p>
       <p class="admin__hint">{{ 'admin.users.temporary.hint' | t }}</p>

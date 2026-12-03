@@ -77,7 +77,10 @@ test('administra usuarios: filtra, crea con clave temporal y desactiva', async (
   const createdRow = page.getByRole('row', { name: new RegExp(email) });
   await expect(createdRow).toBeVisible();
   await createdRow.getByRole('button', { name: 'Desactivar' }).click();
-  await page.getByRole('button', { name: 'Desactivar', exact: true }).last().click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Desactivar', exact: true })
+    .click();
 
   await expect(createdRow).toContainText('Inactivo');
 
@@ -115,5 +118,71 @@ test('revisa la matriz de permisos y advierte el autobloqueo', async ({
     page.getByText('No puedes quitarte los permisos de administración'),
   ).toHaveCount(0);
 
+  await expectNoA11yViolations(page);
+});
+
+test('administra ubicaciones: crea una sede, la edita y la desactiva', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto('/app/admin/ubicaciones');
+
+  await expect(
+    page.getByRole('heading', { name: 'Ubicaciones', level: 1 }),
+  ).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  const name = `Sede E2E ${Date.now()}`;
+  await page.getByRole('link', { name: 'Nueva ubicación' }).click();
+  await expect(page).toHaveURL(/\/app\/admin\/ubicaciones\/nueva$/);
+
+  await expect(
+    page.getByRole('heading', { name: 'Nueva ubicación', level: 1 }),
+  ).toBeVisible();
+  await page.getByLabel('Nombre').fill(name);
+  await page.getByLabel('Tipo').selectOption('SEDE');
+  await page.getByLabel('Dirección (opcional)').fill('Av. E2E 123');
+  await expectNoA11yViolations(page);
+
+  await page.getByRole('button', { name: 'Crear ubicación' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Ubicación creada' }),
+  ).toBeVisible();
+  await expect(page.locator('.admin__temporary')).toContainText(name);
+  await expect(page.locator('.admin__temporary')).toContainText('UBI-');
+
+  await page.getByRole('link', { name: 'Ir al listado' }).click();
+  await expect(page).toHaveURL(/\/app\/admin\/ubicaciones$/);
+
+  await page.getByLabel('Buscar').fill(name);
+  await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+  await expect(page).toHaveURL(/search=/);
+
+  const row = page.getByRole('row', { name: new RegExp(name) });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('Sede');
+  await expect(row).toContainText('Activas');
+
+  await row.getByRole('link', { name, exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Editar ubicación' })).toBeVisible();
+  await page.getByLabel('Dirección (opcional)').fill('Av. E2E 456');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText('Cambios guardados.')).toBeVisible();
+
+  await page
+    .getByRole('link', { name: 'Ubicaciones', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/app\/admin\/ubicaciones$/);
+  await page.getByLabel('Buscar').fill(name);
+  await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Desactivar' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Desactivar', exact: true })
+    .click();
+
+  await expect(row).toContainText('Inactivas');
   await expectNoA11yViolations(page);
 });

@@ -27,9 +27,24 @@
   gap: 0.6rem;
 }
 
-.admin__note {
+.admin__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.admin__tab {
+  padding: 0.4rem 0.7rem;
+  border-bottom: 2px solid transparent;
   color: var(--site-muted);
-  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin__tab:hover,
+.admin__tab--active {
+  border-bottom-color: var(--site-primary);
+  color: var(--site-primary);
 }
 
 .admin__hint {
@@ -145,12 +160,7 @@
   border: 1px solid var(--site-border);
   border-radius: 0.35rem;
   background: var(--site-bg);
-  font-size: 0.9375rem;
   word-break: break-all;
-}
-
-.admin__temporary-email {
-  font-weight: 600;
 }
 
 .admin__form {
@@ -269,11 +279,6 @@
 .admin__role-warning {
   color: #7c1d16;
   font-weight: 600;
-}
-
-.admin__role-summary-count {
-  color: var(--site-muted);
-  font-size: 0.875rem;
 }
 
 .site-alert button {
