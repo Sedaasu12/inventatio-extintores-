@@ -107,6 +107,12 @@ describe('Catálogos (e2e)', () => {
       expect(listBody.meta.total).toBe(1);
       expect(listBody.data[0]?.id).toBe(type.id);
 
+      const detail = await request(server)
+        .get(`/api/v1/extinguisher-types/${type.id}`)
+        .set('Authorization', `Bearer ${consultaToken}`)
+        .expect(200);
+      expect((detail.body as TypeBody).code).toBe('PQS-6KG');
+
       const updated = await request(server)
         .patch(`/api/v1/extinguisher-types/${type.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
@@ -294,6 +300,10 @@ describe('Catálogos (e2e)', () => {
 
     it('devuelve 404 para un tipo inexistente', async () => {
       const missing = randomUUID();
+      await request(server)
+        .get(`/api/v1/extinguisher-types/${missing}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(404);
       await request(server)
         .patch(`/api/v1/extinguisher-types/${missing}`)
         .set('Authorization', `Bearer ${adminToken}`)

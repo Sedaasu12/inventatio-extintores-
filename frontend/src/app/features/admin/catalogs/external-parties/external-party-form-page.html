@@ -1,0 +1,309 @@
+<section class="admin" aria-labelledby="catalog-party-form-title">
+  <a class="admin__back" routerLink="/app/admin/catalogos/contrapartes">
+    <span aria-hidden="true">←</span>
+    {{ 'admin.catalogParties.back' | t }}
+  </a>
+
+  <header class="admin__header">
+    <div>
+      <h1 id="catalog-party-form-title" class="admin__title">
+        {{
+          (mode === 'create'
+            ? 'admin.catalogPartyForm.createTitle'
+            : 'admin.catalogPartyForm.editTitle') | t
+        }}
+      </h1>
+      <p class="admin__subtitle">
+        {{
+          (mode === 'create'
+            ? 'admin.catalogPartyForm.createSubtitle'
+            : 'admin.catalogPartyForm.editSubtitle') | t
+        }}
+      </p>
+    </div>
+  </header>
+
+  <app-admin-nav />
+  <app-catalogs-nav />
+
+  @if (created(); as party) {
+    <div class="site-alert admin__temporary" role="status">
+      <h2 class="admin__filters-title">
+        {{ 'admin.catalogPartyForm.created.title' | t }}
+      </h2>
+      <p>
+        {{ party.name }}
+        <span class="admin__hint">{{ party.code }}</span>
+      </p>
+
+      <div class="admin__filters-actions">
+        <a class="site-button" routerLink="/app/admin/catalogos/contrapartes">
+          {{ 'admin.catalogPartyForm.created.back' | t }}
+        </a>
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/admin/catalogos/contrapartes/nueva"
+        >
+          {{ 'admin.catalogPartyForm.created.another' | t }}
+        </a>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <p class="admin__loading" role="status">
+      {{ 'admin.catalogPartyForm.loading' | t }}
+    </p>
+  } @else if (loadError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (!canManage()) {
+    <div class="site-alert" role="alert">
+      <p>{{ 'admin.catalogPartyForm.forbidden' | t }}</p>
+    </div>
+  } @else {
+    @if (submitError(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    @if (savedMessage(); as message) {
+      <p class="admin__saved" role="status">{{ message }}</p>
+    }
+
+    <form
+      class="admin__form"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+    >
+      <div class="admin__form-grid">
+        @if (mode === 'create') {
+          <div class="site-field">
+            <label for="party-code">
+              {{ 'admin.catalogPartyForm.code' | t }}
+            </label>
+            <input
+              id="party-code"
+              type="text"
+              formControlName="code"
+              autocomplete="off"
+              [attr.maxlength]="codeMaxLength"
+              [attr.aria-invalid]="showError('code')"
+              aria-describedby="party-code-hint"
+            />
+            <p id="party-code-hint" class="site-field__hint">
+              {{ 'admin.catalogPartyForm.codeHint' | t }}
+            </p>
+            @if (showError('code')) {
+              <p class="site-field__error">
+                {{
+                  'admin.catalogPartyForm.codeInvalid'
+                    | t: { min: codeMinLength, max: codeMaxLength }
+                }}
+              </p>
+            }
+          </div>
+        } @else {
+          <div class="site-field">
+            <span class="admin__hint">
+              {{ 'admin.catalogPartyForm.code' | t }}
+            </span>
+            <p>{{ form.controls.code.value }}</p>
+            <p class="site-field__hint">
+              {{ 'admin.catalogPartyForm.codeLocked' | t }}
+            </p>
+          </div>
+        }
+
+        <div class="site-field">
+          <label for="party-name">
+            {{ 'admin.catalogPartyForm.name' | t }}
+          </label>
+          <input
+            id="party-name"
+            type="text"
+            formControlName="name"
+            autocomplete="organization"
+            [attr.maxlength]="nameMaxLength"
+            [attr.aria-invalid]="showError('name')"
+          />
+          @if (showError('name')) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogPartyForm.nameInvalid'
+                  | t: { min: nameMinLength, max: nameMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="party-type">
+            {{ 'admin.catalogPartyForm.partyType' | t }}
+          </label>
+          <select id="party-type" formControlName="partyType">
+            @for (type of partyTypes; track type) {
+              <option [value]="type">{{ partyTypeKeys[type] | t }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="site-field">
+          <label for="party-tax-id">
+            {{ 'admin.catalogPartyForm.taxId' | t }}
+          </label>
+          <input
+            id="party-tax-id"
+            type="text"
+            formControlName="taxId"
+            autocomplete="off"
+            [attr.maxlength]="taxIdMaxLength"
+            [attr.aria-invalid]="showError('taxId')"
+          />
+          @if (showError('taxId')) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogPartyForm.taxIdInvalid'
+                  | t: { max: taxIdMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="party-contact">
+            {{ 'admin.catalogPartyForm.contactName' | t }}
+          </label>
+          <input
+            id="party-contact"
+            type="text"
+            formControlName="contactName"
+            autocomplete="name"
+            [attr.maxlength]="contactMaxLength"
+            [attr.aria-invalid]="showError('contactName')"
+          />
+          @if (showError('contactName')) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogPartyForm.contactInvalid'
+                  | t: { max: contactMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="party-phone">
+            {{ 'admin.catalogPartyForm.phone' | t }}
+          </label>
+          <input
+            id="party-phone"
+            type="tel"
+            formControlName="phone"
+            autocomplete="tel"
+            [attr.maxlength]="phoneMaxLength"
+            [attr.aria-invalid]="showError('phone')"
+          />
+          @if (showError('phone')) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogPartyForm.phoneInvalid' | t: { max: phoneMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="party-email">
+            {{ 'admin.catalogPartyForm.email' | t }}
+          </label>
+          <input
+            id="party-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            [attr.maxlength]="emailMaxLength"
+            [attr.aria-invalid]="showError('email')"
+          />
+          @if (showError('email')) {
+            <p class="site-field__error">
+              {{ 'admin.catalogPartyForm.emailInvalid' | t }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="party-address">
+            {{ 'admin.catalogPartyForm.address' | t }}
+          </label>
+          <input
+            id="party-address"
+            type="text"
+            formControlName="address"
+            autocomplete="street-address"
+            [attr.maxlength]="addressMaxLength"
+            [attr.aria-invalid]="showError('address')"
+          />
+          @if (showError('address')) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogPartyForm.addressInvalid'
+                  | t: { max: addressMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="party-notes">
+            {{ 'admin.catalogPartyForm.notes' | t }}
+          </label>
+          <textarea id="party-notes" formControlName="notes" rows="2"></textarea>
+        </div>
+
+        @if (mode === 'edit') {
+          <div class="site-field">
+            <label class="admin__check" for="party-active">
+              <input
+                id="party-active"
+                type="checkbox"
+                formControlName="active"
+              />
+              <span>{{ 'admin.catalogPartyForm.active' | t }}</span>
+            </label>
+            <p class="site-field__hint">
+              {{ 'admin.catalogPartyForm.activeHint' | t }}
+            </p>
+          </div>
+        }
+      </div>
+
+      <div class="admin__form-actions">
+        <button type="submit" class="site-button" [disabled]="submitting()">
+          {{
+            (submitting()
+              ? 'admin.catalogPartyForm.saving'
+              : mode === 'create'
+                ? 'admin.catalogPartyForm.create'
+                : 'admin.catalogPartyForm.save'
+            ) | t
+          }}
+        </button>
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/admin/catalogos/contrapartes"
+        >
+          {{ 'admin.catalogPartyForm.cancel' | t }}
+        </a>
+      </div>
+    </form>
+  }
+</section>

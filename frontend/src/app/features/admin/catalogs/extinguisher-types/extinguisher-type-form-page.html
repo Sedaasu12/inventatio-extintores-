@@ -1,0 +1,289 @@
+<section class="admin" aria-labelledby="catalog-type-form-title">
+  <a class="admin__back" routerLink="/app/admin/catalogos/tipos">
+    <span aria-hidden="true">←</span>
+    {{ 'admin.catalogTypes.back' | t }}
+  </a>
+
+  <header class="admin__header">
+    <div>
+      <h1 id="catalog-type-form-title" class="admin__title">
+        {{
+          (mode === 'create'
+            ? 'admin.catalogTypeForm.createTitle'
+            : 'admin.catalogTypeForm.editTitle') | t
+        }}
+      </h1>
+      <p class="admin__subtitle">
+        {{
+          (mode === 'create'
+            ? 'admin.catalogTypeForm.createSubtitle'
+            : 'admin.catalogTypeForm.editSubtitle') | t
+        }}
+      </p>
+    </div>
+  </header>
+
+  <app-admin-nav />
+  <app-catalogs-nav />
+
+  @if (created(); as type) {
+    <div class="site-alert admin__temporary" role="status">
+      <h2 class="admin__filters-title">
+        {{ 'admin.catalogTypeForm.created.title' | t }}
+      </h2>
+      <p>
+        {{ type.name }}
+        <span class="admin__hint">{{ type.code }}</span>
+      </p>
+
+      <div class="admin__filters-actions">
+        <a class="site-button" routerLink="/app/admin/catalogos/tipos">
+          {{ 'admin.catalogTypeForm.created.back' | t }}
+        </a>
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/admin/catalogos/tipos/nuevo"
+        >
+          {{ 'admin.catalogTypeForm.created.another' | t }}
+        </a>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <p class="admin__loading" role="status">
+      {{ 'admin.catalogTypeForm.loading' | t }}
+    </p>
+  } @else if (loadError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (!canManage()) {
+    <div class="site-alert" role="alert">
+      <p>{{ 'admin.catalogTypeForm.forbidden' | t }}</p>
+    </div>
+  } @else {
+    @if (submitError(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    @if (savedMessage(); as message) {
+      <p class="admin__saved" role="status">{{ message }}</p>
+    }
+
+    <form
+      class="admin__form"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+    >
+      <div class="admin__form-grid">
+        @if (mode === 'create') {
+          <div class="site-field">
+            <label for="type-code">
+              {{ 'admin.catalogTypeForm.code' | t }}
+            </label>
+            <input
+              id="type-code"
+              type="text"
+              formControlName="code"
+              autocomplete="off"
+              [attr.maxlength]="codeMaxLength"
+              [attr.aria-invalid]="showCodeError()"
+              [attr.aria-describedby]="'type-code-hint'"
+            />
+            <p id="type-code-hint" class="site-field__hint">
+              {{ 'admin.catalogTypeForm.codeHint' | t }}
+            </p>
+            @if (showCodeError()) {
+              <p class="site-field__error">
+                {{
+                  'admin.catalogTypeForm.codeInvalid'
+                    | t: { min: codeMinLength, max: codeMaxLength }
+                }}
+              </p>
+            }
+          </div>
+        } @else {
+          <div class="site-field">
+            <span class="admin__hint">
+              {{ 'admin.catalogTypeForm.code' | t }}
+            </span>
+            <p>{{ form.controls.code.value }}</p>
+            <p class="site-field__hint">
+              {{ 'admin.catalogTypeForm.codeLocked' | t }}
+            </p>
+          </div>
+        }
+
+        <div class="site-field">
+          <label for="type-name">
+            {{ 'admin.catalogTypeForm.name' | t }}
+          </label>
+          <input
+            id="type-name"
+            type="text"
+            formControlName="name"
+            autocomplete="off"
+            [attr.maxlength]="nameMaxLength"
+            [attr.aria-invalid]="showNameError()"
+          />
+          @if (showNameError()) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogTypeForm.nameInvalid'
+                  | t: { min: nameMinLength, max: nameMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="type-agent">
+            {{ 'admin.catalogTypeForm.agent' | t }}
+          </label>
+          <input
+            id="type-agent"
+            type="text"
+            formControlName="agent"
+            autocomplete="off"
+            [attr.maxlength]="agentMaxLength"
+            [attr.aria-invalid]="showAgentError()"
+          />
+          @if (showAgentError()) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogTypeForm.agentInvalid'
+                  | t: { max: agentMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="type-capacity">
+            {{ 'admin.catalogTypeForm.capacity' | t }}
+          </label>
+          <input
+            id="type-capacity"
+            type="number"
+            formControlName="nominalCapacity"
+            step="0.01"
+            [attr.min]="capacityMin"
+            [attr.max]="capacityMax"
+            [attr.aria-invalid]="showCapacityError()"
+          />
+          @if (showCapacityError()) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogTypeForm.capacityInvalid'
+                  | t: { min: capacityMin, max: capacityMax }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="type-unit">
+            {{ 'admin.catalogTypeForm.unit' | t }}
+          </label>
+          <select id="type-unit" formControlName="capacityUnit">
+            @for (unit of capacityUnits; track unit) {
+              <option [value]="unit">{{ capacityUnitKeys[unit] | t }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="site-field">
+          <label for="type-useful-life">
+            {{ 'admin.catalogTypeForm.usefulLife' | t }}
+          </label>
+          <input
+            id="type-useful-life"
+            type="number"
+            formControlName="usefulLifeYears"
+            step="1"
+            [attr.min]="usefulLifeMin"
+            [attr.max]="usefulLifeMax"
+            [attr.aria-invalid]="showUsefulLifeError()"
+            [attr.aria-describedby]="'type-useful-life-hint'"
+          />
+          <p id="type-useful-life-hint" class="site-field__hint">
+            {{ 'admin.catalogTypeForm.usefulLifeHint' | t }}
+          </p>
+          @if (showUsefulLifeError()) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogTypeForm.usefulLifeInvalid'
+                  | t: { min: usefulLifeMin, max: usefulLifeMax }
+              }}
+            </p>
+          }
+        </div>
+
+        <div class="site-field">
+          <label for="type-description">
+            {{ 'admin.catalogTypeForm.description' | t }}
+          </label>
+          <textarea
+            id="type-description"
+            formControlName="description"
+            rows="2"
+            [attr.maxlength]="descriptionMaxLength"
+            [attr.aria-invalid]="showDescriptionError()"
+          ></textarea>
+          @if (showDescriptionError()) {
+            <p class="site-field__error">
+              {{
+                'admin.catalogTypeForm.descriptionInvalid'
+                  | t: { max: descriptionMaxLength }
+              }}
+            </p>
+          }
+        </div>
+
+        @if (mode === 'edit') {
+          <div class="site-field">
+            <label class="admin__check" for="type-active">
+              <input
+                id="type-active"
+                type="checkbox"
+                formControlName="active"
+              />
+              <span>{{ 'admin.catalogTypeForm.active' | t }}</span>
+            </label>
+            <p class="site-field__hint">
+              {{ 'admin.catalogTypeForm.activeHint' | t }}
+            </p>
+          </div>
+        }
+      </div>
+
+      <div class="admin__form-actions">
+        <button type="submit" class="site-button" [disabled]="submitting()">
+          {{
+            (submitting()
+              ? 'admin.catalogTypeForm.saving'
+              : mode === 'create'
+                ? 'admin.catalogTypeForm.create'
+                : 'admin.catalogTypeForm.save'
+            ) | t
+          }}
+        </button>
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/admin/catalogos/tipos"
+        >
+          {{ 'admin.catalogTypeForm.cancel' | t }}
+        </a>
+      </div>
+    </form>
+  }
+</section>

@@ -351,6 +351,7 @@ export const ES_PE = {
   'admin.nav.users': 'Usuarios',
   'admin.nav.roles': 'Roles y permisos',
   'admin.nav.locations': 'Ubicaciones',
+  'admin.nav.catalogs': 'Catálogos',
 
   'admin.locations.title': 'Ubicaciones',
   'admin.locations.subtitle':
@@ -423,6 +424,186 @@ export const ES_PE = {
   'admin.locationForm.created.title': 'Ubicación creada',
   'admin.locationForm.created.back': 'Ir al listado',
   'admin.locationForm.created.another': 'Crear otra ubicación',
+
+  'admin.catalogNav.label': 'Catálogos',
+  'admin.catalogNav.types': 'Tipos de extintor',
+  'admin.catalogNav.parties': 'Contrapartes externas',
+
+  'admin.catalog.active.all': 'Todos',
+  'admin.catalog.active.true': 'Activos',
+  'admin.catalog.active.false': 'Inactivos',
+
+  'admin.catalogTypes.title': 'Tipos de extintor',
+  'admin.catalogTypes.subtitle':
+    'Agente, capacidad y vida útil de cada tipo. Cada cambio queda registrado en la auditoría.',
+  'admin.catalogTypes.new': 'Nuevo tipo',
+  'admin.catalogTypes.scopeHint':
+    'El código no se puede modificar. Desactivar un tipo no altera a los extintores existentes; solo deja de ofrecerse en altas nuevas.',
+  'admin.catalogTypes.loading': 'Cargando tipos de extintor…',
+  'admin.catalogTypes.results': 'Mostrando {count} de {total} tipos.',
+  'admin.catalogTypes.empty.title': 'Sin tipos de extintor',
+  'admin.catalogTypes.empty.filtered':
+    'No hay tipos que coincidan con los filtros seleccionados.',
+  'admin.catalogTypes.empty.none':
+    'Todavía no hay tipos de extintor registrados.',
+  'admin.catalogTypes.tableCaption': 'Tipos de extintor registrados',
+  'admin.catalogTypes.columns.code': 'Código',
+  'admin.catalogTypes.columns.name': 'Nombre',
+  'admin.catalogTypes.columns.agent': 'Agente',
+  'admin.catalogTypes.columns.capacity': 'Capacidad',
+  'admin.catalogTypes.columns.usefulLife': 'Vida útil',
+  'admin.catalogTypes.columns.extinguishers': 'Extintores',
+  'admin.catalogTypes.columns.active': 'Estado',
+  'admin.catalogTypes.columns.actions': 'Acciones',
+  'admin.catalogTypes.filters.search': 'Buscar',
+  'admin.catalogTypes.filters.active': 'Estado',
+  'admin.catalogTypes.usefulLife.none': 'Sin definir',
+  'admin.catalogTypes.usefulLife.value': '{count} años',
+  'admin.catalogTypes.actions.edit': 'Editar',
+  'admin.catalogTypes.actions.deactivate': 'Desactivar',
+  'admin.catalogTypes.actions.reactivate': 'Reactivar',
+  'admin.catalogTypes.deactivate.title': 'Desactivar tipo de extintor',
+  'admin.catalogTypes.deactivate.confirm':
+    'Se desactivará {name} ({code}). Los extintores que ya lo usan lo conservan, pero no podrá elegirse en altas nuevas. El historial y la auditoría se conservan.',
+  'admin.catalogTypes.deactivate.submit': 'Desactivar',
+  'admin.catalogTypes.back': 'Volver a tipos de extintor',
+  'admin.catalogTypes.saved': 'Cambios guardados.',
+
+  'admin.catalogTypeForm.createTitle': 'Nuevo tipo de extintor',
+  'admin.catalogTypeForm.editTitle': 'Editar tipo de extintor',
+  'admin.catalogTypeForm.createSubtitle':
+    'El código lo defines al crear y no se puede modificar después. La vida útil es opcional y solo se toma de la ficha técnica o del responsable autorizado.',
+  'admin.catalogTypeForm.editSubtitle':
+    'Actualiza los datos técnicos y el estado. El código no se edita.',
+  'admin.catalogTypeForm.loading': 'Cargando tipo de extintor…',
+  'admin.catalogTypeForm.forbidden':
+    'Necesitas el permiso para administrar catálogos.',
+  'admin.catalogTypeForm.code': 'Código',
+  'admin.catalogTypeForm.codeHint':
+    'Identifica el tipo en informes y etiquetas.',
+  'admin.catalogTypeForm.codeLocked':
+    'El código no se modifica desde este formulario.',
+  'admin.catalogTypeForm.codeInvalid':
+    'El código debe tener entre {min} y {max} caracteres.',
+  'admin.catalogTypeForm.name': 'Nombre',
+  'admin.catalogTypeForm.nameInvalid':
+    'El nombre debe tener entre {min} y {max} caracteres.',
+  'admin.catalogTypeForm.agent': 'Agente extintor',
+  'admin.catalogTypeForm.agentInvalid':
+    'El agente es obligatorio y admite hasta {max} caracteres.',
+  'admin.catalogTypeForm.capacity': 'Capacidad nominal',
+  'admin.catalogTypeForm.capacityInvalid':
+    'La capacidad debe estar entre {min} y {max} y tener hasta 2 decimales.',
+  'admin.catalogTypeForm.unit': 'Unidad',
+  'admin.catalogTypeForm.usefulLife': 'Vida útil (años)',
+  'admin.catalogTypeForm.usefulLifeHint':
+    'Opcional. Si lo cambias, el servidor recalcula los vencimientos del equipo de los extintores de este tipo.',
+  'admin.catalogTypeForm.usefulLifeInvalid':
+    'La vida útil debe ser un entero entre {min} y {max}.',
+  'admin.catalogTypeForm.description': 'Descripción (opcional)',
+  'admin.catalogTypeForm.descriptionInvalid':
+    'La descripción no puede superar {max} caracteres.',
+  'admin.catalogTypeForm.active': 'Tipo activo',
+  'admin.catalogTypeForm.activeHint':
+    'Al desactivarlo deja de ofrecerse en altas nuevas; los extintores existentes conservan el tipo.',
+  'admin.catalogTypeForm.create': 'Crear tipo',
+  'admin.catalogTypeForm.save': 'Guardar cambios',
+  'admin.catalogTypeForm.saving': 'Guardando…',
+  'admin.catalogTypeForm.cancel': 'Cancelar',
+  'admin.catalogTypeForm.saved': 'Cambios guardados.',
+  'admin.catalogTypeForm.created.title': 'Tipo de extintor creado',
+  'admin.catalogTypeForm.created.back': 'Ir al listado',
+  'admin.catalogTypeForm.created.another': 'Crear otro tipo',
+
+  'admin.catalogParties.title': 'Contrapartes externas',
+  'admin.catalogParties.subtitle':
+    'Proveedores, talleres y otros terceros que reciben o mantienen extintores. Cada cambio queda registrado en la auditoría.',
+  'admin.catalogParties.new': 'Nueva contraparte',
+  'admin.catalogParties.loading': 'Cargando contrapartes externas…',
+  'admin.catalogParties.results':
+    'Mostrando {count} de {total} contrapartes.',
+  'admin.catalogParties.empty.title': 'Sin contrapartes externas',
+  'admin.catalogParties.empty.filtered':
+    'No hay contrapartes que coincidan con los filtros seleccionados.',
+  'admin.catalogParties.empty.none':
+    'Todavía no hay contrapartes externas registradas.',
+  'admin.catalogParties.tableCaption': 'Contrapartes externas registradas',
+  'admin.catalogParties.columns.code': 'Código',
+  'admin.catalogParties.columns.name': 'Nombre',
+  'admin.catalogParties.columns.partyType': 'Tipo',
+  'admin.catalogParties.columns.contact': 'Contacto',
+  'admin.catalogParties.columns.uses': 'Usos',
+  'admin.catalogParties.columns.active': 'Estado',
+  'admin.catalogParties.columns.actions': 'Acciones',
+  'admin.catalogParties.filters.search': 'Buscar',
+  'admin.catalogParties.filters.partyType': 'Tipo',
+  'admin.catalogParties.filters.allTypes': 'Todos los tipos',
+  'admin.catalogParties.filters.active': 'Estado',
+  'admin.catalogParties.noContact': 'Sin contacto',
+  'admin.catalogParties.usesValue':
+    '{extinguishers} extintores · {orders} órdenes',
+  'admin.catalogParties.actions.edit': 'Editar',
+  'admin.catalogParties.actions.deactivate': 'Desactivar',
+  'admin.catalogParties.actions.reactivate': 'Reactivar',
+  'admin.catalogParties.deactivate.title': 'Desactivar contraparte externa',
+  'admin.catalogParties.deactivate.confirm':
+    'Se desactivará {name} ({code}). Las órdenes y extintores que ya la referencian se conservan, pero no podrá elegirse en nuevas operaciones. El historial y la auditoría se conservan.',
+  'admin.catalogParties.deactivate.submit': 'Desactivar',
+  'admin.catalogParties.back': 'Volver a contrapartes externas',
+  'admin.catalogParties.saved': 'Cambios guardados.',
+
+  'admin.catalogPartyForm.createTitle': 'Nueva contraparte externa',
+  'admin.catalogPartyForm.editTitle': 'Editar contraparte externa',
+  'admin.catalogPartyForm.createSubtitle':
+    'El código lo defines al crear y no se puede modificar después. El resto de datos de contacto es opcional.',
+  'admin.catalogPartyForm.editSubtitle':
+    'Actualiza los datos de contacto y el estado. El código no se edita.',
+  'admin.catalogPartyForm.loading': 'Cargando contraparte externa…',
+  'admin.catalogPartyForm.forbidden':
+    'Necesitas el permiso para administrar catálogos.',
+  'admin.catalogPartyForm.code': 'Código',
+  'admin.catalogPartyForm.codeHint':
+    'Identifica la contraparte en órdenes e informes.',
+  'admin.catalogPartyForm.codeLocked':
+    'El código no se modifica desde este formulario.',
+  'admin.catalogPartyForm.codeInvalid':
+    'El código debe tener entre {min} y {max} caracteres.',
+  'admin.catalogPartyForm.name': 'Nombre',
+  'admin.catalogPartyForm.nameInvalid':
+    'El nombre debe tener entre {min} y {max} caracteres.',
+  'admin.catalogPartyForm.partyType': 'Tipo',
+  'admin.catalogPartyForm.taxId': 'RUC u otro identificador (opcional)',
+  'admin.catalogPartyForm.taxIdInvalid':
+    'El identificador no puede superar {max} caracteres.',
+  'admin.catalogPartyForm.contactName': 'Contacto (opcional)',
+  'admin.catalogPartyForm.contactInvalid':
+    'El contacto no puede superar {max} caracteres.',
+  'admin.catalogPartyForm.phone': 'Teléfono (opcional)',
+  'admin.catalogPartyForm.phoneInvalid':
+    'El teléfono no puede superar {max} caracteres.',
+  'admin.catalogPartyForm.email': 'Correo (opcional)',
+  'admin.catalogPartyForm.emailInvalid': 'Ingresa un correo válido.',
+  'admin.catalogPartyForm.address': 'Dirección (opcional)',
+  'admin.catalogPartyForm.addressInvalid':
+    'La dirección no puede superar {max} caracteres.',
+  'admin.catalogPartyForm.notes': 'Notas (opcional)',
+  'admin.catalogPartyForm.active': 'Contraparte activa',
+  'admin.catalogPartyForm.activeHint':
+    'Al desactivarla deja de ofrecerse en nuevas operaciones; las referencias existentes se conservan.',
+  'admin.catalogPartyForm.create': 'Crear contraparte',
+  'admin.catalogPartyForm.save': 'Guardar cambios',
+  'admin.catalogPartyForm.saving': 'Guardando…',
+  'admin.catalogPartyForm.cancel': 'Cancelar',
+  'admin.catalogPartyForm.saved': 'Cambios guardados.',
+  'admin.catalogPartyForm.created.title': 'Contraparte externa creada',
+  'admin.catalogPartyForm.created.back': 'Ir al listado',
+  'admin.catalogPartyForm.created.another': 'Crear otra contraparte',
+
+  'externalPartyType.PROVEEDOR_MANTENIMIENTO':
+    'Proveedor de mantenimiento',
+  'externalPartyType.TALLER': 'Taller',
+  'externalPartyType.PROVEEDOR': 'Proveedor',
+  'externalPartyType.OTRO': 'Otro',
 
   'admin.users.title': 'Usuarios',
   'admin.users.subtitle':
@@ -1405,6 +1586,13 @@ export const ES_PE = {
   'page.title.adminLocations': 'Ubicaciones',
   'page.title.adminLocationCreate': 'Nueva ubicación',
   'page.title.adminLocationEdit': 'Editar ubicación',
+  'page.title.adminCatalogs': 'Catálogos',
+  'page.title.adminCatalogTypes': 'Tipos de extintor',
+  'page.title.adminCatalogTypeCreate': 'Nuevo tipo de extintor',
+  'page.title.adminCatalogTypeEdit': 'Editar tipo de extintor',
+  'page.title.adminCatalogParties': 'Contrapartes externas',
+  'page.title.adminCatalogPartyCreate': 'Nueva contraparte externa',
+  'page.title.adminCatalogPartyEdit': 'Editar contraparte externa',
   'page.title.extinguisherDetail': 'Ficha del extintor',
   'page.title.extinguisherCreate': 'Nuevo extintor',
   'page.title.extinguisherEdit': 'Editar extintor',

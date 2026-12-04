@@ -186,3 +186,163 @@ test('administra ubicaciones: crea una sede, la edita y la desactiva', async ({
   await expect(row).toContainText('Inactivas');
   await expectNoA11yViolations(page);
 });
+
+test('administra tipos de extintor: crea, edita, desactiva y reactiva', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto('/app/admin/catalogos/tipos');
+
+  await expect(
+    page.getByRole('heading', { name: 'Tipos de extintor', level: 1 }),
+  ).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  const code = `E2E${Date.now().toString().slice(-8)}`;
+  const name = `Tipo E2E ${Date.now()}`;
+  await page.getByRole('link', { name: 'Nuevo tipo' }).click();
+  await expect(page).toHaveURL(/\/app\/admin\/catalogos\/tipos\/nuevo$/);
+
+  await expect(
+    page.getByRole('heading', { name: 'Nuevo tipo de extintor', level: 1 }),
+  ).toBeVisible();
+  await page.getByLabel('Código', { exact: true }).fill(code);
+  await page.getByLabel('Nombre', { exact: true }).fill(name);
+  await page.getByLabel('Agente extintor').fill('PQS');
+  await page.getByLabel('Capacidad nominal').fill('6');
+  await page.getByLabel('Unidad').selectOption('KG');
+  await page.getByLabel('Vida útil (años)').fill('10');
+  await page
+    .getByLabel('Descripción (opcional)')
+    .fill('Creado por la prueba E2E');
+  await expectNoA11yViolations(page);
+
+  await page.getByRole('button', { name: 'Crear tipo' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Tipo de extintor creado' }),
+  ).toBeVisible();
+  await expect(page.locator('.admin__temporary')).toContainText(name);
+  await expect(page.locator('.admin__temporary')).toContainText(code);
+
+  await page.getByRole('link', { name: 'Ir al listado' }).click();
+  await expect(page).toHaveURL(/\/app\/admin\/catalogos\/tipos$/);
+
+  await page.getByLabel('Buscar').fill(name);
+  await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+  await expect(page).toHaveURL(/search=/);
+
+  const row = page.getByRole('row', { name: new RegExp(name) });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(code);
+  await expect(row).toContainText('10 años');
+  await expect(row).toContainText('Activos');
+
+  await row.getByRole('link', { name, exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Editar tipo de extintor' }),
+  ).toBeVisible();
+  await page
+    .getByLabel('Descripción (opcional)')
+    .fill('Actualizado por la prueba E2E');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText('Cambios guardados.')).toBeVisible();
+
+  await page
+    .getByRole('link', { name: 'Volver a tipos de extintor' })
+    .click();
+  await expect(page).toHaveURL(/\/app\/admin\/catalogos\/tipos$/);
+  await page.getByLabel('Buscar').fill(name);
+  await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Desactivar' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Desactivar', exact: true })
+    .click();
+  await expect(row).toContainText('Inactivos');
+
+  await row.getByRole('button', { name: 'Reactivar' }).click();
+  await expect(row).toContainText('Activos');
+  await expectNoA11yViolations(page);
+});
+
+test('administra contrapartes externas: crea, edita y desactiva', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto('/app/admin/catalogos/contrapartes');
+
+  await expect(
+    page.getByRole('heading', { name: 'Contrapartes externas', level: 1 }),
+  ).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  const code = `E2EP${Date.now().toString().slice(-7)}`;
+  const name = `Contraparte E2E ${Date.now()}`;
+  await page.getByRole('link', { name: 'Nueva contraparte' }).click();
+  await expect(page).toHaveURL(
+    /\/app\/admin\/catalogos\/contrapartes\/nueva$/,
+  );
+
+  await expect(
+    page.getByRole('heading', {
+      name: 'Nueva contraparte externa',
+      level: 1,
+    }),
+  ).toBeVisible();
+  await page.getByLabel('Código', { exact: true }).fill(code);
+  await page.getByLabel('Nombre', { exact: true }).fill(name);
+  await page.getByLabel('Tipo').selectOption('TALLER');
+  await page.getByLabel('Contacto (opcional)').fill('Contacto E2E');
+  await page.getByLabel('Teléfono (opcional)').fill('999888777');
+  await page
+    .getByLabel('Correo (opcional)')
+    .fill(`e2e.${Date.now()}@site.local`);
+  await expectNoA11yViolations(page);
+
+  await page.getByRole('button', { name: 'Crear contraparte' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Contraparte externa creada' }),
+  ).toBeVisible();
+  await expect(page.locator('.admin__temporary')).toContainText(name);
+  await expect(page.locator('.admin__temporary')).toContainText(code);
+
+  await page.getByRole('link', { name: 'Ir al listado' }).click();
+  await expect(page).toHaveURL(/\/app\/admin\/catalogos\/contrapartes$/);
+
+  await page.getByLabel('Buscar').fill(name);
+  await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+  await expect(page).toHaveURL(/search=/);
+
+  const row = page.getByRole('row', { name: new RegExp(name) });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(code);
+  await expect(row).toContainText('Taller');
+  await expect(row).toContainText('Contacto E2E');
+  await expect(row).toContainText('Activos');
+
+  await row.getByRole('link', { name, exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Editar contraparte externa' }),
+  ).toBeVisible();
+  await page.getByLabel('Teléfono (opcional)').fill('999111222');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText('Cambios guardados.')).toBeVisible();
+
+  await page
+    .getByRole('link', { name: 'Volver a contrapartes externas' })
+    .click();
+  await expect(page).toHaveURL(/\/app\/admin\/catalogos\/contrapartes$/);
+  await page.getByLabel('Buscar').fill(name);
+  await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Desactivar' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Desactivar', exact: true })
+    .click();
+  await expect(row).toContainText('Inactivos');
+  await expectNoA11yViolations(page);
+});

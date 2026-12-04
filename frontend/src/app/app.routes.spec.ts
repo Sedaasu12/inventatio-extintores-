@@ -62,6 +62,13 @@ describe('app.routes', () => {
       'admin/ubicaciones',
       'admin/ubicaciones/nueva',
       'admin/ubicaciones/:id',
+      'admin/catalogos',
+      'admin/catalogos/tipos',
+      'admin/catalogos/tipos/nuevo',
+      'admin/catalogos/tipos/:id',
+      'admin/catalogos/contrapartes',
+      'admin/catalogos/contrapartes/nueva',
+      'admin/catalogos/contrapartes/:id',
     ]) {
       expect(flat.map((route) => route.path)).toContain(segment);
     }
@@ -73,5 +80,15 @@ describe('app.routes', () => {
       (route) => route.path === 'admin/ubicaciones/nueva',
     );
     expect(createLocation?.data?.['permission']).toContain('locations.manage');
+
+    const createType = flat.find(
+      (route) => route.path === 'admin/catalogos/tipos/nuevo',
+    );
+    expect(createType?.data?.['permission']).toContain('catalogs.manage');
+
+    const listParties = flat.find(
+      (route) => route.path === 'admin/catalogos/contrapartes',
+    );
+    expect(listParties?.data?.['permission']).toBe('catalogs.read');
   });
 });

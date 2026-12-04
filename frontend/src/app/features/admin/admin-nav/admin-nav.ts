@@ -26,6 +26,11 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     labelKey: 'admin.nav.locations',
     permission: 'locations.read',
   },
+  {
+    path: '/app/admin/catalogos',
+    labelKey: 'admin.nav.catalogs',
+    permission: 'catalogs.read',
+  },
 ];
 
 /**

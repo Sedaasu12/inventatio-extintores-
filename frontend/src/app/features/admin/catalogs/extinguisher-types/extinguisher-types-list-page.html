@@ -1,0 +1,192 @@
+<section class="admin" aria-labelledby="catalog-types-title">
+  <header class="admin__header">
+    <div>
+      <h1 id="catalog-types-title" class="admin__title">
+        {{ 'admin.catalogTypes.title' | t }}
+      </h1>
+      <p class="admin__subtitle">{{ 'admin.catalogTypes.subtitle' | t }}</p>
+    </div>
+    <div class="admin__actions">
+      @if (canManage()) {
+        <a class="site-button" routerLink="/app/admin/catalogos/tipos/nuevo">
+          {{ 'admin.catalogTypes.new' | t }}
+        </a>
+      }
+    </div>
+  </header>
+
+  <app-admin-nav />
+  <app-catalogs-nav />
+
+  <p class="admin__hint">{{ 'admin.catalogTypes.scopeHint' | t }}</p>
+
+  @if (actionError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form
+    class="admin__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="catalog-types-filters-title"
+  >
+    <h2 id="catalog-types-filters-title" class="admin__filters-title">
+      {{ 'admin.filters.title' | t }}
+    </h2>
+
+    <div class="admin__filters-grid">
+      <div class="site-field">
+        <label for="catalog-type-search">
+          {{ 'admin.catalogTypes.filters.search' | t }}
+        </label>
+        <input
+          id="catalog-type-search"
+          type="search"
+          formControlName="search"
+          autocomplete="off"
+          maxlength="100"
+        />
+      </div>
+
+      <div class="site-field">
+        <label for="catalog-type-active">
+          {{ 'admin.catalogTypes.filters.active' | t }}
+        </label>
+        <select id="catalog-type-active" formControlName="active">
+          @for (option of activeOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="admin__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'admin.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'admin.filters.clear' | t }}
+      </button>
+    </div>
+  </form>
+
+  <section class="admin__results" aria-live="polite" [attr.aria-busy]="loading()">
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="admin__loading" role="status">
+        {{ 'admin.catalogTypes.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state
+        [title]="'admin.catalogTypes.empty.title' | t"
+        [message]="emptyMessage()"
+      />
+    } @else {
+      <p class="admin__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let type = $any(item);
+    <tr>
+      <td>{{ type.code }}</td>
+      <td>
+        @if (canManage()) {
+          <a
+            class="admin__link"
+            [routerLink]="['/app/admin/catalogos/tipos', type.id]"
+          >
+            {{ type.name }}
+          </a>
+        } @else {
+          {{ type.name }}
+        }
+        @if (type.description) {
+          <span class="admin__hint">{{ type.description }}</span>
+        }
+      </td>
+      <td>{{ type.agent }}</td>
+      <td>
+        {{ type.nominalCapacity | appNumber }}
+        {{ capacityUnitLabelKey(type.capacityUnit) | t }}
+      </td>
+      <td>{{ usefulLifeLabel(type) }}</td>
+      <td>{{ type.extinguisherCount }}</td>
+      <td>
+        <app-status-chip
+          [label]="activeLabelKey(type.active) | t"
+          [tone]="type.active ? 'success' : 'neutral'"
+        />
+      </td>
+      <td class="admin__cell-actions">
+        @if (canManage()) {
+          <a
+            class="admin__action-link"
+            [routerLink]="['/app/admin/catalogos/tipos', type.id]"
+          >
+            {{ 'admin.catalogTypes.actions.edit' | t }}
+          </a>
+          @if (type.active) {
+            <button
+              type="button"
+              class="admin__action-button admin__action-button--danger"
+              [disabled]="isBusy(type)"
+              (click)="openDeactivate(type)"
+            >
+              {{ 'admin.catalogTypes.actions.deactivate' | t }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="admin__action-button"
+              [disabled]="isBusy(type)"
+              (click)="reactivate(type)"
+            >
+              {{ 'admin.catalogTypes.actions.reactivate' | t }}
+            </button>
+          }
+        }
+      </td>
+    </tr>
+  </ng-template>
+
+  <app-confirm-dialog
+    [open]="deactivateTarget() !== null"
+    [title]="'admin.catalogTypes.deactivate.title' | t"
+    [message]="deactivateMessage()"
+    [confirmLabel]="'admin.catalogTypes.deactivate.submit' | t"
+    (confirmed)="confirmDeactivate()"
+    (cancelled)="cancelDeactivate()"
+  />
+</section>

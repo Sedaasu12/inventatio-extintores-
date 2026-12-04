@@ -47,6 +47,13 @@ export class ExtinguisherTypesController {
     return this.typesService.create(dto, actor, this.context(request));
   }
 
+  @Get(':id')
+  @RequirePermissions('catalogs.read')
+  @ApiOperation({ summary: 'Consulta un tipo de extintor' })
+  get(@Param('id') id: string) {
+    return this.typesService.get(id);
+  }
+
   @Patch(':id')
   @RequirePermissions('catalogs.manage')
   @ApiOperation({ summary: 'Edita o desactiva un tipo de extintor' })

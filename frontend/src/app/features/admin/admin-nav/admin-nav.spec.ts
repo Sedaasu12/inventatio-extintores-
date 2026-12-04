@@ -41,6 +41,16 @@ describe('AdminNavComponent', () => {
     ]);
   });
 
+  it('muestra catálogos solo con catalogs.read', () => {
+    const page = setup(['users.read', 'catalogs.read']);
+
+    expect(page.items().map((item) => item.labelKey)).toEqual([
+      'admin.nav.users',
+      'admin.nav.roles',
+      'admin.nav.catalogs',
+    ]);
+  });
+
   it('no muestra nada sin permisos de administración', () => {
     const page = setup([]);
 

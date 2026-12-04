@@ -1,0 +1,12 @@
+.admin__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.admin__check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.15rem;
+  accent-color: var(--site-primary);
+}

@@ -1,0 +1,208 @@
+<section class="admin" aria-labelledby="catalog-parties-title">
+  <header class="admin__header">
+    <div>
+      <h1 id="catalog-parties-title" class="admin__title">
+        {{ 'admin.catalogParties.title' | t }}
+      </h1>
+      <p class="admin__subtitle">{{ 'admin.catalogParties.subtitle' | t }}</p>
+    </div>
+    <div class="admin__actions">
+      @if (canManage()) {
+        <a
+          class="site-button"
+          routerLink="/app/admin/catalogos/contrapartes/nueva"
+        >
+          {{ 'admin.catalogParties.new' | t }}
+        </a>
+      }
+    </div>
+  </header>
+
+  <app-admin-nav />
+  <app-catalogs-nav />
+
+  @if (actionError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <form
+    class="admin__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="catalog-parties-filters-title"
+  >
+    <h2 id="catalog-parties-filters-title" class="admin__filters-title">
+      {{ 'admin.filters.title' | t }}
+    </h2>
+
+    <div class="admin__filters-grid">
+      <div class="site-field">
+        <label for="catalog-party-search">
+          {{ 'admin.catalogParties.filters.search' | t }}
+        </label>
+        <input
+          id="catalog-party-search"
+          type="search"
+          formControlName="search"
+          autocomplete="off"
+          maxlength="150"
+        />
+      </div>
+
+      <div class="site-field">
+        <label for="catalog-party-type">
+          {{ 'admin.catalogParties.filters.partyType' | t }}
+        </label>
+        <select id="catalog-party-type" formControlName="partyType">
+          <option value="">
+            {{ 'admin.catalogParties.filters.allTypes' | t }}
+          </option>
+          @for (type of partyTypes; track type) {
+            <option [value]="type">{{ partyTypeKeys[type] | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field">
+        <label for="catalog-party-active">
+          {{ 'admin.catalogParties.filters.active' | t }}
+        </label>
+        <select id="catalog-party-active" formControlName="active">
+          @for (option of activeOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="admin__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'admin.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'admin.filters.clear' | t }}
+      </button>
+    </div>
+  </form>
+
+  <section class="admin__results" aria-live="polite" [attr.aria-busy]="loading()">
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="admin__loading" role="status">
+        {{ 'admin.catalogParties.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state
+        [title]="'admin.catalogParties.empty.title' | t"
+        [message]="emptyMessage()"
+      />
+    } @else {
+      <p class="admin__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let party = $any(item);
+    <tr>
+      <td>{{ party.code }}</td>
+      <td>
+        @if (canManage()) {
+          <a
+            class="admin__link"
+            [routerLink]="['/app/admin/catalogos/contrapartes', party.id]"
+          >
+            {{ party.name }}
+          </a>
+        } @else {
+          {{ party.name }}
+        }
+        @if (party.taxId) {
+          <span class="admin__hint">{{ party.taxId }}</span>
+        }
+      </td>
+      <td>{{ partyTypeLabelKey(party.partyType) | t }}</td>
+      <td>
+        {{ contactLabel(party) }}
+        @if (party.phone) {
+          <span class="admin__hint">{{ party.phone }}</span>
+        }
+      </td>
+      <td>{{ usesLabel(party) }}</td>
+      <td>
+        <app-status-chip
+          [label]="activeLabelKey(party.active) | t"
+          [tone]="party.active ? 'success' : 'neutral'"
+        />
+      </td>
+      <td class="admin__cell-actions">
+        @if (canManage()) {
+          <a
+            class="admin__action-link"
+            [routerLink]="['/app/admin/catalogos/contrapartes', party.id]"
+          >
+            {{ 'admin.catalogParties.actions.edit' | t }}
+          </a>
+          @if (party.active) {
+            <button
+              type="button"
+              class="admin__action-button admin__action-button--danger"
+              [disabled]="isBusy(party)"
+              (click)="openDeactivate(party)"
+            >
+              {{ 'admin.catalogParties.actions.deactivate' | t }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="admin__action-button"
+              [disabled]="isBusy(party)"
+              (click)="reactivate(party)"
+            >
+              {{ 'admin.catalogParties.actions.reactivate' | t }}
+            </button>
+          }
+        }
+      </td>
+    </tr>
+  </ng-template>
+
+  <app-confirm-dialog
+    [open]="deactivateTarget() !== null"
+    [title]="'admin.catalogParties.deactivate.title' | t"
+    [message]="deactivateMessage()"
+    [confirmLabel]="'admin.catalogParties.deactivate.submit' | t"
+    (confirmed)="confirmDeactivate()"
+    (cancelled)="cancelDeactivate()"
+  />
+</section>

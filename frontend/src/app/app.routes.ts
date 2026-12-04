@@ -448,6 +448,88 @@ export const routes: Routes = [
           ).then((m) => m.LocationsListPage),
       },
       {
+        path: 'admin/catalogos',
+        pathMatch: 'full',
+        title: 'page.title.adminCatalogs',
+        redirectTo: 'admin/catalogos/tipos',
+      },
+      {
+        path: 'admin/catalogos/tipos/nuevo',
+        title: 'page.title.adminCatalogTypeCreate',
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'create',
+          permission: ['catalogs.manage', 'catalogs.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/admin/catalogs/extinguisher-types/extinguisher-type-form-page'
+          ).then((m) => m.ExtinguisherTypeFormPage),
+      },
+      {
+        path: 'admin/catalogos/tipos/:id',
+        title: 'page.title.adminCatalogTypeEdit',
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'edit',
+          permission: ['catalogs.manage', 'catalogs.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/admin/catalogs/extinguisher-types/extinguisher-type-form-page'
+          ).then((m) => m.ExtinguisherTypeFormPage),
+      },
+      {
+        path: 'admin/catalogos/tipos',
+        title: 'page.title.adminCatalogTypes',
+        canActivate: [permissionGuard],
+        data: { permission: 'catalogs.read' },
+        loadComponent: () =>
+          import(
+            './features/admin/catalogs/extinguisher-types/extinguisher-types-list-page'
+          ).then((m) => m.ExtinguisherTypesListPage),
+      },
+      {
+        path: 'admin/catalogos/contrapartes/nueva',
+        title: 'page.title.adminCatalogPartyCreate',
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'create',
+          permission: ['catalogs.manage', 'catalogs.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/admin/catalogs/external-parties/external-party-form-page'
+          ).then((m) => m.ExternalPartyFormPage),
+      },
+      {
+        path: 'admin/catalogos/contrapartes/:id',
+        title: 'page.title.adminCatalogPartyEdit',
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'edit',
+          permission: ['catalogs.manage', 'catalogs.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/admin/catalogs/external-parties/external-party-form-page'
+          ).then((m) => m.ExternalPartyFormPage),
+      },
+      {
+        path: 'admin/catalogos/contrapartes',
+        title: 'page.title.adminCatalogParties',
+        canActivate: [permissionGuard],
+        data: { permission: 'catalogs.read' },
+        loadComponent: () =>
+          import(
+            './features/admin/catalogs/external-parties/external-parties-list-page'
+          ).then((m) => m.ExternalPartiesListPage),
+      },
+      {
         path: 'movimientos',
         title: 'page.title.movements',
         canActivate: [permissionGuard],

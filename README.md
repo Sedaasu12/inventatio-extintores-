@@ -24,9 +24,10 @@ inspecciones: listado, detalle y registro con checklist libre y próxima fecha
 (fase 10E), y las alertas calculadas con su resumen y la configuración de
 umbrales (fase 10F), los reportes de inventario, movimientos, mantenimiento,
 inspecciones y bajas con exportación CSV (fase 10G) y la administración de
-usuarios y roles con protección de autobloqueo (fase 10H-1) y de ubicaciones
-(fase 10H-2). Incluye pruebas E2E con Playwright y axe contra la API real. La
-administración de catálogos y auditoría corresponde al resto de la fase 10.
+usuarios y roles con protección de autobloqueo (fase 10H-1), de ubicaciones
+(fase 10H-2) y de catálogos de tipos de extintor y contrapartes externas
+(fase 10H-3). Incluye pruebas E2E con Playwright y axe contra la API real. La
+administración de la auditoría corresponde al bloque 10H-4.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
@@ -202,7 +203,7 @@ Endpoints disponibles:
 | `POST /api/v1/locations/:id/deactivate` | Desactivación lógica con validación de dependencias |
 | `GET /api/v1/locations/:id/extinguishers` | Inventario de la ubicación o sede |
 | `GET/POST /api/v1/extinguisher-types` | Catálogo de tipos de extintor |
-| `PATCH /api/v1/extinguisher-types/:id` | Edita/desactiva; recalcula fechas `EQUIPO` |
+| `GET/PATCH /api/v1/extinguisher-types/:id` | Detalle, edición y desactivación; recalcula fechas `EQUIPO` |
 | `GET/POST /api/v1/external-parties` | Catálogo de proveedores y talleres |
 | `GET/PATCH /api/v1/external-parties/:id` | Detalle, edición y desactivación lógica |
 | `GET/POST /api/v1/extinguishers` | Listado filtrado y alta transaccional con `Idempotency-Key` |

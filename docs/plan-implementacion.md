@@ -1551,6 +1551,38 @@ npm run e2e
   completa pasa 25/25 con axe e incorpora el flujo de alta, búsqueda, edición y
   desactivación de una sede.
 
+### Implementación 10H-3 (administración de catálogos)
+
+- **Alcance:** listado con filtros y paginación de servidor, alta, edición y
+  activación/desactivación de tipos de extintor y contrapartes externas. La
+  auditoría queda para el bloque 10H-4.
+- **Contrato:** se agrega `GET /extinguisher-types/:id` con `catalogs.read`
+  porque el formulario de edición necesitaba el detalle completo (el listado no
+  expone todos los campos). El resto usa `GET/POST/PATCH /extinguisher-types` y
+  `GET/POST/PATCH /external-parties`. El servidor valida los DTO, la unicidad de
+  códigos, la inmutabilidad del código, la vida útil entera entre 1 y 65535 y
+  recalcula las fechas `EQUIPO` cuando cambia la vida útil.
+- **Rutas:** `/app/admin/catalogos` redirige a tipos; los listados exigen
+  `catalogs.read` y el alta/edición `catalogs.manage` + `catalogs.read`. Las
+  rutas `nuevo`/`nueva` se declaran antes que `:id` para no confundirlas.
+- **Navegación:** `AdminNavComponent` incorpora Catálogos filtrado por
+  `catalogs.read`. Un `CatalogsNavComponent` separa Tipos de extintor y
+  Contrapartes externas; ambas pestañas están implementadas.
+- **Listado:** búsqueda, estado y, en contrapartes, tipo, todos en la URL y con
+  paginación de servidor. Se muestran los extintores y órdenes que referencian
+  cada contraparte y el número de extintores por tipo. La fila enlaza a la
+  edición solo con permiso de administración y permite desactivar o reactivar.
+- **Alta y edición:** el código solo se define al crear y el formulario de
+  edición lo muestra como dato bloqueado. Los campos opcionales vacíos se envían
+  como `null`. Al desactivar, los extintores y órdenes existentes conservan la
+  referencia y el catálogo deja de ofrecerse en operaciones nuevas; la interfaz
+  lo explica antes de confirmar.
+- **Pruebas:** 331/331 unitarias del frontend en 64 archivos, lint, typecheck y
+  build de producción sin avisos; backend 137/137 y `catalogs.e2e-spec.ts`
+  10/10. La suite E2E completa pasa 27/27 con axe e incorpora los flujos de
+  tipos de extintor (alta, edición, desactivación y reactivación) y de
+  contrapartes externas (alta, edición y desactivación).
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)
