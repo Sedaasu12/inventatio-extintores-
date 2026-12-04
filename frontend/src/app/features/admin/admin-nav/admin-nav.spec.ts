@@ -51,6 +51,33 @@ describe('AdminNavComponent', () => {
     ]);
   });
 
+  it('muestra auditoría solo con audit.read', () => {
+    const page = setup(['users.read', 'audit.read']);
+
+    expect(page.items().map((item) => item.labelKey)).toEqual([
+      'admin.nav.users',
+      'admin.nav.roles',
+      'admin.nav.audit',
+    ]);
+  });
+
+  it('ordena todas las secciones cuando hay permisos completos', () => {
+    const page = setup([
+      'users.read',
+      'locations.read',
+      'catalogs.read',
+      'audit.read',
+    ]);
+
+    expect(page.items().map((item) => item.labelKey)).toEqual([
+      'admin.nav.users',
+      'admin.nav.roles',
+      'admin.nav.locations',
+      'admin.nav.catalogs',
+      'admin.nav.audit',
+    ]);
+  });
+
   it('no muestra nada sin permisos de administración', () => {
     const page = setup([]);
 

@@ -346,3 +346,44 @@ test('administra contrapartes externas: crea, edita y desactiva', async ({
   await expect(row).toContainText('Inactivos');
   await expectNoA11yViolations(page);
 });
+
+test('consulta la auditoría: filtra, abre el detalle y entra por Administración', async ({
+  page,
+}) => {
+  await loginAsAdmin(page);
+
+  await page.goto('/app/admin');
+  await expect(page).toHaveURL(/\/app\/admin\/usuarios$/);
+
+  await page.goto('/app/admin/auditoria');
+  await expect(
+    page.getByRole('heading', { name: 'Auditoría', level: 1 }),
+  ).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  await page.getByLabel('Entidad').selectOption('AUTH');
+  await page.getByLabel('Acción', { exact: true }).fill('AUTH_LOGIN_SUCCEEDED');
+  await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+  await expect(page).toHaveURL(/entityType=AUTH/);
+  await expect(page).toHaveURL(/action=AUTH_LOGIN_SUCCEEDED/);
+
+  const row = page
+    .getByRole('row', { name: /AUTH_LOGIN_SUCCEEDED/ })
+    .first();
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('Autenticación');
+
+  await row.getByRole('button', { name: 'Ver detalle' }).click();
+  const detail = page.locator('.audit__detail');
+  await expect(detail).toBeVisible();
+  await expect(
+    detail.getByRole('heading', { name: 'Detalle del registro' }),
+  ).toBeVisible();
+  await expect(detail).toContainText('Datos anteriores');
+  await expect(detail).toContainText('Datos posteriores');
+  await expectNoA11yViolations(page);
+
+  await detail.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(detail).toBeHidden();
+});
+

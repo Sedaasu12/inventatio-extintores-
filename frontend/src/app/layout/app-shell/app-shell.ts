@@ -18,8 +18,17 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 interface NavItem {
   labelKey: TranslationKey;
   path: string;
-  permission: string;
+  permission: string | readonly string[];
   exact: boolean;
+}
+
+function hasPermission(
+  permissions: PermissionService,
+  permission: string | readonly string[],
+): boolean {
+  return typeof permission === 'string'
+    ? permissions.has(permission)
+    : permission.some((code) => permissions.has(code));
 }
 
 /**
@@ -72,7 +81,12 @@ const NAV_ITEMS: readonly NavItem[] = [
   {
     labelKey: 'nav.admin',
     path: '/app/admin',
-    permission: 'users.read',
+    permission: [
+      'users.read',
+      'locations.read',
+      'catalogs.read',
+      'audit.read',
+    ],
     exact: false,
   },
   {
@@ -104,7 +118,9 @@ export class AppShell {
   readonly menuOpen = signal(false);
   readonly logoutOpen = signal(false);
   readonly navItems = computed(() =>
-    NAV_ITEMS.filter((item) => this.permissions.has(item.permission)),
+    NAV_ITEMS.filter((item) =>
+      hasPermission(this.permissions, item.permission),
+    ),
   );
 
   private readonly mainContent =

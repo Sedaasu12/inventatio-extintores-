@@ -31,6 +31,11 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     labelKey: 'admin.nav.catalogs',
     permission: 'catalogs.read',
   },
+  {
+    path: '/app/admin/auditoria',
+    labelKey: 'admin.nav.audit',
+    permission: 'audit.read',
+  },
 ];
 
 /**

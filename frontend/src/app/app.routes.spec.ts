@@ -69,9 +69,14 @@ describe('app.routes', () => {
       'admin/catalogos/contrapartes',
       'admin/catalogos/contrapartes/nueva',
       'admin/catalogos/contrapartes/:id',
+      'admin/auditoria',
     ]) {
       expect(flat.map((route) => route.path)).toContain(segment);
     }
+
+    const home = flat.find((route) => route.path === 'admin');
+    expect(home?.redirectTo).toBeUndefined();
+    expect(home?.loadComponent).toBeTypeOf('function');
 
     const create = flat.find((route) => route.path === 'admin/usuarios/nuevo');
     expect(create?.data?.['permission']).toContain('users.manage');
@@ -90,5 +95,8 @@ describe('app.routes', () => {
       (route) => route.path === 'admin/catalogos/contrapartes',
     );
     expect(listParties?.data?.['permission']).toBe('catalogs.read');
+
+    const audit = flat.find((route) => route.path === 'admin/auditoria');
+    expect(audit?.data?.['permission']).toBe('audit.read');
   });
 });

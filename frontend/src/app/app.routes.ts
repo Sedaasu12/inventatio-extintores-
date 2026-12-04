@@ -359,7 +359,10 @@ export const routes: Routes = [
         path: 'admin',
         pathMatch: 'full',
         title: 'page.title.admin',
-        redirectTo: 'admin/usuarios',
+        loadComponent: () =>
+          import('./features/admin/admin-home-page').then(
+            (m) => m.AdminHomePage,
+          ),
       },
       {
         path: 'admin/usuarios/nuevo',
@@ -528,6 +531,16 @@ export const routes: Routes = [
           import(
             './features/admin/catalogs/external-parties/external-parties-list-page'
           ).then((m) => m.ExternalPartiesListPage),
+      },
+      {
+        path: 'admin/auditoria',
+        title: 'page.title.adminAudit',
+        canActivate: [permissionGuard],
+        data: { permission: 'audit.read' },
+        loadComponent: () =>
+          import('./features/admin/audit/audit-page').then(
+            (m) => m.AuditPage,
+          ),
       },
       {
         path: 'movimientos',

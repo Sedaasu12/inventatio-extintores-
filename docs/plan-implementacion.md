@@ -1583,6 +1583,37 @@ npm run e2e
   tipos de extintor (alta, edición, desactivación y reactivación) y de
   contrapartes externas (alta, edición y desactivación).
 
+### Implementación 10H-4 (administración de auditoría)
+
+- **Alcance:** consulta de solo lectura de la auditoría con filtros de servidor
+  por tipo de entidad, acción exacta, UUID del actor y rango de fechas, más
+  paginación y un detalle en línea con los datos anteriores/posteriores y los
+  metadatos de la solicitud (IP, agente de usuario e identificador). No existe
+  ninguna acción para editar, borrar ni archivar registros.
+- **Contrato:** no se agregó API nueva. La pantalla usa `GET /audit-logs` con
+  `audit.read`; el servidor valida el DTO (UUID del actor, fechas ISO 8601,
+  paginación entre 1 y 100). El frontend convierte cada fecha de calendario a un
+  instante inclusivo con desplazamiento `-05:00` para que el día filtrado
+  coincida con el que ve el usuario en `America/Lima`.
+- **Portada de administración:** `/app/admin` ahora carga `AdminHomePage`, que
+  redirige con `replaceUrl` a la primera sección legible en el orden
+  `users.read` → `locations.read` → `catalogs.read` → `audit.read` y, si no hay
+  ninguna, a `sin-permiso`. Así los roles que solo pueden ver catálogos o
+  auditoría no caen en una pantalla prohibida al abrir «Administración».
+- **Rutas y navegación:** `/app/admin/auditoria` exige `audit.read`.
+  `AdminNavComponent` incorpora la pestaña Auditoría filtrada por ese permiso y
+  el enlace «Administración» del armazón se muestra con cualquiera de
+  `users.read`, `locations.read`, `catalogs.read` o `audit.read`.
+- **Interfaz:** los filtros viven en la URL y se aplican en el servidor; el
+  detalle se abre y cierra en la misma página. Se valida el UUID del actor y el
+  orden del rango de fechas antes de consultar. La lista distingue el vacío con
+  filtros del vacío sin registros y ofrece reintento ante errores.
+- **Pruebas:** 349/349 unitarias del frontend en 67 archivos, lint, typecheck y
+  build de producción sin avisos; backend sin cambios (137/137). La suite E2E
+  completa pasa 28/28 con axe e incorpora la consulta de auditoría (filtro por
+  `AUTH` y `AUTH_LOGIN_SUCCEEDED`, apertura y cierre del detalle) y la
+  redirección de la portada de administración.
+
 ---
 
 ## 14. Fase 11 — Operación sin conexión (PWA)

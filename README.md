@@ -25,9 +25,11 @@ inspecciones: listado, detalle y registro con checklist libre y próxima fecha
 umbrales (fase 10F), los reportes de inventario, movimientos, mantenimiento,
 inspecciones y bajas con exportación CSV (fase 10G) y la administración de
 usuarios y roles con protección de autobloqueo (fase 10H-1), de ubicaciones
-(fase 10H-2) y de catálogos de tipos de extintor y contrapartes externas
-(fase 10H-3). Incluye pruebas E2E con Playwright y axe contra la API real. La
-administración de la auditoría corresponde al bloque 10H-4.
+(fase 10H-2), de catálogos de tipos de extintor y contrapartes externas
+(fase 10H-3) y la consulta de solo lectura de la auditoría con filtros de
+servidor y detalle antes/después (fase 10H-4), con una portada de administración
+que redirige según los permisos del usuario. Incluye pruebas E2E con Playwright
+y axe contra la API real.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.

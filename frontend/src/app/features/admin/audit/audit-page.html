@@ -1,0 +1,244 @@
+<section class="admin" aria-labelledby="audit-title">
+  <header class="admin__header">
+    <div>
+      <h1 id="audit-title" class="admin__title">
+        {{ 'admin.audit.title' | t }}
+      </h1>
+      <p class="admin__subtitle">{{ 'admin.audit.subtitle' | t }}</p>
+    </div>
+  </header>
+
+  <app-admin-nav />
+
+  <p class="admin__hint">{{ 'admin.audit.scopeHint' | t }}</p>
+
+  <form
+    class="admin__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="audit-filters-title"
+  >
+    <h2 id="audit-filters-title" class="admin__filters-title">
+      {{ 'admin.filters.title' | t }}
+    </h2>
+
+    <div class="admin__filters-grid">
+      <div class="site-field">
+        <label for="audit-entity-type">
+          {{ 'admin.audit.filters.entityType' | t }}
+        </label>
+        <select id="audit-entity-type" formControlName="entityType">
+          <option value="">
+            {{ 'admin.audit.filters.allEntities' | t }}
+          </option>
+          @for (option of entityOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field">
+        <label for="audit-action">
+          {{ 'admin.audit.filters.action' | t }}
+        </label>
+        <input
+          id="audit-action"
+          type="text"
+          formControlName="action"
+          autocomplete="off"
+          maxlength="80"
+          aria-describedby="audit-action-hint"
+        />
+        <p id="audit-action-hint" class="site-field__hint">
+          {{ 'admin.audit.filters.actionHint' | t }}
+        </p>
+      </div>
+
+      <div class="site-field">
+        <label for="audit-actor">
+          {{ 'admin.audit.filters.actor' | t }}
+        </label>
+        <input
+          id="audit-actor"
+          type="text"
+          formControlName="actorUserId"
+          autocomplete="off"
+          maxlength="36"
+          aria-describedby="audit-actor-hint"
+        />
+        <p id="audit-actor-hint" class="site-field__hint">
+          {{ 'admin.audit.filters.actorHint' | t }}
+        </p>
+      </div>
+
+      <div class="site-field">
+        <label for="audit-from">
+          {{ 'admin.audit.filters.from' | t }}
+        </label>
+        <input id="audit-from" type="date" formControlName="from" />
+      </div>
+
+      <div class="site-field">
+        <label for="audit-to">
+          {{ 'admin.audit.filters.to' | t }}
+        </label>
+        <input id="audit-to" type="date" formControlName="to" />
+      </div>
+    </div>
+
+    @if (validationError(); as message) {
+      <p class="site-field__error" role="alert">{{ message }}</p>
+    }
+
+    <div class="admin__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'admin.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'admin.filters.clear' | t }}
+      </button>
+    </div>
+  </form>
+
+  <section class="admin__results" aria-live="polite" [attr.aria-busy]="loading()">
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="admin__loading" role="status">
+        {{ 'admin.audit.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state
+        [title]="'admin.audit.empty.title' | t"
+        [message]="emptyMessage()"
+      />
+    } @else {
+      <p class="admin__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let entry = $any(item);
+    <tr>
+      <td>{{ entry.createdAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
+      <td>{{ entry.actorLabel }}</td>
+      <td><code>{{ entry.action }}</code></td>
+      <td>{{ entityLabel(entry.entityType) }}</td>
+      <td>{{ entry.ip ?? ('admin.audit.detail.none' | t) }}</td>
+      <td class="admin__cell-actions">
+        <button
+          type="button"
+          class="admin__action-button"
+          (click)="select(entry)"
+        >
+          {{ 'admin.audit.actions.view' | t }}
+        </button>
+      </td>
+    </tr>
+  </ng-template>
+
+  @if (selected(); as entry) {
+    <section class="audit__detail" aria-labelledby="audit-detail-title">
+      <header class="audit__detail-header">
+        <h2 id="audit-detail-title" class="admin__filters-title">
+          {{ 'admin.audit.detail.title' | t }}
+        </h2>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="closeDetail()"
+        >
+          {{ 'admin.audit.detail.close' | t }}
+        </button>
+      </header>
+
+      <dl class="audit__meta">
+        <div>
+          <dt>{{ 'admin.audit.detail.date' | t }}</dt>
+          <dd>{{ entry.createdAt | appDate: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.audit.detail.actor' | t }}</dt>
+          <dd>{{ entry.actorLabel }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.audit.detail.actorId' | t }}</dt>
+          <dd>
+            {{ entry.actorUserId ?? ('admin.audit.detail.none' | t) }}
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.audit.detail.action' | t }}</dt>
+          <dd><code>{{ entry.action }}</code></dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.audit.detail.entity' | t }}</dt>
+          <dd>{{ entityLabel(entry.entityType) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.audit.detail.entityId' | t }}</dt>
+          <dd>{{ entry.entityId ?? ('admin.audit.detail.none' | t) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.audit.detail.ip' | t }}</dt>
+          <dd>{{ entry.ip ?? ('admin.audit.detail.none' | t) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'admin.audit.detail.requestId' | t }}</dt>
+          <dd>{{ entry.requestId ?? ('admin.audit.detail.none' | t) }}</dd>
+        </div>
+        <div class="audit__meta-wide">
+          <dt>{{ 'admin.audit.detail.userAgent' | t }}</dt>
+          <dd>{{ entry.userAgent ?? ('admin.audit.detail.none' | t) }}</dd>
+        </div>
+      </dl>
+
+      <div class="audit__json">
+        <div>
+          <h3>{{ 'admin.audit.detail.before' | t }}</h3>
+          @if (entry.beforeData === null || entry.beforeData === undefined) {
+            <p>{{ 'admin.audit.detail.noData' | t }}</p>
+          } @else {
+            <pre>{{ formatJson(entry.beforeData) }}</pre>
+          }
+        </div>
+        <div>
+          <h3>{{ 'admin.audit.detail.after' | t }}</h3>
+          @if (entry.afterData === null || entry.afterData === undefined) {
+            <p>{{ 'admin.audit.detail.noData' | t }}</p>
+          } @else {
+            <pre>{{ formatJson(entry.afterData) }}</pre>
+          }
+        </div>
+      </div>
+    </section>
+  }
+</section>
