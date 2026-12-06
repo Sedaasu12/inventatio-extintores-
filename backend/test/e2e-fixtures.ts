@@ -35,6 +35,7 @@ export const PERMISSIONS = [
   'locations.manage',
   'catalogs.read',
   'catalogs.manage',
+  'devices.manage',
 ] as const;
 
 const ROLE_MATRIX: Record<string, readonly string[]> = {

@@ -6,6 +6,10 @@ import { ApiError } from '../../common/errors/api-error';
 import { ErrorCodes } from '../../common/errors/error-codes';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
 import { hashPayload } from '../../common/idempotency/request-hash';
+import {
+  captureAuditData,
+  type OfflineCaptureContext,
+} from '../../common/offline/capture-context';
 import { APP_ENV } from '../../config/config.module';
 import type { AppEnv } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -54,7 +58,7 @@ function inspectionNotFound(): ApiError {
   );
 }
 
-function hashInspection(
+export function hashInspection(
   extinguisherId: string,
   dto: CreateInspectionDto,
 ): string {
@@ -87,6 +91,7 @@ export class InspectionsService {
     actor: AuthenticatedUser,
     idempotencyKey: string,
     context: RequestContext,
+    capture?: OfflineCaptureContext,
   ): Promise<InspectionOperationResult> {
     const outcome = await this.idempotency.run(
       {
@@ -134,6 +139,10 @@ export class InspectionsService {
             nextDueDate,
             notes: normalizeOptionalText(dto.notes),
             documentRef: normalizeOptionalText(dto.documentRef),
+            captureMode: capture === undefined ? 'ONLINE' : 'OFFLINE',
+            deviceId: capture?.deviceId ?? null,
+            syncedAt: capture?.syncedAt ?? null,
+            clientUuid: capture?.clientUuid ?? null,
             createdById: actor.id,
           },
         });
@@ -166,6 +175,7 @@ export class InspectionsService {
                   : nextDueDate.toISOString().slice(0, 10),
               // D-28: la inspección no cambia la condición técnica.
               technicalCondition: asset.technicalCondition,
+              ...captureAuditData(capture),
             },
             ip: context.ip ?? null,
             userAgent: context.userAgent ?? null,

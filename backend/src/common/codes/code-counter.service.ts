@@ -21,6 +21,12 @@ export const EXTINGUISHER_COUNTER: CounterDefinition = {
   padding: 6,
 };
 
+export const DEVICE_COUNTER: CounterDefinition = {
+  scope: 'DEVICE',
+  prefix: 'DIS-',
+  padding: 6,
+};
+
 export function formatCounterCode(
   prefix: string,
   value: number,

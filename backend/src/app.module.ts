@@ -17,6 +17,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ExternalPartiesModule } from './modules/catalogs/external-parties/external-parties.module';
 import { ExtinguisherTypesModule } from './modules/catalogs/extinguisher-types/extinguisher-types.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { DevicesModule } from './modules/devices/devices.module';
 import { ExtinguishersModule } from './modules/extinguishers/extinguishers.module';
 import { HealthModule } from './modules/health/health.module';
 import { InspectionsModule } from './modules/inspections/inspections.module';
@@ -24,6 +25,7 @@ import { LocationsModule } from './modules/locations/locations.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { MovementsModule } from './modules/movements/movements.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { SyncModule } from './modules/sync/sync.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -57,6 +59,8 @@ import { PrismaModule } from './prisma/prisma.module';
     MaintenanceModule,
     InspectionsModule,
     DashboardModule,
+    DevicesModule,
+    SyncModule,
     ReportsModule,
     HealthModule,
   ],

@@ -6,6 +6,10 @@ import { ApiError } from '../../common/errors/api-error';
 import { ErrorCodes } from '../../common/errors/error-codes';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
 import { hashPayload } from '../../common/idempotency/request-hash';
+import {
+  captureAuditData,
+  type OfflineCaptureContext,
+} from '../../common/offline/capture-context';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { RequestContext } from '../auth/auth.service';
@@ -40,7 +44,10 @@ import {
 } from './movement-policy';
 import { MOVEMENT_SELECT, toMovementView } from './movement-view';
 
-function hashMovement(extinguisherId: string, dto: CreateMovementDto): string {
+export function hashMovement(
+  extinguisherId: string,
+  dto: CreateMovementDto,
+): string {
   return hashPayload({
     action: 'MOVEMENT',
     extinguisherId,
@@ -109,6 +116,7 @@ export class MovementsService {
     actor: AuthenticatedUser,
     idempotencyKey: string,
     context: RequestContext,
+    capture?: OfflineCaptureContext,
   ): Promise<MovementOperationResult> {
     const outcome = await this.idempotency.run(
       {
@@ -162,6 +170,10 @@ export class MovementsService {
             reason: dto.reason,
             documentRef: normalizeOptionalText(dto.documentRef),
             notes: normalizeOptionalText(dto.notes),
+            captureMode: capture === undefined ? 'ONLINE' : 'OFFLINE',
+            deviceId: capture?.deviceId ?? null,
+            syncedAt: capture?.syncedAt ?? null,
+            clientUuid: capture?.clientUuid ?? null,
             createdById: actor.id,
           },
         });
@@ -195,6 +207,7 @@ export class MovementsService {
               movedAt: movedAt.toISOString(),
               logisticsStatus,
               rowVersionBefore: asset.rowVersion,
+              ...captureAuditData(capture),
             },
             ip: context.ip ?? null,
             userAgent: context.userAgent ?? null,

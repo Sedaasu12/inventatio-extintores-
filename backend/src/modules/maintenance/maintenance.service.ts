@@ -6,6 +6,10 @@ import { ApiError } from '../../common/errors/api-error';
 import { ErrorCodes } from '../../common/errors/error-codes';
 import { hashPayload } from '../../common/idempotency/request-hash';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
+import {
+  captureAuditData,
+  type OfflineCaptureContext,
+} from '../../common/offline/capture-context';
 import { APP_ENV } from '../../config/config.module';
 import type { AppEnv } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -145,7 +149,10 @@ async function lockOrder(tx: Tx, orderId: string): Promise<LockedOrder> {
   return order;
 }
 
-function hashSend(extinguisherId: string, dto: SendToMaintenanceDto): string {
+export function hashSend(
+  extinguisherId: string,
+  dto: SendToMaintenanceDto,
+): string {
   return hashPayload({
     action: 'MAINTENANCE_SEND',
     extinguisherId,
@@ -184,7 +191,10 @@ function hashService(
   });
 }
 
-function hashReturn(orderId: string, dto: ReturnFromMaintenanceDto): string {
+export function hashReturn(
+  orderId: string,
+  dto: ReturnFromMaintenanceDto,
+): string {
   return hashPayload({
     action: 'MAINTENANCE_RETURN',
     orderId,
@@ -215,6 +225,7 @@ export class MaintenanceService {
     actor: AuthenticatedUser,
     idempotencyKey: string,
     context: RequestContext,
+    capture?: OfflineCaptureContext,
   ): Promise<MaintenanceOperationResult> {
     const outcome = await this.idempotency.run(
       {
@@ -265,6 +276,10 @@ export class MaintenanceService {
             reason: dto.reason,
             documentRef: normalizeOptionalText(dto.documentRef),
             notes: normalizeOptionalText(dto.notes),
+            captureMode: capture === undefined ? 'ONLINE' : 'OFFLINE',
+            deviceId: capture?.deviceId ?? null,
+            syncedAt: capture?.syncedAt ?? null,
+            clientUuid: capture?.clientUuid ?? null,
             createdById: actor.id,
           },
         });
@@ -319,6 +334,7 @@ export class MaintenanceService {
                   : expectedReturnDate.toISOString().slice(0, 10),
               documentRef: normalizeOptionalText(dto.documentRef),
               rowVersionBefore: asset.rowVersion,
+              ...captureAuditData(capture),
             },
             ip: context.ip ?? null,
             userAgent: context.userAgent ?? null,
@@ -585,6 +601,7 @@ export class MaintenanceService {
     actor: AuthenticatedUser,
     idempotencyKey: string,
     context: RequestContext,
+    capture?: OfflineCaptureContext,
   ): Promise<MaintenanceOperationResult> {
     const outcome = await this.idempotency.run(
       {
@@ -657,6 +674,10 @@ export class MaintenanceService {
             reason: dto.reason,
             documentRef,
             notes: normalizeOptionalText(dto.notes),
+            captureMode: capture === undefined ? 'ONLINE' : 'OFFLINE',
+            deviceId: capture?.deviceId ?? null,
+            syncedAt: capture?.syncedAt ?? null,
+            clientUuid: capture?.clientUuid ?? null,
             createdById: actor.id,
           },
         });
@@ -702,6 +723,7 @@ export class MaintenanceService {
               logisticsStatus,
               closedAt: movedAt.toISOString(),
               rowVersionBefore: asset.rowVersion,
+              ...captureAuditData(capture),
             },
             ip: context.ip ?? null,
             userAgent: context.userAgent ?? null,

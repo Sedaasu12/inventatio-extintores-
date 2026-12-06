@@ -694,11 +694,34 @@ Todos los reportes usan filtros de servidor y paginación; los totales se calcul
 
 Reglas del contrato:
 
-- Cada borrador incluye `clientUuid` (UUID v4 generado en el dispositivo), `deviceId`, `kind` (`MOVEMENT` o `INSPECTION`) y el payload equivalente al endpoint en línea.
+- Cada borrador incluye `clientUuid` (UUID v4 generado en el dispositivo), `deviceId`, `kind` (`MOVEMENT`, `INSPECTION`, `MAINTENANCE_SEND` o `MAINTENANCE_RETURN`) y el payload equivalente al endpoint en línea. El retorno incluye además `orderId`; movimiento, inspección y envío incluyen `extinguisherId`.
 - El servidor procesa cada ítem en su propia transacción; un ítem rechazado no revierte los demás.
 - `REJECTED` devuelve `code` y `message` sin datos internos: `ORIGIN_MISMATCH`, `PERMISSION_REVOKED`, `RULE_VIOLATION`, `DEVICE_INACTIVE`, `SYNC_WINDOW_EXPIRED`, `DUPLICATE`.
 - `BAJA`, `AJUSTE`, cambio de condición, usuarios, catálogos y umbrales no aceptan borradores: `422 OFFLINE_NOT_ALLOWED`.
 - La confirmación actualiza proyección, fechas objetivo y auditoría igual que una operación en línea; `captureMode = OFFLINE`, `deviceId` y `syncedAt` quedan registrados.
+
+> **Implementación (fase 11A):** `POST /devices` recibe `label` y
+> `assignedUserId`; el código `DIS-000001` lo genera el servidor y no se acepta
+> desde el cliente. `GET /devices/mine` devuelve solo los dispositivos del
+> usuario autenticado; `GET /devices` y `PATCH /devices/:id` exigen
+> `devices.manage`. `GET /sync/scope` exige `extinguishers.read` y
+> `locations.read`, valida dispositivo activo y ventana de 7 días, y actualiza
+> `lastSyncAt`; incluye `serverTime`, usuario, permisos, dispositivo, ventana,
+> ubicaciones, tipos, contrapartes activas y fichas resumidas (los catálogos solo
+> con `catalogs.read`). `GET /sync/status` no renueva la ventana y devuelve
+> `canSync`. Los errores `DEVICE_INACTIVE` y `SYNC_WINDOW_EXPIRED` responden 409
+> en `scope`; `status` responde 200 con `canSync = false`.
+>
+> **Implementación (fase 11B):** `POST /sync/drafts` recibe `deviceId` y hasta 50
+> borradores. Cada ítem usa la clave idempotente `sync:<clientUuid>` y guarda
+> `captureMode = OFFLINE`, `deviceId`, `syncedAt` y `clientUuid`; la auditoría
+> agrega `clientClockAt`, `clockSkewSeconds` y `clockSkewWarning`. Los kinds
+> `MAINTENANCE_SEND` y `MAINTENANCE_RETURN` reutilizan los endpoints de
+> mantenimiento (el retorno recibe `orderId`). Un `clientUuid` repetido devuelve
+> `DUPLICATE`; si el payload cambió, `RULE_VIOLATION`. Sin `maintenance.manage`,
+> movimiento o inspección con su permiso revocado, el ítem responde
+> `PERMISSION_REVOKED`. Un dispositivo inactivo o una ventana vencida rechazan
+> todos los ítems (`DEVICE_INACTIVE` / `SYNC_WINDOW_EXPIRED`, HTTP 200).
 
 ---
 
