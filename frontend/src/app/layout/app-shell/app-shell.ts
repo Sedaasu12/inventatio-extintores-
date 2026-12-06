@@ -7,11 +7,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, firstValueFrom } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationKey } from '../../core/i18n/es-PE';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { OfflineStoreService } from '../../core/offline/offline-store.service';
 import { PermissionService } from '../../core/permissions/permission.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog';
 
@@ -73,6 +74,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     exact: false,
   },
   {
+    labelKey: 'nav.sync',
+    path: '/app/sincronizacion',
+    permission: 'extinguishers.read',
+    exact: true,
+  },
+  {
     labelKey: 'nav.reports',
     path: '/app/reportes',
     permission: 'reports.read',
@@ -112,11 +119,22 @@ const NAV_ITEMS: readonly NavItem[] = [
 export class AppShell {
   private readonly authService = inject(AuthService);
   private readonly permissions = inject(PermissionService);
+  private readonly offline = inject(OfflineStoreService);
   private readonly router = inject(Router);
 
   readonly user = this.authService.user;
   readonly menuOpen = signal(false);
   readonly logoutOpen = signal(false);
+  readonly logoutChecking = signal(false);
+  readonly logoutPending = signal(0);
+  readonly logoutMessage = computed<TranslationKey>(() =>
+    this.logoutPending() > 0
+      ? 'shell.logoutConfirmPending'
+      : 'shell.logoutConfirm',
+  );
+  readonly logoutMessageParams = computed(() => ({
+    count: this.logoutPending(),
+  }));
   readonly navItems = computed(() =>
     NAV_ITEMS.filter((item) =>
       hasPermission(this.permissions, item.permission),
@@ -151,12 +169,46 @@ export class AppShell {
     this.mainContent().nativeElement.focus();
   }
 
-  logout(): void {
+  async requestLogout(): Promise<void> {
+    if (this.logoutChecking()) {
+      return;
+    }
+    this.logoutChecking.set(true);
+    try {
+      const userId = this.authService.user()?.id;
+      const pending =
+        userId === undefined ? 0 : await this.offline.countPending(userId);
+      this.logoutPending.set(pending);
+      this.logoutOpen.set(true);
+    } catch {
+      // Si no se puede leer el almacén local, se cierra igualmente con el
+      // aviso estándar; la clave y los datos se intentan borrar al confirmar.
+      this.logoutPending.set(0);
+      this.logoutOpen.set(true);
+    } finally {
+      this.logoutChecking.set(false);
+    }
+  }
+
+  async logout(): Promise<void> {
     this.logoutOpen.set(false);
-    this.authService.logout().subscribe({
-      complete: () => {
-        void this.router.navigateByUrl('/login');
-      },
-    });
+    const userId = this.authService.user()?.id;
+
+    try {
+      await firstValueFrom(this.authService.logout());
+    } catch {
+      // La sesión se limpia localmente aunque falle el servidor.
+    }
+
+    if (userId !== undefined) {
+      try {
+        await this.offline.clearUser(userId);
+      } catch {
+        // El cierre de sesión no debe bloquearse por el almacenamiento local.
+      }
+    }
+
+    this.logoutPending.set(0);
+    await this.router.navigateByUrl('/login');
   }
 }

@@ -8,6 +8,11 @@ import {
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ApiClientError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import {
+  OfflineDraftService,
+  SaveDraftInput,
+  SaveDraftResult,
+} from '../../../core/offline/offline-draft.service';
 import { ExtinguishersApi } from '../../extinguishers/extinguishers.api';
 import { ExtinguisherDetail } from '../../extinguishers/extinguisher.models';
 import { InspectionsApi } from '../inspections.api';
@@ -99,10 +104,15 @@ class AuthStub {
   readonly displayName = () => 'Administrador';
 }
 
+class OfflineDraftStub {
+  save = vi.fn<(input: SaveDraftInput) => Promise<SaveDraftResult>>();
+}
+
 function setup(options: { detail?: ExtinguisherDetail } = {}): {
   fixture: ComponentFixture<InspectionCreatePage>;
   page: InspectionCreatePage;
   api: InspectionsApiStub;
+  offline: OfflineDraftStub;
   router: Router;
 } {
   const api = new InspectionsApiStub();
@@ -110,6 +120,13 @@ function setup(options: { detail?: ExtinguisherDetail } = {}): {
 
   const extinguishers = new ExtinguishersApiStub();
   extinguishers.get.mockReturnValue(of(options.detail ?? DETAIL));
+
+  const offline = new OfflineDraftStub();
+  offline.save.mockResolvedValue({
+    ok: true,
+    clientUuid: 'draft-1',
+    deviceId: 'device-1',
+  });
 
   const route = {
     snapshot: { paramMap: convertToParamMap({ id: 'ext-1' }) },
@@ -121,6 +138,7 @@ function setup(options: { detail?: ExtinguisherDetail } = {}): {
       provideRouter([]),
       { provide: InspectionsApi, useValue: api },
       { provide: ExtinguishersApi, useValue: extinguishers },
+      { provide: OfflineDraftService, useValue: offline },
       { provide: AuthService, useValue: new AuthStub() },
       { provide: ActivatedRoute, useValue: route },
     ],
@@ -132,7 +150,7 @@ function setup(options: { detail?: ExtinguisherDetail } = {}): {
   const fixture = TestBed.createComponent(InspectionCreatePage);
   fixture.detectChanges();
 
-  return { fixture, page: fixture.componentInstance, api, router };
+  return { fixture, page: fixture.componentInstance, api, offline, router };
 }
 
 function text(fixture: ComponentFixture<InspectionCreatePage>): string {
@@ -268,5 +286,31 @@ describe('InspectionCreatePage', () => {
     page.submit();
 
     expect(api.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('guarda un borrador de inspección sin enviarla al servidor', async () => {
+    const { fixture, page, api, offline } = setup();
+    fill(page);
+    page.checklist.set([{ id: 1, label: 'presion', value: 'OK' }]);
+
+    await page.saveDraft();
+    fixture.detectChanges();
+
+    expect(api.create).not.toHaveBeenCalled();
+    expect(offline.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'INSPECTION',
+        extinguisherId: 'ext-1',
+        permission: 'inspections.create',
+        payload: expect.objectContaining({
+          inspectorName: 'Ana Torres',
+          result: 'APROBADO',
+          checklist: { presion: 'OK' },
+        }),
+      }),
+    );
+    expect(text(fixture)).toContain(
+      'Borrador guardado cifrado en este dispositivo.',
+    );
   });
 });

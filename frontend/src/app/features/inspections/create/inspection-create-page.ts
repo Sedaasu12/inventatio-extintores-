@@ -11,6 +11,9 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationKey } from '../../../core/i18n/es-PE';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { OfflineDraftService } from '../../../core/offline/offline-draft.service';
+import { scopeDetail } from '../../../core/offline/offline-scope.mapper';
+import { isWindowOpen } from '../../../core/offline/sync.models';
 import { StatusChipComponent } from '../../../shared/components/status-chip/status-chip';
 import { ExtinguishersApi } from '../../extinguishers/extinguishers.api';
 import {
@@ -85,6 +88,7 @@ function optionalLength(min: number, max: number): ValidatorFn {
 export class InspectionCreatePage {
   private readonly api = inject(InspectionsApi);
   private readonly extinguishersApi = inject(ExtinguishersApi);
+  private readonly offline = inject(OfflineDraftService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
@@ -114,6 +118,10 @@ export class InspectionCreatePage {
   readonly errorReference = signal<string | null>(null);
   readonly checklistError = signal<string | null>(null);
   readonly checklist = signal<ChecklistItem[]>([]);
+  readonly offlineLoaded = signal(false);
+  readonly savingDraft = signal(false);
+  readonly draftMessage = signal<string | null>(null);
+  readonly draftError = signal<string | null>(null);
 
   readonly resultOptions = RESULT_OPTIONS;
 
@@ -207,60 +215,13 @@ export class InspectionCreatePage {
       return;
     }
 
-    this.submitted.set(true);
-    this.submitError.set(null);
-    this.errorReference.set(null);
-    this.checklistError.set(null);
-
-    const item = this.detail();
-    if (item === null || this.isRetired() || this.form.invalid) {
-      this.form.markAllAsTouched();
+    const payload = this.preparePayload();
+    if (payload === null) {
       return;
-    }
-
-    const value = this.form.getRawValue();
-    const inspectedAt = new Date(value.inspectedAt);
-    if (Number.isNaN(inspectedAt.getTime())) {
-      this.submitError.set(
-        this.i18n.translate('inspections.create.invalidDate'),
-      );
-      return;
-    }
-
-    if (!isInspectionResult(value.result)) {
-      this.submitError.set(this.i18n.translate('common.invalid'));
-      return;
-    }
-
-    const checklist = this.buildChecklist();
-    if (checklist === null) {
-      return;
-    }
-
-    const payload: CreateInspectionPayload = {
-      inspectedAt: inspectedAt.toISOString(),
-      inspectorName: value.inspectorName.trim(),
-      result: value.result,
-    };
-
-    const nextDueDate = value.nextDueDate.trim();
-    if (nextDueDate !== '') {
-      payload.nextDueDate = nextDueDate;
-    }
-    const documentRef = value.documentRef.trim();
-    if (documentRef !== '') {
-      payload.documentRef = documentRef;
-    }
-    const notes = value.notes.trim();
-    if (notes !== '') {
-      payload.notes = notes;
-    }
-    if (checklist !== undefined) {
-      payload.checklist = checklist;
     }
 
     this.submitting.set(true);
-    this.api.create(item.id, payload, newIdempotencyKey()).subscribe({
+    this.api.create(payload.item.id, payload.body, newIdempotencyKey()).subscribe({
       next: (response) => {
         this.submitting.set(false);
         void this.router.navigate(['/app/inspecciones', response.inspection.id], {
@@ -272,6 +233,94 @@ export class InspectionCreatePage {
         this.presentError(error);
       },
     });
+  }
+
+  async saveDraft(): Promise<void> {
+    if (this.savingDraft()) {
+      return;
+    }
+    const payload = this.preparePayload();
+    if (payload === null) {
+      return;
+    }
+
+    this.savingDraft.set(true);
+    this.draftMessage.set(null);
+    this.draftError.set(null);
+    const result = await this.offline.save({
+      kind: 'INSPECTION',
+      extinguisherId: payload.item.id,
+      payload: payload.body,
+      permission: 'inspections.create',
+    });
+    this.savingDraft.set(false);
+
+    if (result.ok) {
+      this.draftMessage.set(
+        this.i18n.translate('offline.capture.saved'),
+      );
+      return;
+    }
+    this.draftError.set(this.i18n.translate(result.errorKey));
+  }
+
+  private preparePayload(): {
+    item: ExtinguisherDetail;
+    body: CreateInspectionPayload;
+  } | null {
+    this.submitted.set(true);
+    this.submitError.set(null);
+    this.errorReference.set(null);
+    this.checklistError.set(null);
+
+    const item = this.detail();
+    if (item === null || this.isRetired() || this.form.invalid) {
+      this.form.markAllAsTouched();
+      return null;
+    }
+
+    const value = this.form.getRawValue();
+    const inspectedAt = new Date(value.inspectedAt);
+    if (Number.isNaN(inspectedAt.getTime())) {
+      this.submitError.set(
+        this.i18n.translate('inspections.create.invalidDate'),
+      );
+      return null;
+    }
+
+    if (!isInspectionResult(value.result)) {
+      this.submitError.set(this.i18n.translate('common.invalid'));
+      return null;
+    }
+
+    const checklist = this.buildChecklist();
+    if (checklist === null) {
+      return null;
+    }
+
+    const body: CreateInspectionPayload = {
+      inspectedAt: inspectedAt.toISOString(),
+      inspectorName: value.inspectorName.trim(),
+      result: value.result,
+    };
+
+    const nextDueDate = value.nextDueDate.trim();
+    if (nextDueDate !== '') {
+      body.nextDueDate = nextDueDate;
+    }
+    const documentRef = value.documentRef.trim();
+    if (documentRef !== '') {
+      body.documentRef = documentRef;
+    }
+    const notes = value.notes.trim();
+    if (notes !== '') {
+      body.notes = notes;
+    }
+    if (checklist !== undefined) {
+      body.checklist = checklist;
+    }
+
+    return { item, body };
   }
 
   private buildChecklist(): InspectionChecklist | undefined | null {
@@ -344,14 +393,45 @@ export class InspectionCreatePage {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.detail.set(null);
-        this.loading.set(false);
-        this.errorMessage.set(
-          error instanceof ApiClientError
-            ? this.i18n.translateError(error)
-            : this.i18n.translate('errors.generic'),
-        );
+        void this.loadOffline(error);
       },
     });
+  }
+
+  private async loadOffline(error: unknown): Promise<void> {
+    const offline =
+      error instanceof ApiClientError &&
+      (error.status === 0 || error.code === 'NETWORK_ERROR');
+    if (!offline) {
+      this.detail.set(null);
+      this.loading.set(false);
+      this.errorMessage.set(
+        error instanceof ApiClientError
+          ? this.i18n.translateError(error)
+          : this.i18n.translate('errors.generic'),
+      );
+      return;
+    }
+
+    const cached = await this.offline.loadScope();
+    if (
+      cached !== null &&
+      cached.scope.device.active &&
+      isWindowOpen(cached.scope.syncWindow) &&
+      Date.now() <= new Date(cached.expiresAt).getTime()
+    ) {
+      const detail = scopeDetail(cached.scope, this.id);
+      if (detail !== null) {
+        this.detail.set(detail);
+        this.offlineLoaded.set(true);
+        this.errorMessage.set(null);
+        this.loading.set(false);
+        return;
+      }
+    }
+
+    this.detail.set(null);
+    this.loading.set(false);
+    this.errorMessage.set(this.i18n.translateError(error));
   }
 }

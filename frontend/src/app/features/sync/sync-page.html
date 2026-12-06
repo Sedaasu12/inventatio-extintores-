@@ -1,0 +1,346 @@
+<section class="offline" aria-labelledby="offline-title">
+  <header class="offline__header">
+    <div>
+      <h1 id="offline-title" class="offline__title">
+        {{ 'offline.title' | t }}
+      </h1>
+      <p class="offline__subtitle">{{ 'offline.subtitle' | t }}</p>
+    </div>
+    <button
+      type="button"
+      class="site-button site-button--secondary"
+      [disabled]="loadingDevices() || loadingStatus()"
+      (click)="refresh()"
+    >
+      {{ 'offline.refresh' | t }}
+    </button>
+  </header>
+
+  @if (offlineMode()) {
+    <p class="offline__banner" role="status">
+      {{ 'offline.banner.offline' | t }}
+    </p>
+  }
+
+  @if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="refresh()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  }
+
+  @if (noticeMessage(); as message) {
+    <div class="site-alert site-alert--success" role="status">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <div class="offline__grid">
+    <section class="offline__panel" aria-labelledby="offline-device-title">
+      <h2 id="offline-device-title" class="offline__panel-title">
+        {{ 'offline.device.title' | t }}
+      </h2>
+
+      @if (loadingDevices()) {
+        <p class="offline__muted" role="status">{{ 'common.loading' | t }}</p>
+      } @else if (devices().length === 0) {
+        <p class="offline__muted">{{ 'offline.device.none' | t }}</p>
+      } @else {
+        <div class="site-field">
+          <label for="offline-device">{{ 'offline.device.label' | t }}</label>
+          <select
+            id="offline-device"
+            [value]="selectedDeviceId()"
+            (change)="onDeviceChange($event)"
+          >
+            @for (device of devices(); track device.id) {
+              <option [value]="device.id">
+                {{ device.label }} ({{ device.code }})
+              </option>
+            }
+          </select>
+        </div>
+
+        @if (selectedDevice(); as device) {
+          <dl class="offline__meta">
+            <div>
+              <dt>{{ 'offline.device.label' | t }}</dt>
+              <dd>
+                @if (device.active) {
+                  {{ 'offline.device.active' | t }}
+                } @else {
+                  {{ 'offline.device.inactive' | t }}
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'offline.status.lastSync' | t }}</dt>
+              <dd>
+                @if (device.lastSyncAt !== null) {
+                  {{ device.lastSyncAt | appDate: 'dd/MM/yyyy HH:mm' }}
+                } @else {
+                  {{ 'offline.status.never' | t }}
+                }
+              </dd>
+            </div>
+          </dl>
+        }
+      }
+    </section>
+
+    <section class="offline__panel" aria-labelledby="offline-status-title">
+      <h2 id="offline-status-title" class="offline__panel-title">
+        {{ 'offline.status.title' | t }}
+      </h2>
+
+      @if (loadingStatus()) {
+        <p class="offline__muted" role="status">{{ 'common.loading' | t }}</p>
+      } @else if (statusWindow(); as window) {
+        <p class="offline__window">
+          {{ 'offline.status.windowDays' | t: { days: window.windowDays } }}
+        </p>
+
+        <dl class="offline__meta">
+          <div>
+            <dt>{{ 'offline.status.expiresAt' | t }}</dt>
+            <dd>{{ window.expiresAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'offline.status.remaining' | t }}</dt>
+            <dd>{{ remainingDays() }}</dd>
+          </div>
+        </dl>
+
+        @if (windowOpen()) {
+          <p class="offline__state offline__state--open">
+            {{ 'offline.status.open' | t }}
+          </p>
+        } @else {
+          <p class="offline__state offline__state--closed">
+            {{ 'offline.status.closed' | t }}
+          </p>
+        }
+      } @else {
+        <p class="offline__muted">{{ 'offline.device.none' | t }}</p>
+      }
+
+      <button
+        type="button"
+        class="site-button"
+        [disabled]="!canDownload()"
+        (click)="downloadScope()"
+      >
+        @if (downloading()) {
+          {{ 'offline.downloading' | t }}
+        } @else {
+          {{ 'offline.download' | t }}
+        }
+      </button>
+    </section>
+  </div>
+
+  <section class="offline__panel" aria-labelledby="offline-drafts-title">
+    <div class="offline__panel-heading">
+      <h2 id="offline-drafts-title" class="offline__panel-title">
+        {{ 'offline.drafts.title' | t }}
+      </h2>
+      <button
+        type="button"
+        class="site-button"
+        [disabled]="!canSyncDrafts()"
+        (click)="syncDrafts()"
+      >
+        @if (syncingDrafts()) {
+          {{ 'offline.drafts.syncing' | t }}
+        } @else {
+          {{ 'offline.drafts.sync' | t }}
+        }
+      </button>
+    </div>
+
+    <p class="offline__hint">{{ 'offline.drafts.hint' | t }}</p>
+
+    @if (offlineMode()) {
+      <p class="offline__banner" role="status">
+        {{ 'offline.drafts.offline' | t }}
+      </p>
+    }
+
+    @if (draftError(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    @if (loadingDrafts()) {
+      <p class="offline__muted" role="status">{{ 'common.loading' | t }}</p>
+    } @else if (drafts().length === 0) {
+      <p class="offline__muted">{{ 'offline.drafts.empty' | t }}</p>
+    } @else {
+      <p class="offline__count" role="status">{{ draftSummary() }}</p>
+
+      <div class="offline__table-wrapper">
+        <table class="offline__table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'offline.drafts.kind' | t }}</th>
+              <th scope="col">{{ 'offline.drafts.status' | t }}</th>
+              <th scope="col">{{ 'offline.drafts.createdAt' | t }}</th>
+              <th scope="col">
+                <span class="visually-hidden">
+                  {{ 'offline.drafts.actions' | t }}
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (draft of drafts(); track draft.clientUuid) {
+              <tr>
+                <td>{{ kindLabel(draft.kind) }}</td>
+                <td>
+                  <span
+                    class="offline__draft-status"
+                    [class.offline__draft-status--pending]="
+                      draft.status === 'PENDING' || draft.status === 'SYNCING'
+                    "
+                    [class.offline__draft-status--conflict]="
+                      draft.status === 'CONFLICT'
+                    "
+                  >
+                    {{ statusLabel(draft.status) }}
+                  </span>
+                  @if (draft.status === 'CONFLICT') {
+                    <p class="offline__conflict">{{ conflictLabel(draft) }}</p>
+                  }
+                </td>
+                <td>{{ draft.createdAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
+                <td class="offline__actions">
+                  @if (draft.status === 'CONFLICT') {
+                    <button
+                      type="button"
+                      class="site-button site-button--secondary"
+                      [disabled]="syncingDrafts()"
+                      (click)="retryDraft(draft)"
+                    >
+                      {{ 'offline.drafts.retry' | t }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="site-button site-button--secondary"
+                    [disabled]="syncingDrafts() || discarding()"
+                    (click)="openDiscard(draft)"
+                  >
+                    {{ 'offline.drafts.discard' | t }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <app-confirm-dialog
+    [open]="discardTarget() !== null"
+    [title]="'offline.drafts.discardTitle' | t"
+    [message]="'offline.drafts.discardMessage' | t"
+    [confirmLabel]="'offline.drafts.discardConfirm' | t"
+    (confirmed)="confirmDiscard()"
+    (cancelled)="cancelDiscard()"
+  />
+
+  <section class="offline__panel" aria-labelledby="offline-cache-title">
+    <h2 id="offline-cache-title" class="offline__panel-title">
+      {{ 'offline.cache.title' | t }}
+    </h2>
+
+    @if (cached(); as cache) {
+      <dl class="offline__meta">
+        <div>
+          <dt>{{ 'offline.cache.savedAt' | t }}</dt>
+          <dd>{{ cache.savedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'offline.cache.expiresAt' | t }}</dt>
+          <dd>{{ cache.expiresAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'offline.cache.content' | t }}</dt>
+          <dd>{{ 'offline.cache.counts' | t: cacheCounts() }}</dd>
+        </div>
+      </dl>
+
+      @if (cacheValid()) {
+        <p class="offline__state offline__state--open">
+          {{ 'offline.cache.valid' | t }}
+        </p>
+      } @else {
+        <div class="site-alert" role="alert">
+          <p>{{ 'offline.cache.expired' | t }}</p>
+        </div>
+      }
+    } @else {
+      <p class="offline__muted">{{ 'offline.cache.none' | t }}</p>
+    }
+  </section>
+
+  @if (cacheValid()) {
+    <section class="offline__panel" aria-labelledby="offline-read-title">
+      <h2 id="offline-read-title" class="offline__panel-title">
+        {{ 'offline.read.title' | t }}
+      </h2>
+      <p class="offline__hint">{{ 'offline.read.hint' | t }}</p>
+
+      <div class="site-field">
+        <label for="offline-search">{{ 'offline.search.label' | t }}</label>
+        <input
+          id="offline-search"
+          type="search"
+          autocomplete="off"
+          [value]="query()"
+          [placeholder]="'offline.search.placeholder' | t"
+          (input)="onSearch($event)"
+        />
+      </div>
+
+      <p class="offline__count" role="status">{{ searchResults() }}</p>
+
+      @if (visibleExtinguishers().length === 0) {
+        <p class="offline__muted">{{ 'offline.search.empty' | t }}</p>
+      } @else {
+        <div class="offline__table-wrapper">
+          <table class="offline__table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'offline.read.assetCode' | t }}</th>
+                <th scope="col">{{ 'offline.read.type' | t }}</th>
+                <th scope="col">{{ 'offline.read.location' | t }}</th>
+                <th scope="col">{{ 'offline.read.logistics' | t }}</th>
+                <th scope="col">{{ 'offline.read.condition' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of visibleExtinguishers(); track item.id) {
+                <tr>
+                  <td class="offline__code">{{ item.assetCode }}</td>
+                  <td>{{ item.type.name }} ({{ item.type.code }})</td>
+                  <td>{{ locationLabel(item) }}</td>
+                  <td>{{ logisticsLabel(item.logisticsStatus) }}</td>
+                  <td>{{ conditionLabel(item.technicalCondition) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</section>

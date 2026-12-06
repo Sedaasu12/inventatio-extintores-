@@ -12,6 +12,7 @@ import { TranslationKey } from '../../../core/i18n/es-PE';
 import { AppDatePipe } from '../../../core/i18n/date.pipe';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { OfflineDraftService } from '../../../core/offline/offline-draft.service';
 import { PermissionService } from '../../../core/permissions/permission.service';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { StatusChipComponent } from '../../../shared/components/status-chip/status-chip';
@@ -112,6 +113,7 @@ export class MaintenanceReturnPage {
   private readonly api = inject(MaintenanceApi);
   private readonly extinguishersApi = inject(ExtinguishersApi);
   private readonly permissions = inject(PermissionService);
+  private readonly offline = inject(OfflineDraftService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -147,6 +149,9 @@ export class MaintenanceReturnPage {
   readonly submitError = signal<string | null>(null);
   readonly errorReference = signal<string | null>(null);
   readonly showReload = signal(false);
+  readonly savingDraft = signal(false);
+  readonly draftMessage = signal<string | null>(null);
+  readonly draftError = signal<string | null>(null);
 
   readonly canManage = computed(() =>
     this.permissions.has('maintenance.manage'),
@@ -288,6 +293,72 @@ export class MaintenanceReturnPage {
       return;
     }
 
+    const prepared = this.preparePayload();
+    if (prepared === null) {
+      return;
+    }
+
+    this.submitting.set(true);
+    this.api
+      .returnFromMaintenance(
+        prepared.orderId,
+        prepared.body,
+        newIdempotencyKey(),
+      )
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          void this.router.navigate(['/app/mantenimiento', prepared.orderId], {
+            queryParams: { returned: 'true' },
+          });
+        },
+        error: (error: unknown) => {
+          this.submitting.set(false);
+          this.presentError(error);
+        },
+      });
+  }
+
+  async saveDraft(): Promise<void> {
+    if (this.savingDraft()) {
+      return;
+    }
+    const prepared = this.preparePayload();
+    if (prepared === null) {
+      return;
+    }
+
+    this.savingDraft.set(true);
+    this.draftMessage.set(null);
+    this.draftError.set(null);
+    const result = await this.offline.save({
+      kind: 'MAINTENANCE_RETURN',
+      orderId: prepared.orderId,
+      extinguisherId: prepared.extinguisherId,
+      payload: prepared.body,
+      permission: 'maintenance.manage',
+    });
+    this.savingDraft.set(false);
+
+    if (result.ok) {
+      this.draftMessage.set(
+        this.i18n.translate('offline.capture.saved'),
+      );
+      return;
+    }
+    this.draftError.set(this.i18n.translate(result.errorKey));
+  }
+
+  private preparePayload(): {
+    orderId: string;
+    extinguisherId: string;
+    body: ReturnFromMaintenancePayload;
+  } | null {
+    this.submitted.set(true);
+    this.submitError.set(null);
+    this.errorReference.set(null);
+    this.showReload.set(false);
+
     const order = this.order();
     const item = this.detail();
     if (
@@ -297,7 +368,7 @@ export class MaintenanceReturnPage {
       this.form.invalid
     ) {
       this.form.markAllAsTouched();
-      return;
+      return null;
     }
 
     const value = this.form.getRawValue();
@@ -306,10 +377,10 @@ export class MaintenanceReturnPage {
       this.submitError.set(
         this.i18n.translate('movement.wizard.invalidDate'),
       );
-      return;
+      return null;
     }
 
-    const payload: ReturnFromMaintenancePayload = {
+    const body: ReturnFromMaintenancePayload = {
       destinationLocationId: value.destinationLocationId,
       movedAt: movedAt.toISOString(),
       receivedBy: value.receivedBy.trim(),
@@ -319,36 +390,22 @@ export class MaintenanceReturnPage {
 
     const deliveredBy = optionalText(value.deliveredBy);
     if (deliveredBy !== undefined) {
-      payload.deliveredBy = deliveredBy;
+      body.deliveredBy = deliveredBy;
     }
     const authorizedBy = optionalText(value.authorizedBy);
     if (authorizedBy !== undefined) {
-      payload.authorizedBy = authorizedBy;
+      body.authorizedBy = authorizedBy;
     }
     const documentRef = optionalText(value.documentRef);
     if (documentRef !== undefined) {
-      payload.documentRef = documentRef;
+      body.documentRef = documentRef;
     }
     const notes = optionalText(value.notes);
     if (notes !== undefined) {
-      payload.notes = notes;
+      body.notes = notes;
     }
 
-    this.submitting.set(true);
-    this.api
-      .returnFromMaintenance(order.id, payload, newIdempotencyKey())
-      .subscribe({
-        next: () => {
-          this.submitting.set(false);
-          void this.router.navigate(['/app/mantenimiento', order.id], {
-            queryParams: { returned: 'true' },
-          });
-        },
-        error: (error: unknown) => {
-          this.submitting.set(false);
-          this.presentError(error);
-        },
-      });
+    return { orderId: order.id, extinguisherId: item.id, body };
   }
 
   private load(): void {

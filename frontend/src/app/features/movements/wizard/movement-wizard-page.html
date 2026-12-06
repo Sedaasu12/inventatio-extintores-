@@ -44,6 +44,12 @@
         (ngSubmit)="submit()"
         novalidate
       >
+        @if (offlineLoaded()) {
+          <p class="site-alert site-alert--success" role="status">
+            {{ 'offline.capture.offlineLoaded' | t }}
+          </p>
+        }
+
         <section class="wizard__section" aria-labelledby="wizard-asset-title">
           <h2 id="wizard-asset-title" class="wizard__section-title">
             {{ 'movement.wizard.sections.asset' | t }}
@@ -331,6 +337,24 @@
           </div>
         }
 
+        @if (draftError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+          </div>
+        }
+
+        @if (draftMessage(); as message) {
+          <div class="site-alert site-alert--success" role="status">
+            <p>{{ message }}</p>
+            <a
+              class="site-button site-button--secondary"
+              routerLink="/app/sincronizacion"
+            >
+              {{ 'offline.capture.viewQueue' | t }}
+            </a>
+          </div>
+        }
+
         <div class="wizard__actions">
           <button
             type="submit"
@@ -341,6 +365,18 @@
               {{ 'movement.wizard.submitting' | t }}
             } @else {
               {{ 'movement.wizard.submit' | t }}
+            }
+          </button>
+          <button
+            type="button"
+            class="site-button site-button--secondary"
+            [disabled]="savingDraft() || submitting() || !hasDestinations()"
+            (click)="saveDraft()"
+          >
+            @if (savingDraft()) {
+              {{ 'offline.capture.saving' | t }}
+            } @else {
+              {{ 'offline.capture.save' | t }}
             }
           </button>
           <a

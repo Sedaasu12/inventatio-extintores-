@@ -94,6 +94,12 @@
         (ngSubmit)="submit()"
         novalidate
       >
+        @if (offlineLoaded()) {
+          <p class="site-alert site-alert--success" role="status">
+            {{ 'offline.capture.offlineLoaded' | t }}
+          </p>
+        }
+
         <section
           class="inspection-create__card"
           aria-labelledby="inspection-data-title"
@@ -332,6 +338,24 @@
           </div>
         }
 
+        @if (draftError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+          </div>
+        }
+
+        @if (draftMessage(); as message) {
+          <div class="site-alert site-alert--success" role="status">
+            <p>{{ message }}</p>
+            <a
+              class="site-button site-button--secondary"
+              routerLink="/app/sincronizacion"
+            >
+              {{ 'offline.capture.viewQueue' | t }}
+            </a>
+          </div>
+        }
+
         <div class="inspection-create__actions">
           <a
             class="site-button site-button--secondary"
@@ -339,6 +363,18 @@
           >
             {{ 'common.cancel' | t }}
           </a>
+          <button
+            type="button"
+            class="site-button site-button--secondary"
+            [disabled]="savingDraft() || submitting()"
+            (click)="saveDraft()"
+          >
+            @if (savingDraft()) {
+              {{ 'offline.capture.saving' | t }}
+            } @else {
+              {{ 'offline.capture.save' | t }}
+            }
+          </button>
           <button type="submit" class="site-button" [disabled]="submitting()">
             @if (submitting()) {
               {{ 'inspections.create.submitting' | t }}

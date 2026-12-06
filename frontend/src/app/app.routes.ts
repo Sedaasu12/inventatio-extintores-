@@ -300,6 +300,17 @@ export const routes: Routes = [
           ).then((m) => m.AlertsListPage),
       },
       {
+        path: 'sincronizacion',
+        title: 'page.title.sync',
+        canActivate: [permissionGuard],
+        data: {
+          permission: ['extinguishers.read', 'locations.read'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import('./features/sync/sync-page').then((m) => m.SyncPage),
+      },
+      {
         path: 'reportes',
         pathMatch: 'full',
         title: 'page.title.reports',

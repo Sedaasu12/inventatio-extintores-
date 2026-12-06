@@ -6,6 +6,11 @@ import {
   provideRouter,
 } from '@angular/router';
 import { Observable, Subject, of } from 'rxjs';
+import {
+  OfflineDraftService,
+  SaveDraftInput,
+  SaveDraftResult,
+} from '../../../core/offline/offline-draft.service';
 import { PermissionService } from '../../../core/permissions/permission.service';
 import { ExtinguishersApi } from '../../extinguishers/extinguishers.api';
 import {
@@ -239,10 +244,15 @@ class PermissionsStub {
   has = vi.fn(() => true);
 }
 
+class OfflineDraftStub {
+  save = vi.fn<(input: SaveDraftInput) => Promise<SaveDraftResult>>();
+}
+
 function setup(options: { order?: MaintenanceOrderDetail } = {}): {
   fixture: ComponentFixture<MaintenanceReturnPage>;
   page: MaintenanceReturnPage;
   api: MaintenanceApiStub;
+  offline: OfflineDraftStub;
   router: Router;
 } {
   const api = new MaintenanceApiStub();
@@ -252,6 +262,13 @@ function setup(options: { order?: MaintenanceOrderDetail } = {}): {
   const extinguishers = new ExtinguishersApiStub();
   extinguishers.get.mockReturnValue(of(DETAIL));
   extinguishers.locations.mockReturnValue(of(LOCATIONS_RESPONSE));
+
+  const offline = new OfflineDraftStub();
+  offline.save.mockResolvedValue({
+    ok: true,
+    clientUuid: 'draft-1',
+    deviceId: 'device-1',
+  });
 
   const route = {
     snapshot: { paramMap: convertToParamMap({ id: 'order-1' }) },
@@ -263,6 +280,7 @@ function setup(options: { order?: MaintenanceOrderDetail } = {}): {
       provideRouter([]),
       { provide: MaintenanceApi, useValue: api },
       { provide: ExtinguishersApi, useValue: extinguishers },
+      { provide: OfflineDraftService, useValue: offline },
       { provide: PermissionService, useValue: new PermissionsStub() },
       { provide: ActivatedRoute, useValue: route },
     ],
@@ -274,7 +292,7 @@ function setup(options: { order?: MaintenanceOrderDetail } = {}): {
   const fixture = TestBed.createComponent(MaintenanceReturnPage);
   fixture.detectChanges();
 
-  return { fixture, page: fixture.componentInstance, api, router };
+  return { fixture, page: fixture.componentInstance, api, offline, router };
 }
 
 function text(fixture: ComponentFixture<MaintenanceReturnPage>): string {
@@ -402,5 +420,31 @@ describe('MaintenanceReturnPage', () => {
     page.submit();
 
     expect(api.returnFromMaintenance).toHaveBeenCalledTimes(1);
+  });
+
+  it('guarda un borrador de retorno con la orden y sin cerrarla en el servidor', async () => {
+    const { fixture, page, api, offline } = setup();
+    fill(page);
+
+    await page.saveDraft();
+    fixture.detectChanges();
+
+    expect(api.returnFromMaintenance).not.toHaveBeenCalled();
+    expect(offline.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'MAINTENANCE_RETURN',
+        orderId: 'order-1',
+        extinguisherId: 'ext-1',
+        permission: 'maintenance.manage',
+        payload: expect.objectContaining({
+          destinationLocationId: 'store-1',
+          receivedBy: 'Luis Pérez',
+          rowVersion: 4,
+        }),
+      }),
+    );
+    expect(text(fixture)).toContain(
+      'Borrador guardado cifrado en este dispositivo.',
+    );
   });
 });

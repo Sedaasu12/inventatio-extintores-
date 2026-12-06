@@ -12,6 +12,13 @@ import { ApiClientError, ERROR_CODES } from '../../../core/api/api-error';
 import { TranslationKey } from '../../../core/i18n/es-PE';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { OfflineDraftService } from '../../../core/offline/offline-draft.service';
+import {
+  buildLocationTree,
+  scopeDetail,
+  scopeParties,
+} from '../../../core/offline/offline-scope.mapper';
+import { isWindowOpen } from '../../../core/offline/sync.models';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { StatusChipComponent } from '../../../shared/components/status-chip/status-chip';
 import { ExtinguishersApi } from '../../extinguishers/extinguishers.api';
@@ -99,6 +106,7 @@ export class MaintenanceSendPage {
   private readonly api = inject(MaintenanceApi);
   private readonly extinguishersApi = inject(ExtinguishersApi);
   private readonly partiesApi = inject(ExternalPartiesApi);
+  private readonly offline = inject(OfflineDraftService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -139,6 +147,10 @@ export class MaintenanceSendPage {
   readonly submitError = signal<string | null>(null);
   readonly errorReference = signal<string | null>(null);
   readonly showReload = signal(false);
+  readonly offlineLoaded = signal(false);
+  readonly savingDraft = signal(false);
+  readonly draftMessage = signal<string | null>(null);
+  readonly draftError = signal<string | null>(null);
 
   readonly destinationKind = signal<MaintenanceDestinationChoice>('EXTERNAL');
 
@@ -295,13 +307,76 @@ export class MaintenanceSendPage {
       return;
     }
 
-    const item = this.detail();
-    if (item === null || this.form.invalid || this.isUnavailable()) {
-      this.form.markAllAsTouched();
+    const prepared = this.preparePayload();
+    if (prepared === null) {
       return;
     }
-    if (!this.hasOptionsForDestination()) {
+
+    this.submitting.set(true);
+    this.api
+      .send(prepared.item.id, prepared.body, newIdempotencyKey())
+      .subscribe({
+        next: (response) => {
+          this.submitting.set(false);
+          void this.router.navigate(
+            ['/app/mantenimiento', response.maintenanceOrder.id],
+            { queryParams: { created: 'true' } },
+          );
+        },
+        error: (error: unknown) => {
+          this.submitting.set(false);
+          this.presentError(error);
+        },
+      });
+  }
+
+  async saveDraft(): Promise<void> {
+    if (this.savingDraft()) {
       return;
+    }
+    const prepared = this.preparePayload();
+    if (prepared === null) {
+      return;
+    }
+
+    this.savingDraft.set(true);
+    this.draftMessage.set(null);
+    this.draftError.set(null);
+    const result = await this.offline.save({
+      kind: 'MAINTENANCE_SEND',
+      extinguisherId: prepared.item.id,
+      payload: prepared.body,
+      permission: 'maintenance.manage',
+    });
+    this.savingDraft.set(false);
+
+    if (result.ok) {
+      this.draftMessage.set(
+        this.i18n.translate('offline.capture.saved'),
+      );
+      return;
+    }
+    this.draftError.set(this.i18n.translate(result.errorKey));
+  }
+
+  private preparePayload(): {
+    item: ExtinguisherDetail;
+    body: SendToMaintenancePayload;
+  } | null {
+    this.submitted.set(true);
+    this.submitError.set(null);
+    this.errorReference.set(null);
+    this.showReload.set(false);
+
+    const item = this.detail();
+    if (
+      item === null ||
+      this.form.invalid ||
+      this.isUnavailable() ||
+      !this.hasOptionsForDestination()
+    ) {
+      this.form.markAllAsTouched();
+      return null;
     }
 
     const value = this.form.getRawValue();
@@ -310,10 +385,10 @@ export class MaintenanceSendPage {
       this.submitError.set(
         this.i18n.translate('movement.wizard.invalidDate'),
       );
-      return;
+      return null;
     }
 
-    const payload: SendToMaintenancePayload = {
+    const body: SendToMaintenancePayload = {
       movedAt: movedAt.toISOString(),
       deliveredBy: value.deliveredBy.trim(),
       reason: value.reason.trim(),
@@ -321,42 +396,29 @@ export class MaintenanceSendPage {
     };
 
     if (value.destinationKind === 'EXTERNAL') {
-      payload.providerId = value.providerId;
+      body.providerId = value.providerId;
     } else {
-      payload.workshopLocationId = value.workshopLocationId;
+      body.workshopLocationId = value.workshopLocationId;
     }
 
     const expectedReturnDate = optionalText(value.expectedReturnDate);
     if (expectedReturnDate !== undefined) {
-      payload.expectedReturnDate = expectedReturnDate;
+      body.expectedReturnDate = expectedReturnDate;
     }
     const authorizedBy = optionalText(value.authorizedBy);
     if (authorizedBy !== undefined) {
-      payload.authorizedBy = authorizedBy;
+      body.authorizedBy = authorizedBy;
     }
     const documentRef = optionalText(value.documentRef);
     if (documentRef !== undefined) {
-      payload.documentRef = documentRef;
+      body.documentRef = documentRef;
     }
     const notes = optionalText(value.notes);
     if (notes !== undefined) {
-      payload.notes = notes;
+      body.notes = notes;
     }
 
-    this.submitting.set(true);
-    this.api.send(item.id, payload, newIdempotencyKey()).subscribe({
-      next: (response) => {
-        this.submitting.set(false);
-        void this.router.navigate(
-          ['/app/mantenimiento', response.maintenanceOrder.id],
-          { queryParams: { created: 'true' } },
-        );
-      },
-      error: (error: unknown) => {
-        this.submitting.set(false);
-        this.presentError(error);
-      },
-    });
+    return { item, body };
   }
 
   private applyDestinationValidators(
@@ -421,15 +483,49 @@ export class MaintenanceSendPage {
           this.loading.set(false);
         },
         error: (error: unknown) => {
-          this.detail.set(null);
-          this.loading.set(false);
-          this.errorMessage.set(
-            error instanceof ApiClientError
-              ? this.i18n.translateError(error)
-              : this.i18n.translate('errors.generic'),
-          );
+          void this.loadOffline(error);
         },
       });
+  }
+
+  private async loadOffline(error: unknown): Promise<void> {
+    const offline =
+      error instanceof ApiClientError &&
+      (error.status === 0 || error.code === 'NETWORK_ERROR');
+    if (!offline) {
+      this.detail.set(null);
+      this.loading.set(false);
+      this.errorMessage.set(
+        error instanceof ApiClientError
+          ? this.i18n.translateError(error)
+          : this.i18n.translate('errors.generic'),
+      );
+      return;
+    }
+
+    const cached = await this.offline.loadScope();
+    if (
+      cached !== null &&
+      cached.scope.device.active &&
+      isWindowOpen(cached.scope.syncWindow) &&
+      Date.now() <= new Date(cached.expiresAt).getTime()
+    ) {
+      const detail = scopeDetail(cached.scope, this.id);
+      if (detail !== null) {
+        this.detail.set(detail);
+        this.locations.set(buildLocationTree(cached.scope.locations));
+        this.parties.set(scopeParties(cached.scope));
+        this.applyDefaultDestination();
+        this.offlineLoaded.set(true);
+        this.errorMessage.set(null);
+        this.loading.set(false);
+        return;
+      }
+    }
+
+    this.detail.set(null);
+    this.loading.set(false);
+    this.errorMessage.set(this.i18n.translateError(error));
   }
 
   /**

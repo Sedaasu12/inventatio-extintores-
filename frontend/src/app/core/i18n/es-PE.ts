@@ -90,6 +90,7 @@ export const ES_PE = {
   'nav.maintenance': 'Mantenimiento',
   'nav.inspections': 'Inspecciones',
   'nav.alerts': 'Alertas',
+  'nav.sync': 'Sincronización',
   'nav.reports': 'Reportes',
   'nav.admin': 'Administración',
 
@@ -251,6 +252,128 @@ export const ES_PE = {
   'alerts.settings.save': 'Guardar',
   'alerts.settings.saving': 'Guardando…',
   'alerts.settings.saved': 'Configuración guardada.',
+
+  'offline.title': 'Sincronización sin conexión',
+  'offline.subtitle':
+    'Descarga el alcance del dispositivo asignado para consultar la copia cifrada cuando no haya red.',
+  'offline.device.title': 'Dispositivo',
+  'offline.device.label': 'Dispositivo asignado',
+  'offline.device.none':
+    'No tienes dispositivos asignados. Solicita a un administrador que registre y asigne uno.',
+  'offline.device.active': 'Dispositivo activo',
+  'offline.device.inactive': 'Dispositivo inactivo',
+  'offline.status.title': 'Estado de la ventana',
+  'offline.status.lastSync': 'Última sincronización',
+  'offline.status.never': 'Sin sincronizaciones',
+  'offline.status.expiresAt': 'Válida hasta',
+  'offline.status.remaining': 'Días restantes',
+  'offline.status.windowDays': 'Ventana de {days} días',
+  'offline.status.open': 'La ventana de sincronización está vigente.',
+  'offline.status.closed':
+    'La ventana de 7 días venció o el dispositivo está inactivo. Sincroniza con conexión.',
+  'offline.download': 'Descargar alcance',
+  'offline.downloading': 'Descargando y cifrando…',
+  'offline.refresh': 'Actualizar estado',
+  'offline.cache.title': 'Copia local cifrada',
+  'offline.cache.none':
+    'Todavía no hay una copia local. Descarga el alcance para consultar sin conexión.',
+  'offline.cache.savedAt': 'Guardada el',
+  'offline.cache.expiresAt': 'Válida hasta',
+  'offline.cache.content': 'Contenido',
+  'offline.cache.counts':
+    '{extinguishers} extintores y {locations} ubicaciones.',
+  'offline.cache.valid':
+    'La copia local está vigente y se puede consultar sin conexión.',
+  'offline.cache.expired':
+    'La copia local venció y no se mostrará. Conéctate y descarga el alcance nuevamente.',
+  'offline.read.title': 'Consulta sin conexión',
+  'offline.read.hint':
+    'Datos de solo lectura. Las operaciones se confirman al sincronizar.',
+  'offline.read.assetCode': 'Código',
+  'offline.read.type': 'Tipo',
+  'offline.read.location': 'Ubicación',
+  'offline.read.logistics': 'Estado logístico',
+  'offline.read.condition': 'Condición',
+  'offline.read.noLocation': 'Sin ubicación',
+  'offline.search.label': 'Buscar en la copia local',
+  'offline.search.placeholder': 'Código, serie, tipo o ubicación',
+  'offline.search.results': 'Mostrando {shown} de {total} extintores.',
+  'offline.search.empty': 'No hay extintores que coincidan con la búsqueda.',
+  'offline.notice.downloaded':
+    'Alcance de {count} extintores guardado y cifrado.',
+  'offline.error.windowClosed':
+    'No se puede descargar: la ventana está vencida o el dispositivo está inactivo.',
+  'offline.error.storage': 'No se pudo guardar la copia local cifrada.',
+  'offline.error.user': 'No se pudo identificar al usuario de la sesión.',
+  'offline.banner.offline':
+    'Sin conexión con el servidor. Se muestra la copia local si sigue vigente.',
+  'offline.drafts.title': 'Borradores sin conexión',
+  'offline.drafts.hint':
+    'Se guardan cifrados en este dispositivo y solo modifican el inventario cuando el servidor los confirma.',
+  'offline.drafts.empty': 'No hay borradores guardados.',
+  'offline.drafts.pendingCount': '{count} pendientes',
+  'offline.drafts.conflictCount': '{count} con conflicto',
+  'offline.drafts.sync': 'Sincronizar borradores',
+  'offline.drafts.syncing': 'Sincronizando borradores…',
+  'offline.drafts.kind': 'Tipo',
+  'offline.drafts.status': 'Estado',
+  'offline.drafts.createdAt': 'Guardado el',
+  'offline.drafts.actions': 'Acciones',
+  'offline.drafts.retry': 'Reintentar',
+  'offline.drafts.discard': 'Descartar',
+  'offline.drafts.discardTitle': 'Descartar borrador',
+  'offline.drafts.discardMessage':
+    'El borrador se eliminará de este dispositivo y no se enviará al servidor. Esta acción no se puede deshacer.',
+  'offline.drafts.discardConfirm': 'Descartar borrador',
+  'offline.drafts.offline':
+    'Sin conexión: los borradores siguen guardados y se enviarán cuando vuelvas a conectarte.',
+  'offline.drafts.notice.synced':
+    'Borradores sincronizados: {confirmed} confirmados, {duplicate} duplicados y {rejected} con conflicto.',
+  'offline.drafts.notice.retried': 'Borrador reenviado.',
+  'offline.drafts.notice.discarded': 'Borrador descartado.',
+  'offline.drafts.error.user':
+    'No se pudo identificar al usuario de la sesión.',
+  'offline.drafts.error.sync':
+    'No se pudieron sincronizar los borradores. Inténtalo de nuevo.',
+  'offline.draft.kind.MOVEMENT': 'Movimiento',
+  'offline.draft.kind.INSPECTION': 'Inspección',
+  'offline.draft.kind.MAINTENANCE_SEND': 'Envío a mantenimiento',
+  'offline.draft.kind.MAINTENANCE_RETURN': 'Retorno de mantenimiento',
+  'offline.draft.status.PENDING': 'Pendiente',
+  'offline.draft.status.SYNCING': 'Sincronizando',
+  'offline.draft.status.CONFLICT': 'Conflicto',
+  'offline.draft.conflict.ORIGIN_MISMATCH':
+    'El origen cambió en el servidor. Revisa la ficha y corrige el borrador.',
+  'offline.draft.conflict.PERMISSION_REVOKED':
+    'Tu permiso para esta operación fue revocado.',
+  'offline.draft.conflict.OFFLINE_NOT_ALLOWED':
+    'Esta operación no se permite sin conexión.',
+  'offline.draft.conflict.DEVICE_INACTIVE': 'El dispositivo está inactivo.',
+  'offline.draft.conflict.SYNC_WINDOW_EXPIRED':
+    'La ventana de sincronización venció.',
+  'offline.draft.conflict.RULE_VIOLATION':
+    'El borrador no cumple las reglas vigentes.',
+  'offline.draft.conflict.fallback':
+    'El servidor rechazó el borrador. Revisa los datos e inténtalo de nuevo.',
+  'offline.capture.save': 'Guardar borrador sin conexión',
+  'offline.capture.saving': 'Guardando borrador…',
+  'offline.capture.saved':
+    'Borrador guardado cifrado en este dispositivo. Se enviará cuando sincronices.',
+  'offline.capture.viewQueue': 'Ver borradores',
+  'offline.capture.offlineLoaded':
+    'Sin conexión: los datos se cargaron de la copia local cifrada.',
+  'offline.capture.error.user':
+    'No se pudo identificar al usuario de la sesión.',
+  'offline.capture.error.noScope':
+    'No hay una copia local del alcance. Conéctate y descarga el alcance antes de guardar borradores.',
+  'offline.capture.error.windowClosed':
+    'La ventana de sincronización venció. Conéctate para renovarla antes de guardar borradores.',
+  'offline.capture.error.permission':
+    'No tienes permiso para guardar este tipo de borrador.',
+  'offline.capture.error.device':
+    'El dispositivo está inactivo. Contacta a un administrador.',
+  'offline.capture.error.storage':
+    'No se pudo guardar el borrador cifrado en este dispositivo.',
 
   'reports.title': 'Reportes',
   'reports.subtitle':
@@ -1608,6 +1731,8 @@ export const ES_PE = {
   'shell.currentUser': 'Sesión de {name}',
   'shell.sessionClosing': 'Cerrando sesión…',
   'shell.logoutConfirm': '¿Cerrar la sesión actual?',
+  'shell.logoutConfirmPending':
+    'Tienes {count} borradores sin sincronizar. Al cerrar sesión se eliminarán de este dispositivo y no se enviarán al servidor. ¿Cerrar la sesión?',
 
   'page.home.title': 'Bienvenido a SITE',
   'page.home.message':
@@ -1635,6 +1760,7 @@ export const ES_PE = {
   'page.title.inspectionCreate': 'Registrar inspección',
   'page.title.alerts': 'Alertas',
   'page.title.alertSettings': 'Umbrales de alerta',
+  'page.title.sync': 'Sincronización sin conexión',
   'page.title.reports': 'Reportes',
   'page.title.reportInventory': 'Reporte de inventario',
   'page.title.reportMovements': 'Reporte de movimientos',

@@ -55,7 +55,8 @@
       <button
         type="button"
         class="site-button site-button--secondary"
-        (click)="logoutOpen.set(true)"
+        [disabled]="logoutChecking()"
+        (click)="requestLogout()"
       >
         {{ 'auth.logout' | t }}
       </button>
@@ -70,7 +71,7 @@
 <app-confirm-dialog
   [open]="logoutOpen()"
   [title]="'auth.logout' | t"
-  [message]="'shell.logoutConfirm' | t"
+  [message]="logoutMessage() | t: logoutMessageParams()"
   [confirmLabel]="'auth.logout' | t"
   (confirmed)="logout()"
   (cancelled)="logoutOpen.set(false)"

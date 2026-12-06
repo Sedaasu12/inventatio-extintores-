@@ -10,6 +10,12 @@ import { ApiClientError, ERROR_CODES } from '../../../core/api/api-error';
 import { TranslationKey } from '../../../core/i18n/es-PE';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { OfflineDraftService } from '../../../core/offline/offline-draft.service';
+import {
+  buildLocationTree,
+  scopeDetail,
+} from '../../../core/offline/offline-scope.mapper';
+import { isWindowOpen } from '../../../core/offline/sync.models';
 import { ExtinguishersApi } from '../../extinguishers/extinguishers.api';
 import {
   CONDITION_LABEL_KEYS,
@@ -66,6 +72,7 @@ function optionalText(value: string): string | undefined {
 export class MovementWizardPage {
   private readonly api = inject(MovementsApi);
   private readonly extinguishersApi = inject(ExtinguishersApi);
+  private readonly offline = inject(OfflineDraftService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -117,6 +124,10 @@ export class MovementWizardPage {
   readonly submitError = signal<string | null>(null);
   readonly errorReference = signal<string | null>(null);
   readonly showReload = signal(false);
+  readonly offlineLoaded = signal(false);
+  readonly savingDraft = signal(false);
+  readonly draftMessage = signal<string | null>(null);
+  readonly draftError = signal<string | null>(null);
 
   readonly pageTitle = computed(() => {
     if (this.type === null) {
@@ -236,59 +247,13 @@ export class MovementWizardPage {
       return;
     }
 
-    this.submitted.set(true);
-    this.submitError.set(null);
-    this.errorReference.set(null);
-    this.showReload.set(false);
-
-    const item = this.detail();
-    if (this.type === null || item === null || item.currentLocation === null) {
+    const payload = this.preparePayload();
+    if (payload === null) {
       return;
-    }
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const value = this.form.getRawValue();
-    const movedAt = new Date(value.movedAt);
-    if (Number.isNaN(movedAt.getTime())) {
-      this.submitError.set(
-        this.i18n.translate('movement.wizard.invalidDate'),
-      );
-      return;
-    }
-
-    const payload: CreateMovementPayload = {
-      type: this.type,
-      originLocationId: item.currentLocation.id,
-      destinationLocationId: value.destinationLocationId,
-      movedAt: movedAt.toISOString(),
-      deliveredBy: value.deliveredBy.trim(),
-      receivedBy: value.receivedBy.trim(),
-      reason: value.reason.trim(),
-      rowVersion: item.rowVersion,
-    };
-
-    const requestedBy = optionalText(value.requestedBy);
-    if (requestedBy !== undefined) {
-      payload.requestedBy = requestedBy;
-    }
-    const authorizedBy = optionalText(value.authorizedBy);
-    if (authorizedBy !== undefined) {
-      payload.authorizedBy = authorizedBy;
-    }
-    const documentRef = optionalText(value.documentRef);
-    if (documentRef !== undefined) {
-      payload.documentRef = documentRef;
-    }
-    const notes = optionalText(value.notes);
-    if (notes !== undefined) {
-      payload.notes = notes;
     }
 
     this.submitting.set(true);
-    this.api.create(item.id, payload, newIdempotencyKey()).subscribe({
+    this.api.create(payload.item.id, payload.body, newIdempotencyKey()).subscribe({
       next: (response) => {
         this.submitting.set(false);
         void this.router.navigate(
@@ -301,6 +266,93 @@ export class MovementWizardPage {
         this.presentError(error);
       },
     });
+  }
+
+  async saveDraft(): Promise<void> {
+    if (this.savingDraft()) {
+      return;
+    }
+    const payload = this.preparePayload();
+    if (payload === null) {
+      return;
+    }
+
+    this.savingDraft.set(true);
+    this.draftMessage.set(null);
+    this.draftError.set(null);
+    const result = await this.offline.save({
+      kind: 'MOVEMENT',
+      extinguisherId: payload.item.id,
+      payload: payload.body,
+      permission: 'movements.create',
+    });
+    this.savingDraft.set(false);
+
+    if (result.ok) {
+      this.draftMessage.set(
+        this.i18n.translate('offline.capture.saved'),
+      );
+      return;
+    }
+    this.draftError.set(this.i18n.translate(result.errorKey));
+  }
+
+  private preparePayload(): {
+    item: ExtinguisherDetail;
+    body: CreateMovementPayload;
+  } | null {
+    this.submitted.set(true);
+    this.submitError.set(null);
+    this.errorReference.set(null);
+    this.showReload.set(false);
+
+    const item = this.detail();
+    if (this.type === null || item === null || item.currentLocation === null) {
+      return null;
+    }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return null;
+    }
+
+    const value = this.form.getRawValue();
+    const movedAt = new Date(value.movedAt);
+    if (Number.isNaN(movedAt.getTime())) {
+      this.submitError.set(
+        this.i18n.translate('movement.wizard.invalidDate'),
+      );
+      return null;
+    }
+
+    const body: CreateMovementPayload = {
+      type: this.type,
+      originLocationId: item.currentLocation.id,
+      destinationLocationId: value.destinationLocationId,
+      movedAt: movedAt.toISOString(),
+      deliveredBy: value.deliveredBy.trim(),
+      receivedBy: value.receivedBy.trim(),
+      reason: value.reason.trim(),
+      rowVersion: item.rowVersion,
+    };
+
+    const requestedBy = optionalText(value.requestedBy);
+    if (requestedBy !== undefined) {
+      body.requestedBy = requestedBy;
+    }
+    const authorizedBy = optionalText(value.authorizedBy);
+    if (authorizedBy !== undefined) {
+      body.authorizedBy = authorizedBy;
+    }
+    const documentRef = optionalText(value.documentRef);
+    if (documentRef !== undefined) {
+      body.documentRef = documentRef;
+    }
+    const notes = optionalText(value.notes);
+    if (notes !== undefined) {
+      body.notes = notes;
+    }
+
+    return { item, body };
   }
 
   private load(): void {
@@ -323,15 +375,47 @@ export class MovementWizardPage {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.detail.set(null);
-        this.errorMessage.set(
-          error instanceof ApiClientError
-            ? this.i18n.translateError(error)
-            : this.i18n.translate('errors.generic'),
-        );
-        this.loading.set(false);
+        void this.loadOffline(error);
       },
     });
+  }
+
+  private async loadOffline(error: unknown): Promise<void> {
+    const offline =
+      error instanceof ApiClientError &&
+      (error.status === 0 || error.code === 'NETWORK_ERROR');
+    if (!offline) {
+      this.detail.set(null);
+      this.errorMessage.set(
+        error instanceof ApiClientError
+          ? this.i18n.translateError(error)
+          : this.i18n.translate('errors.generic'),
+      );
+      this.loading.set(false);
+      return;
+    }
+
+    const cached = await this.offline.loadScope();
+    if (
+      cached !== null &&
+      cached.scope.device.active &&
+      isWindowOpen(cached.scope.syncWindow) &&
+      Date.now() <= new Date(cached.expiresAt).getTime()
+    ) {
+      const detail = scopeDetail(cached.scope, this.id);
+      if (detail !== null) {
+        this.detail.set(detail);
+        this.locations.set(buildLocationTree(cached.scope.locations));
+        this.offlineLoaded.set(true);
+        this.errorMessage.set(null);
+        this.loading.set(false);
+        return;
+      }
+    }
+
+    this.detail.set(null);
+    this.errorMessage.set(this.i18n.translateError(error));
+    this.loading.set(false);
   }
 
   private presentError(error: unknown): void {

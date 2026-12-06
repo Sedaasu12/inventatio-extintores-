@@ -5,7 +5,15 @@ import {
   convertToParamMap,
   provideRouter,
 } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
+import { ApiClientError } from '../../../core/api/api-error';
+import {
+  OfflineDraftService,
+  SaveDraftInput,
+  SaveDraftResult,
+} from '../../../core/offline/offline-draft.service';
+import { CachedScope } from '../../../core/offline/offline-store.service';
+import { SyncScopeView } from '../../../core/offline/sync.models';
 import { ExtinguishersApi } from '../../extinguishers/extinguishers.api';
 import {
   ExtinguisherDetail,
@@ -156,6 +164,114 @@ class ExtinguishersApiStub {
   locations = vi.fn<() => Observable<LocationTreeResponse>>();
 }
 
+class OfflineDraftStub {
+  loadScope = vi.fn<() => Promise<CachedScope | null>>();
+  save = vi.fn<(input: SaveDraftInput) => Promise<SaveDraftResult>>();
+}
+
+function cachedScope(detail: ExtinguisherDetail): CachedScope {
+  const scope: SyncScopeView = {
+    serverTime: '2026-12-04T15:00:00.000Z',
+    user: {
+      id: 'user-1',
+      email: 'almacen@site.local',
+      fullName: 'Encargado',
+      roles: ['ALMACEN'],
+      permissions: ['movements.create'],
+    },
+    device: {
+      id: 'device-1',
+      code: 'DIS-000001',
+      label: 'Tablet',
+      active: true,
+      lastSyncAt: null,
+      createdAt: '2026-12-01T08:00:00.000Z',
+      updatedAt: '2026-12-04T15:00:00.000Z',
+      syncWindow: {
+        windowDays: 7,
+        anchorAt: '2026-12-01T08:00:00.000Z',
+        expiresAt: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
+        remainingMs: 6 * 24 * 60 * 60 * 1000,
+        withinWindow: true,
+      },
+    },
+    syncWindow: {
+      windowDays: 7,
+      anchorAt: '2026-12-01T08:00:00.000Z',
+      expiresAt: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
+      remainingMs: 6 * 24 * 60 * 60 * 1000,
+      withinWindow: true,
+    },
+    locations: [
+      {
+        id: 'sede-1',
+        code: 'UBI-000001',
+        name: 'Sede Central',
+        type: 'SEDE',
+        parentId: null,
+        active: true,
+        updatedAt: '2026-12-04T15:00:00.000Z',
+      },
+      {
+        id: 'loc-1',
+        code: 'UBI-000002',
+        name: 'Almacén Central',
+        type: 'ALMACEN',
+        parentId: 'sede-1',
+        active: true,
+        updatedAt: '2026-12-04T15:00:00.000Z',
+      },
+      {
+        id: 'loc-2',
+        code: 'UBI-000003',
+        name: 'Área de Desarrollo',
+        type: 'AREA',
+        parentId: 'sede-1',
+        active: true,
+        updatedAt: '2026-12-04T15:00:00.000Z',
+      },
+    ],
+    extinguisherTypes: [],
+    externalParties: [],
+    extinguishers: [
+      {
+        id: detail.id,
+        assetCode: detail.assetCode,
+        serialNumber: detail.serialNumber,
+        type: {
+          id: detail.type.id,
+          code: detail.type.code,
+          name: detail.type.name,
+          agent: detail.type.agent,
+          nominalCapacity: detail.type.nominalCapacity,
+          capacityUnit: detail.type.capacityUnit,
+        },
+        brand: detail.brand,
+        model: detail.model,
+        capacityValue: detail.capacityValue,
+        capacityUnit: detail.capacityUnit,
+        logisticsStatus: detail.logisticsStatus,
+        technicalCondition: detail.technicalCondition,
+        placementType: detail.placementType,
+        currentLocation: detail.currentLocation,
+        currentExternalParty: detail.currentExternalParty,
+        currentSince: detail.currentSince,
+        retiredAt: detail.retiredAt,
+        rowVersion: detail.rowVersion,
+        updatedAt: detail.updatedAt,
+      },
+    ],
+  };
+  return {
+    scope,
+    deviceId: 'device-1',
+    serverTime: '2026-12-04T15:00:00.000Z',
+    lastSyncAt: null,
+    savedAt: '2026-12-04T15:00:00.000Z',
+    expiresAt: scope.syncWindow.expiresAt,
+  };
+}
+
 function setup(
   detail: ExtinguisherDetail = DETAIL,
   tipo = 'SALIDA',
@@ -164,6 +280,7 @@ function setup(
   page: MovementWizardPage;
   api: MovementsApiStub;
   extinguishers: ExtinguishersApiStub;
+  offline: OfflineDraftStub;
   router: Router;
 } {
   const api = new MovementsApiStub();
@@ -174,6 +291,14 @@ function setup(
   const extinguishers = new ExtinguishersApiStub();
   extinguishers.get.mockReturnValue(of(detail));
   extinguishers.locations.mockReturnValue(of(LOCATIONS_RESPONSE));
+
+  const offline = new OfflineDraftStub();
+  offline.loadScope.mockResolvedValue(cachedScope(detail));
+  offline.save.mockResolvedValue({
+    ok: true,
+    clientUuid: 'draft-1',
+    deviceId: 'device-1',
+  });
 
   const route = {
     snapshot: {
@@ -187,6 +312,7 @@ function setup(
       provideRouter([]),
       { provide: MovementsApi, useValue: api },
       { provide: ExtinguishersApi, useValue: extinguishers },
+      { provide: OfflineDraftService, useValue: offline },
       { provide: ActivatedRoute, useValue: route },
     ],
   });
@@ -202,6 +328,7 @@ function setup(
     page: fixture.componentInstance,
     api,
     extinguishers,
+    offline,
     router,
   };
 }
@@ -286,5 +413,57 @@ describe('MovementWizardPage', () => {
       'El tipo de movimiento solicitado no es válido para el asistente.',
     );
     expect(extinguishers.get).not.toHaveBeenCalled();
+  });
+
+  it('guarda un borrador explícito sin enviar el movimiento al servidor', async () => {
+    const { fixture, page, api, offline } = setup();
+    page.form.setValue({
+      destinationLocationId: 'loc-2',
+      movedAt: '2026-11-20T10:30',
+      requestedBy: 'Jefatura',
+      authorizedBy: '',
+      deliveredBy: 'Almacén',
+      receivedBy: 'Área',
+      reason: 'Asignación operativa',
+      documentRef: '',
+      notes: '',
+    });
+
+    await page.saveDraft();
+    fixture.detectChanges();
+
+    expect(api.create).not.toHaveBeenCalled();
+    expect(offline.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'MOVEMENT',
+        extinguisherId: 'ext-1',
+        permission: 'movements.create',
+        payload: expect.objectContaining({
+          destinationLocationId: 'loc-2',
+          originLocationId: 'loc-1',
+          rowVersion: 3,
+        }),
+      }),
+    );
+    expect(text(fixture)).toContain(
+      'Borrador guardado cifrado en este dispositivo.',
+    );
+  });
+
+  it('carga la ficha y las ubicaciones de la copia local sin red', async () => {
+    const { fixture, page, extinguishers } = setup();
+    extinguishers.get.mockReturnValue(
+      throwError(() => new ApiClientError(0, 'NETWORK_ERROR', 'Sin red')),
+    );
+
+    page.retry();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(page.offlineLoaded()).toBe(true);
+    expect(text(fixture)).toContain(
+      'Sin conexión: los datos se cargaron de la copia local cifrada.',
+    );
+    expect(text(fixture)).toContain('Almacén Central (UBI-000002)');
   });
 });

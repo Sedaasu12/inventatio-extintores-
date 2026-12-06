@@ -7,6 +7,11 @@ import {
 } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ApiClientError } from '../../../core/api/api-error';
+import {
+  OfflineDraftService,
+  SaveDraftInput,
+  SaveDraftResult,
+} from '../../../core/offline/offline-draft.service';
 import { PermissionService } from '../../../core/permissions/permission.service';
 import { ExtinguishersApi } from '../../extinguishers/extinguishers.api';
 import {
@@ -204,6 +209,10 @@ class PermissionsStub {
   has = vi.fn(() => true);
 }
 
+class OfflineDraftStub {
+  save = vi.fn<(input: SaveDraftInput) => Promise<SaveDraftResult>>();
+}
+
 function setup(
   options: {
     detail?: ExtinguisherDetail;
@@ -213,6 +222,7 @@ function setup(
   fixture: ComponentFixture<MaintenanceSendPage>;
   page: MaintenanceSendPage;
   api: MaintenanceApiStub;
+  offline: OfflineDraftStub;
   router: Router;
 } {
   const api = new MaintenanceApiStub();
@@ -225,6 +235,13 @@ function setup(
   const parties = new ExternalPartiesApiStub();
   parties.listActive.mockReturnValue(of(options.parties ?? PARTIES_RESPONSE));
 
+  const offline = new OfflineDraftStub();
+  offline.save.mockResolvedValue({
+    ok: true,
+    clientUuid: 'draft-1',
+    deviceId: 'device-1',
+  });
+
   const route = {
     snapshot: { paramMap: convertToParamMap({ id: 'ext-1' }) },
   } as unknown as ActivatedRoute;
@@ -236,6 +253,7 @@ function setup(
       { provide: MaintenanceApi, useValue: api },
       { provide: ExtinguishersApi, useValue: extinguishers },
       { provide: ExternalPartiesApi, useValue: parties },
+      { provide: OfflineDraftService, useValue: offline },
       { provide: PermissionService, useValue: new PermissionsStub() },
       { provide: ActivatedRoute, useValue: route },
     ],
@@ -247,7 +265,7 @@ function setup(
   const fixture = TestBed.createComponent(MaintenanceSendPage);
   fixture.detectChanges();
 
-  return { fixture, page: fixture.componentInstance, api, router };
+  return { fixture, page: fixture.componentInstance, api, offline, router };
 }
 
 function text(fixture: ComponentFixture<MaintenanceSendPage>): string {
@@ -400,6 +418,31 @@ describe('MaintenanceSendPage', () => {
 
     expect(page.submitError()).toBe(
       'El proveedor o taller seleccionado no es válido para mantenimiento.',
+    );
+  });
+
+  it('guarda un borrador de envío sin crear la orden en el servidor', async () => {
+    const { fixture, page, api, offline } = setup();
+    fillInternal(page);
+
+    await page.saveDraft();
+    fixture.detectChanges();
+
+    expect(api.send).not.toHaveBeenCalled();
+    expect(offline.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'MAINTENANCE_SEND',
+        extinguisherId: 'ext-1',
+        permission: 'maintenance.manage',
+        payload: expect.objectContaining({
+          workshopLocationId: 'workshop-1',
+          deliveredBy: 'Ana Torres',
+          rowVersion: 3,
+        }),
+      }),
+    );
+    expect(text(fixture)).toContain(
+      'Borrador guardado cifrado en este dispositivo.',
     );
   });
 });

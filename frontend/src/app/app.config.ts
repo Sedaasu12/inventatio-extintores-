@@ -1,12 +1,14 @@
 import {
   ApplicationConfig,
   LOCALE_ID,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   inject,
 } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import { errorInterceptor } from './core/api/error.interceptor';
 import { requestIdInterceptor } from './core/api/request-id.interceptor';
@@ -34,5 +36,9 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: APP_LOCALE },
     { provide: QR_SCANNER_PORT, useClass: ZxingQrScannerService },
     provideAppInitializer(() => inject(AuthService).restoreSession()),
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
 };
