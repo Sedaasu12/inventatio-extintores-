@@ -579,6 +579,31 @@ Verificar `EXPLAIN` de las consultas principales y que se usen los índices defi
 - `ADMIN` administra todo.
 - Usuario inactivo no accede.
 
+### Cobertura E2E implementada (fase 12A)
+
+Los usuarios de rol se crean por API con contraseña temporal y cambio obligatorio
+(`ensureRoleUser`); las pruebas no reutilizan sesiones ni permisos alterados.
+
+| Caso | Archivo y prueba | Qué verifica |
+|---|---|---|
+| E2E-01 alta | `acceptance.spec.ts` E2E-01.3 | `ALMACEN` crea el extintor en el almacén desde la interfaz. |
+| E2E-01 etiqueta y escaneo | E2E-01.4 | QR solo con `asset_code`; entrada manual abre la ficha. |
+| E2E-01 salida e historial | E2E-01.5 | Salida al área, ubicación/estado y movimiento en el historial. |
+| E2E-01 inspección | E2E-01.6 | `SEGURIDAD` registra inspección con checklist y próxima fecha. |
+| E2E-01 umbral y alerta | E2E-01.10 | `ADMIN` configura 30 días y la alerta queda `POR_VENCER`. |
+| E2E-01 mantenimiento | E2E-01.7/8/9 | Envío a taller, servicio con certificado, retorno y cierre. |
+| E2E-01 baja | E2E-01.11 | Sale de operativos, conserva ficha e historial. |
+| E2E-01 permisos y auditoría | E2E-01.12/13 | `CONSULTA` recibe 403; `ADMIN` consulta `EXTINGUISHER_RETIRED`. |
+| E2E-02 cámara y código | `resilience.spec.ts` E2E-02.1/2 | Cámara denegada usa entrada manual; código inexistente avisa. |
+| E2E-02 origen | E2E-02.3/3b | API devuelve `ORIGIN_MISMATCH`; la interfaz muestra conflicto sin confirmar. |
+| E2E-02 doble envío | E2E-02.4 | Un doble clic produce una sola `SALIDA`. |
+| E2E-02 red y sesión | E2E-02.5/6 | Sin red hay error y no éxito falso; refresh inválido vuelve al login sin bucle. |
+| E2E-03 lectura | `permissions.spec.ts` E2E-03.1 | `CONSULTA` lee ficha/etiqueta y la API rechaza escrituras con 403. |
+| E2E-03 almacén | E2E-03.2 | `ALMACEN` no ve ni ejecuta baja, ajuste o cambio de condición. |
+| E2E-03 seguridad | E2E-03.3 | Inspecciona, cambia condición y da de baja; no administra usuarios. |
+| E2E-03 administración | E2E-03.4 | `ADMIN` accede a usuarios y roles. |
+| E2E-03 inactivo | E2E-03.5 | Login 401 genérico, sin revelar la causa. |
+
 ---
 
 ## 11. Matriz de trazabilidad resumida

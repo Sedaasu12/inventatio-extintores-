@@ -190,8 +190,12 @@ extintor con confirmación y estado retirado, reactivación mediante un ajuste d
 colocación, movimiento de varios extintores seleccionados, administración de
 usuarios con clave temporal y desactivación, matriz de permisos con advertencia
 de autobloqueo, alta, edición y desactivación de ubicaciones, uso a 360 px y
-navegación por teclado con foco visible. Son 28 pruebas. axe valida WCAG 2.1/2.2
-AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
+navegación por teclado con foco visible. La fase 12A agrega tres suites de
+aceptación: `acceptance.spec.ts` recorre el ciclo completo con usuarios reales de
+`ALMACEN`, `SEGURIDAD`, `CONSULTA` y `ADMIN`; `resilience.spec.ts` cubre cámara
+denegada, código inexistente, origen incorrecto, doble envío, pérdida de red y
+refresh inválido; `permissions.spec.ts` valida la matriz de permisos y el usuario
+inactivo. Son 51 pruebas. axe valida WCAG 2.1/2.2 AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
 backend, instala Chromium y ejecuta la suite; si falla, publica el reporte HTML
 como artefacto.
 
@@ -451,7 +455,7 @@ Desde la raíz:
 ```
 
 Cada comando se ejecuta de verdad; no se reporta una prueba como exitosa sin su
-salida. La evidencia de las fases 0 y 11 está en `docs/evidencias/`.
+salida. La evidencia de las fases 0, 11 y 12 está en `docs/evidencias/`.
 
 ## Estructura
 

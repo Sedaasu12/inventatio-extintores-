@@ -176,3 +176,50 @@ export async function deactivateUser(
   });
   expect(response.status()).toBe(204);
 }
+
+export interface RoleUserInput {
+  email: string;
+  fullName: string;
+  roleCodes: string[];
+  /** Contraseña definitiva; la temporal la genera el servidor. */
+  password: string;
+}
+
+/**
+ * Crea un usuario con rol, cambia la contraseña temporal por la definitiva y
+ * comprueba que el login final funciona. Las pruebas E2E necesitan usuarios
+ * operativos reales para verificar la matriz de permisos (E2E-03).
+ */
+export async function ensureRoleUser(
+  request: APIRequestContext,
+  adminToken: string,
+  input: RoleUserInput,
+): Promise<{ id: string }> {
+  const created = await request.post(`${API_URL}/users`, {
+    headers: bearer(adminToken),
+    data: {
+      email: input.email,
+      fullName: input.fullName,
+      roleCodes: input.roleCodes,
+    },
+  });
+  expect(created.status(), `alta de ${input.email}`).toBe(201);
+  const body = (await created.json()) as {
+    user: { id: string };
+    temporaryPassword?: string;
+  };
+  const temporaryPassword = body.temporaryPassword;
+  if (temporaryPassword === undefined) {
+    throw new Error(`El alta de ${input.email} no devolvió contraseña temporal.`);
+  }
+
+  const session = await login(request, input.email, temporaryPassword);
+  await changePassword(
+    request,
+    session.accessToken,
+    temporaryPassword,
+    input.password,
+  );
+  await login(request, input.email, input.password);
+  return body.user;
+}

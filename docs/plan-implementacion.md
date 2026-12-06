@@ -1912,6 +1912,37 @@ npm run test:perf
 ./scripts/restore.sh <backup>
 ```
 
+### Implementación 12A (E2E de aceptación)
+
+- **Alcance:** convertir E2E-01, E2E-02 y E2E-03 del plan de pruebas en suites
+  ejecutables contra la API real, con usuarios de rol creados por API y una base
+  desechable. No se modifica código de producción.
+- **Usuarios de rol:** `ensureRoleUser` crea el usuario, cambia la contraseña
+  temporal por una definitiva y comprueba el login final. Así `ALMACEN`,
+  `SEGURIDAD`, `CONSULTA` y `ADMIN` actúan con sus permisos reales, sin reutilizar
+  sesiones ni mutar la matriz de roles.
+- **E2E-01 (`frontend/e2e/acceptance.spec.ts`):** ciclo serial de 11 pruebas con
+  `ALMACEN` para alta, etiqueta, escaneo manual, salida e historial, envío a taller
+  y retorno; `SEGURIDAD` para inspección, servicio y baja; `ADMIN` para umbral de
+  30 días, alerta `POR_VENCER` y auditoría; `CONSULTA` recibe 403 en la API y la
+  interfaz redirige a sin permiso.
+- **E2E-02 (`frontend/e2e/resilience.spec.ts`):** cámara denegada con alternativa
+  manual, código inexistente sin alta, `ORIGIN_MISMATCH` por API y conflicto de
+  origen en la interfaz sin confirmar, doble clic que produce un solo movimiento,
+  pérdida de red simulada sin éxito falso y refresh inválido que vuelve al login
+  sin bucle.
+- **E2E-03 (`frontend/e2e/permissions.spec.ts`):** `CONSULTA` solo lectura;
+  `ALMACEN` sin baja, ajuste ni cambio de condición; `SEGURIDAD` con inspección,
+  condición y baja pero sin administración de usuarios; `ADMIN` con acceso a
+  usuarios y roles; usuario inactivo con 401 genérico.
+- **Pruebas:** `npm run e2e` ejecutó 8 archivos y 51 pruebas aprobadas en 3.0 min;
+  `typecheck` y `lint` del frontend sin errores. La evidencia está en
+  `docs/evidencias/fase-12.md`.
+- **Limitación registrada:** la pérdida de sesión se simula interceptando un 401
+  y un refresh 401, porque revocar la cookie `HttpOnly` desde fuera del navegador
+  no invalida el access token en memoria. La rotación y reutilización reales de
+  refresh se cubren en `backend/test/auth.e2e-spec.ts` (T-AUT-04/05/07).
+
 ---
 
 ## 16. Hitos y puertas de aprobación
