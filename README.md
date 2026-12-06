@@ -28,8 +28,16 @@ usuarios y roles con protección de autobloqueo (fase 10H-1), de ubicaciones
 (fase 10H-2), de catálogos de tipos de extintor y contrapartes externas
 (fase 10H-3) y la consulta de solo lectura de la auditoría con filtros de
 servidor y detalle antes/después (fase 10H-4), con una portada de administración
-que redirige según los permisos del usuario. Incluye pruebas E2E con Playwright
-y axe contra la API real.
+que redirige según los permisos del usuario. La fase 11A incorpora el registro y
+la administración de dispositivos offline, la descarga del alcance de lectura y
+el estado de la ventana de sincronización de 7 días; la fase 11B agrega la
+confirmación de borradores de movimiento, inspección y mantenimiento con captura
+offline auditable e idempotencia por `clientUuid`; la fase 11C incorpora la PWA,
+la sincronización desde la interfaz y la consulta de la copia local cifrada cuando
+no hay red; la fase 11D agrega la captura explícita de borradores cifrados desde
+los formularios, la cola de sincronización con conflictos y la advertencia y
+limpieza de datos locales al cerrar sesión. Incluye pruebas E2E con Playwright y
+axe contra la API real.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
@@ -181,7 +189,7 @@ extintor con confirmación y estado retirado, reactivación mediante un ajuste d
 colocación, movimiento de varios extintores seleccionados, administración de
 usuarios con clave temporal y desactivación, matriz de permisos con advertencia
 de autobloqueo, alta, edición y desactivación de ubicaciones, uso a 360 px y
-navegación por teclado con foco visible. Son 25 pruebas. axe valida WCAG 2.1/2.2
+navegación por teclado con foco visible. Son 28 pruebas. axe valida WCAG 2.1/2.2
 AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
 backend, instala Chromium y ejecuta la suite; si falla, publica el reporte HTML
 como artefacto.
@@ -200,6 +208,12 @@ Endpoints disponibles:
 | `GET /api/v1/roles`, `GET /api/v1/permissions` | Catálogos de autorización |
 | `PUT /api/v1/roles/:id/permissions` | Matriz de permisos del rol |
 | `GET /api/v1/audit-logs` | Auditoría (requiere `audit.read`) |
+| `GET/POST /api/v1/devices` | Dispositivos offline; alta y listado con `devices.manage` |
+| `GET /api/v1/devices/mine` | Dispositivos asignados al usuario autenticado |
+| `GET/PATCH /api/v1/devices/:id` | Detalle, etiqueta, asignación y activación/desactivación |
+| `GET /api/v1/sync/scope` | Alcance de lectura offline por `deviceId` |
+| `GET /api/v1/sync/status` | Estado y ventana de sincronización del dispositivo |
+| `POST /api/v1/sync/drafts` | Confirma un lote de borradores offline (movimiento, inspección, mantenimiento) |
 | `GET/POST /api/v1/locations` | Ubicaciones; `tree=true` devuelve la jerarquía |
 | `GET/PATCH /api/v1/locations/:id` | Detalle y edición de nombre, dirección o padre |
 | `POST /api/v1/locations/:id/deactivate` | Desactivación lógica con validación de dependencias |
@@ -389,6 +403,39 @@ Reglas aplicadas por el servidor:
   inyección de fórmulas). No existen PDF, Excel ni archivos persistentes.
 - El reporte de mantenimiento muestra el costo por servicio, sin totales
   financieros (D-29).
+
+### Operación sin conexión (PWA)
+
+El frontend incluye service worker y manifiesto instalable. `ng serve` no registra
+el service worker; para probar la PWA hay que compilar y servir el resultado de
+producción con HTTPS o `localhost`.
+
+```bash
+cd frontend
+npm run build
+npx http-server dist/frontend/browser -p 8080
+```
+
+La pantalla **Sincronización** (`/app/sincronizacion`) permite elegir un
+dispositivo asignado, consultar su ventana de 7 días, descargar el alcance y
+consultar la copia local. El alcance se guarda cifrado con AES-GCM en IndexedDB,
+con una clave no extraíble por usuario; el service worker solo cachea el shell y
+los recursos estáticos, nunca respuestas de la API. Al vencer la ventana, la copia
+local deja de mostrarse y se debe sincronizar de nuevo con conexión.
+
+La captura de borradores es explícita: el asistente de movimientos, el registro de
+inspecciones y las pantallas de envío y retorno de mantenimiento ofrecen
+**Guardar borrador sin conexión**. Un envío en línea fallido nunca se convierte
+por sí solo en borrador. El guardado exige una copia local vigente, un dispositivo
+activo y el permiso correspondiente; el contenido se cifra con la misma clave y
+solo la metadata operativa (tipo, estado, dispositivo y fechas) queda legible.
+
+Los borradores pendientes se listan en **Sincronización**, donde se pueden enviar
+todos o reintentar uno por uno. Un conflicto conserva el borrador con su código y
+mensaje para que el operador lo revise o lo descarte; un borrador confirmado o
+duplicado se elimina de la cola. Cerrar sesión advierte si hay borradores
+pendientes y, al confirmar, borra el alcance, los borradores y la clave local del
+usuario sin importar si falla la llamada al servidor.
 
 ## Verificación
 

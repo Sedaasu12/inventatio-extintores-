@@ -355,6 +355,61 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-OFF-11 | E2E | Cerrar sesión con borradores pendientes | Se advierte antes de borrar; tras confirmar, no quedan datos locales | BR-194 |
 | T-OFF-12 | Integración | Reloj del dispositivo adelantado o atrasado | Se guardan ambos tiempos; la auditoría advierte la diferencia sin alterar `syncedAt` | RF-OFF-08 / BR-193 |
 
+### 4.11a Base de sincronización (fase 11A)
+
+| ID | Nivel | Acción | Resultado esperado | Regla |
+|---|---|---|---|---|
+| T-SYNC-01 | Integración | Alta de dispositivo con `devices.manage` | Código `DIS-\d{6}` generado; asignación al usuario; auditoría `DEVICE_CREATED` | RF-OFF-08 |
+| T-SYNC-02 | Integración | Alta o listado sin `devices.manage` | 403; no se crea ni expone nada | RF-OFF-08 |
+| T-SYNC-03 | Integración | Asignar un dispositivo a un usuario inactivo | 422 `VALIDATION_ERROR`; no se crea | RF-OFF-08 |
+| T-SYNC-04 | Integración | Consultar dispositivos propios y ajenos | `mine` solo devuelve los propios; el alcance ajeno responde 404 | RF-OFF-08 |
+| T-SYNC-05 | Integración | Descargar el alcance con dispositivo activo | Incluye ubicaciones, catálogos y fichas; actualiza `lastSyncAt` | RF-OFF-01 |
+| T-SYNC-06 | Integración | Consultar el estado | No renueva la ventana; `canSync` refleja el estado | RF-OFF-01 |
+| T-SYNC-07 | Integración | Descargar con dispositivo inactivo | 409 `DEVICE_INACTIVE`; `status` devuelve `canSync = false` | RF-OFF-08 |
+| T-SYNC-08 | Integración | Descargar con ventana vencida | 409 `SYNC_WINDOW_EXPIRED`; `status` devuelve `canSync = false` | RF-OFF-07 |
+| T-SYNC-09 | Integración | `devices.manage` consulta el alcance de otro usuario | Permitido; el usuario común no puede | RF-OFF-08 |
+| T-SYNC-10 | Integración | Filtrar dispositivos por estado y texto | Solo devuelve coincidencias, con paginación de servidor | RF-OFF-08 |
+
+### 4.11b Confirmación de borradores (fase 11B)
+
+| ID | Nivel | Acción | Resultado esperado | Regla |
+|---|---|---|---|---|
+| T-OFF-03 | Integración | Sincronizar un movimiento, una inspección y un envío/retorno de mantenimiento válidos | Se confirman, actualizan la proyección y se auditan con `captureMode = OFFLINE`, `deviceId`, `syncedAt` y `clientUuid` | RF-OFF-03 / BR-189 |
+| T-OFF-04 | Integración | Sincronizar con origen ya modificado | `ORIGIN_MISMATCH`; no hay cambios parciales | RF-OFF-04 / BR-189 |
+| T-OFF-05 | Integración | Reenviar el mismo `clientUuid` con el mismo payload | `DUPLICATE`; no se duplica el hecho | RF-OFF-05 / BR-190 |
+| T-OFF-05b | Integración | Reenviar el mismo `clientUuid` con payload distinto | `RULE_VIOLATION`; no se reescribe el hecho | S-11-6 |
+| T-OFF-06 | Integración | Enviar `BAJA`, `AJUSTE` o cambio de condición | `422 OFFLINE_NOT_ALLOWED`; no se crea nada | RF-OFF-06 / BR-191 |
+| T-OFF-07 | Integración | Sincronizar fuera de la ventana de 7 días | Todos los ítems `SYNC_WINDOW_EXPIRED`; no se escribe | RF-OFF-07 / BR-192 |
+| T-OFF-08 | Integración | Sincronizar con permiso revocado | `PERMISSION_REVOKED`; el ítem no se confirma | RF-OFF-04 |
+| T-OFF-09 | Integración | Sincronizar con dispositivo inactivo | Todos los ítems `DEVICE_INACTIVE`; no se confirma nada | RF-OFF-08 |
+| T-OFF-12 | Integración | Reloj del dispositivo adelantado o atrasado | Se guardan ambos tiempos; la auditoría advierte la diferencia sin alterar `syncedAt` | RF-OFF-08 / BR-193 |
+| T-OFF-13 | Integración | Lote con un ítem válido y otro rechazado | El válido se confirma y el inválido se rechaza; cada ítem es independiente | RF-OFF-03 / BR-188 |
+
+### 4.11c PWA y lectura cifrada (fase 11C)
+
+| ID | Nivel | Acción | Resultado esperado | Regla |
+|---|---|---|---|---|
+| T-SYNC-11 | Unitaria | Elegir dispositivo y consultar estado | Se lista el dispositivo asignado, se muestra la ventana de 7 días y la última sincronización | RF-OFF-01 |
+| T-SYNC-12 | Unitaria | Descargar el alcance | Se guarda el sobre cifrado para el usuario y se refresca la ventana mostrada | RF-OFF-01 / BR-194 |
+| T-OFF-01b | Unitaria | Abrir sin red con copia vigente | Se muestran fichas, ubicación, estado y condición; aparece el aviso de modo offline | RF-OFF-01 |
+| T-OFF-10b | Unitaria | Buscar en la copia local | Filtra por código, tipo o ubicación sin llamar al servidor; limita el número de filas pintadas | RF-OFF-01 |
+| T-OFF-07b | Unitaria | Copia local fuera de la ventana de 7 días | Se oculta la lectura, se avisa del vencimiento y se bloquea la descarga | RF-OFF-07 / BR-192 |
+| T-OFF-10c | Unitaria | Revisar el almacenamiento local | El alcance y los borradores son sobres AES-GCM; no hay texto plano de fichas | BR-194 |
+| T-OFF-11b | Unitaria | Cerrar sesión | Se eliminan alcance, borradores y clave del usuario; los de otro usuario permanecen | BR-194 |
+
+### 4.11d Captura de borradores y conflictos (fase 11D)
+
+| ID | Nivel | Acción | Resultado esperado | Regla |
+|---|---|---|---|---|
+| T-OFF-02b | Unitaria | Guardar un borrador desde movimiento, inspección, envío o retorno de mantenimiento | Se persiste cifrado con `clientUuid`; no se llama al servidor y se muestra la confirmación | RF-OFF-02 / BR-188 |
+| T-OFF-01c | Unitaria | Abrir un formulario con la red caída y copia vigente | Carga ficha, ubicaciones y contrapartes de la copia local y muestra el aviso de modo offline | RF-OFF-01 |
+| T-OFF-04b | Unitaria | Sincronizar un borrador que el servidor rechaza | La cola lo deja `CONFLICT` con código y mensaje; se conserva para reintento o descarte | RF-OFF-04 / BR-189 |
+| T-OFF-04c | Unitaria | Fallo de red durante la sincronización | Los borradores vuelven a `PENDING`; no se pierden ni se marcan como enviados | RF-OFF-03 / BR-188 |
+| T-OFF-05c | Unitaria | Sincronizar un borrador confirmado o duplicado | Se elimina de la cola local; no se reenvía | RF-OFF-05 / BR-190 |
+| T-OFF-07c | Unitaria | Guardar un borrador con la ventana vencida | Se rechaza el guardado local con mensaje de ventana; no se crea el registro | RF-OFF-07 / BR-192 |
+| T-OFF-10d | Unitaria | Guardar sin copia local, con dispositivo inactivo o sin permiso | Se rechaza con el mensaje correspondiente; no se escribe el borrador | RF-OFF-08 / BR-194 |
+| T-OFF-11c | Unitaria | Cerrar sesión con borradores pendientes | Se advierte la cantidad; al confirmar se limpian alcance, borradores y clave aunque falle la API | BR-194 |
+
 ---
 
 ## 5. Pruebas de transacción y concurrencia (detalle)

@@ -1686,6 +1686,130 @@ npm run typecheck
 npm run build
 ```
 
+### Implementación 11A (dispositivos y alcance de sincronización)
+
+- **Alcance:** registro y administración de dispositivos offline, descarga del
+  alcance de lectura y estado de la ventana de sincronización. La cola de
+  borradores y la confirmación de movimientos quedan para 11B.
+- **Contrato de dispositivos:** `POST /devices` recibe `label` y
+  `assignedUserId`; el código `DIS-000001` lo genera el servidor con un contador
+  transaccional. `GET /devices` y `PATCH /devices/:id` exigen
+  `devices.manage`; `GET /devices/mine` lista solo los dispositivos del usuario
+  autenticado. El alta y los cambios quedan en auditoría como `DEVICE_CREATED` y
+  `DEVICE_UPDATED`.
+- **Contrato de sincronización:** `GET /sync/scope?deviceId=...` exige
+  `extinguishers.read` y `locations.read`, valida que el dispositivo esté activo
+  y dentro de la ventana de 7 días, y actualiza `lastSyncAt`. Devuelve hora del
+  servidor, usuario y permisos, dispositivo, ventana, ubicaciones, tipos,
+  contrapartes activas y fichas resumidas; los catálogos se incluyen solo con
+  `catalogs.read`. `GET /sync/status?deviceId=...` no renueva la ventana y
+  devuelve `canSync`.
+- **Seguridad:** un usuario sin `devices.manage` solo puede operar con sus
+  propios dispositivos; para no revelar dispositivos ajenos se responde 404. Un
+  dispositivo inactivo devuelve `DEVICE_INACTIVE` y una ventana vencida
+  `SYNC_WINDOW_EXPIRED`, ambos con 409 en `scope`.
+- **Ventana:** se ancla en `lastSyncAt` y, si no existe, en `createdAt`; son siete
+  días móviles exactos. El estado sigue siendo legible aunque la ventana esté
+  vencida, pero `canSync` queda en `false`.
+- **Esquema:** no se requirió migración; `devices`, `Device` y el permiso
+  `devices.manage` ya existían desde la fase 1 y la semilla.
+- **Pruebas:** backend 141/141 unitarias (17 archivos), lint y typecheck sin
+  errores; `devices-sync.e2e-spec.ts` 10/10 con `T-SYNC-01..10` (alta, permisos,
+  asignación inactiva, dispositivos propios/ajenos, alcance, estado, ventana,
+  dispositivo inactivo, administración de terceros y filtros).
+
+### Implementación 11B (confirmación de borradores offline)
+
+- **Alcance:** `POST /sync/drafts` confirma un lote de hasta 50 borradores de
+  movimiento, inspección, envío a mantenimiento y retorno de mantenimiento. Cada
+  ítem se procesa en su propia transacción; un rechazo no revierte los demás.
+- **Captura:** cada hecho confirmado guarda `captureMode = OFFLINE`, `deviceId`,
+  `syncedAt` (hora del servidor), `clientUuid` y, en auditoría, el reloj declarado
+  por el dispositivo, el desfase en segundos y una advertencia cuando supera la
+  tolerancia. La hora del hecho sigue siendo la enviada en el payload.
+- **Idempotencia:** la clave interna es `sync:<clientUuid>`. Un `clientUuid` ya
+  confirmado devuelve `DUPLICATE` y no duplica el hecho; si el registro
+  idempotente demuestra que el payload cambió, responde `RULE_VIOLATION`.
+- **Permisos y reglas:** movimiento exige `movements.create`, inspección exige
+  `inspections.create` y mantenimiento exige `maintenance.manage`. El origen y el
+  `rowVersion` se validan igual que en línea; un origen ya modificado devuelve
+  `ORIGIN_MISMATCH` y un permiso revocado `PERMISSION_REVOKED`.
+- **Operaciones sensibles:** `BAJA`, `AJUSTE`, cambio de condición y los kinds
+  `RETIRE`, `ADJUSTMENT`, `CONDITION_CHANGE` se rechazan completos antes de
+  escribir con `422 OFFLINE_NOT_ALLOWED`.
+- **Dispositivo y ventana:** un dispositivo inactivo rechaza todos los ítems con
+  `DEVICE_INACTIVE` y una ventana vencida con `SYNC_WINDOW_EXPIRED` (respuesta
+  200 con el detalle por ítem). Tras un lote dentro de la ventana se actualiza
+  `lastSyncAt`.
+- **Mantenimiento:** el envío y el retorno reutilizan `MaintenanceService` y sus
+  reglas; el movimiento generado conserva los metadatos de captura y la orden se
+  crea o cierra dentro de la misma transacción.
+- **Pruebas:** `sync-drafts.e2e-spec.ts` 12/12 (`T-OFF-03..09`, `T-OFF-12`,
+  confirmación de inspección, envío/retorno de mantenimiento, independencia por
+  ítem y `S-11-6`); backend 141/141 unitarias y 201/201 e2e.
+
+### Implementación 11C (PWA y lectura cifrada)
+
+- **Alcance:** pantalla `/app/sincronizacion` con selección de dispositivo
+  (`GET /devices/mine`), estado de la ventana (`GET /sync/status`), descarga del
+  alcance (`GET /sync/scope`) y consulta de solo lectura de la copia local
+  cifrada cuando la red falla o la ventana sigue vigente. Las operaciones
+  offline y su confirmación quedan para 11B/11D.
+- **Cifrado local:** el alcance se guarda en IndexedDB como sobre AES-GCM de 256
+  bits (`EncryptedEnvelope`) con clave no extraíble por usuario. La metadata
+  legible se limita a dispositivo, fechas, tipo y estado del borrador; el
+  contenido y la ficha completa nunca se guardan en texto plano.
+- **Ventana y modo offline:** el cliente solo muestra fichas de la copia local
+  mientras `expiresAt` siga vigente. Al vencer, oculta la lectura, muestra el
+  aviso de sincronización y deshabilita la descarga; el servidor vuelve a validar
+  la ventana en cada sincronización. Un fallo de red activa el aviso de modo
+  offline y la copia local; un error de regla no se presenta como falta de red.
+- **PWA:** service worker generado por `@angular/service-worker` con
+  `ngsw-config.json`, manifiesto `manifest.webmanifest`, iconos PNG 192/512 y
+  maskable (más SVG de respaldo), y registro `registerWhenStable:30000` solo
+  cuando no es desarrollo. El service worker cachea únicamente el shell y los
+  recursos estáticos; no hay `dataGroups` de API para no conservar respuestas sin
+  cifrar.
+- **Pruebas:** 7/7 unitarias de `sync-page.spec.ts` (selección y estado,
+  descarga y persistencia, fallback offline, copia vencida, búsqueda, sin
+  dispositivos y descarga bloqueada). Frontend: 381/381 en 72 archivos, lint,
+  typecheck y build de producción correctos; el build genera `ngsw-worker.js`,
+  `ngsw.json`, manifiesto e iconos.
+
+### Implementación 11D (captura de borradores y conflictos)
+
+- **Alcance:** captura explícita de borradores cifrados desde los formularios
+  operativos, cola de sincronización con estados y conflictos, y advertencia más
+  limpieza de datos locales al cerrar sesión. Las operaciones sensibles (`BAJA`,
+  `AJUSTE`, cambio de condición y administración) siguen siendo solo en línea
+  (D-14).
+- **Captura explícita:** movimiento, inspección, envío y retorno de mantenimiento
+  muestran la acción **Guardar borrador sin conexión**. El guardado valida copia
+  local vigente, `expiresAt`, dispositivo activo y permiso; luego crea un
+  `clientUuid` y persiste el sobre cifrado con el `deviceId` del alcance. Un envío
+  en línea fallido no se convierte automáticamente en borrador.
+- **Lectura offline:** si la consulta de la ficha falla por red (`status 0` o
+  `NETWORK_ERROR`) y la copia local sigue vigente, los formularios cargan los
+  datos desde `offline-scope.mapper`. El usuario ve el aviso de modo offline; un
+  error de regla nunca se presenta como falta de red. El retorno de mantenimiento
+  no se carga desde la copia porque la orden no forma parte de `SyncScopeView`.
+- **Cola y conflictos:** `DraftQueueService` agrupa por dispositivo, marca
+  `SYNCING`, elimina los `CONFIRMED` y `DUPLICATE`, deja `CONFLICT` con código y
+  mensaje, y restaura `PENDING` si falla la red. La pantalla permite sincronizar
+  todo, reintentar un conflicto o descartarlo con confirmación.
+- **Cierre de sesión:** `AppShell` consulta los borradores pendientes y advierte
+  con su cantidad; al confirmar elimina alcance, borradores y clave del usuario y
+  navega a `/login`, incluso si falla la API o el almacenamiento local.
+- **Esquema y seguridad:** sin migración; se reutiliza el sobre AES-GCM con clave
+  no extraíble por usuario. La metadata legible se limita a dispositivo, tipo,
+  estado y fechas. El servidor sigue siendo la única fuente de verdad y valida de
+  nuevo cada borrador (ventana, dispositivo, permisos y reglas).
+- **Pruebas:** `offline-draft.service.spec.ts` 7/7, `offline-scope.mapper.spec.ts`
+  4/4, `draft-queue.service.spec.ts` 6/6, `sync-page.spec.ts` 12/12 y
+  `app-shell.spec.ts` 5/5; los formularios cubren guardado de borrador y carga
+  offline. Frontend: 413/413 en 76 archivos, lint, typecheck y build de producción
+  correctos.
+
 ---
 
 ## 15. Fase 12 — E2E, seguridad, rendimiento y despliegue
