@@ -31,5 +31,6 @@ npm run lint
 npm run typecheck
 npm run test:ci
 npm run build
+npm run check:pwa
 
 echo "Verificación completada."

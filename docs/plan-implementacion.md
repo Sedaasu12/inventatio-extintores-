@@ -1798,8 +1798,9 @@ npm run build
   mensaje, y restaura `PENDING` si falla la red. La pantalla permite sincronizar
   todo, reintentar un conflicto o descartarlo con confirmación.
 - **Cierre de sesión:** `AppShell` consulta los borradores pendientes y advierte
-  con su cantidad; al confirmar elimina alcance, borradores y clave del usuario y
-  navega a `/login`, incluso si falla la API o el almacenamiento local.
+  con su cantidad; al confirmar intenta eliminar alcance, borradores y clave del
+  usuario y navega a `/login`, sin bloquearse si falla la API o el almacenamiento
+  local.
 - **Esquema y seguridad:** sin migración; se reutiliza el sobre AES-GCM con clave
   no extraíble por usuario. La metadata legible se limita a dispositivo, tipo,
   estado y fechas. El servidor sigue siendo la única fuente de verdad y valida de
@@ -1809,6 +1810,24 @@ npm run build
   `app-shell.spec.ts` 5/5; los formularios cubren guardado de borrador y carga
   offline. Frontend: 413/413 en 76 archivos, lint, typecheck y build de producción
   correctos.
+
+### Implementación 11E (documentación, evidencia y CI)
+
+- **Guía operativa:** `docs/offline.md` documenta el alta de dispositivos, la
+  descarga y vigencia del alcance, el cifrado local, los cuatro tipos de borrador,
+  los estados de la cola, los códigos de conflicto, el cierre de sesión, la
+  instalación de la PWA y las limitaciones conocidas.
+- **Evidencia:** `docs/evidencias/fase-11.md` registra los comandos ejecutados y
+  sus resultados reales: backend 141/141 unitarias y 201/201 e2e; frontend 413/413
+  en 76 archivos; lint, typecheck, build y `check:pwa` correctos; MySQL 8.4.13.
+- **CI:** se agregó `frontend/scripts/check-pwa.mjs` y el script
+  `npm run check:pwa`, invocado después del build en `.github/workflows/ci.yml` y
+  en `scripts/verify.ps1` / `scripts/verify.sh`. Falla si el build no contiene
+  `ngsw-worker.js`, `ngsw.json`, el manifiesto o los iconos, o si el manifiesto no
+  declara modo `standalone`, `start_url` e iconos.
+- **Documentación de proyecto:** `README.md` enlaza la guía offline y la evidencia
+  de la fase 11; `docs/plan-de-pruebas.md` (§4.11d) conserva la matriz de casos de
+  captura y conflictos.
 
 ---
 

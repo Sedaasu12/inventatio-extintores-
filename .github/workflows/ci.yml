@@ -100,6 +100,10 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+      - name: Frontend - comprobar artefactos PWA
+        working-directory: frontend
+        run: npm run check:pwa
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30

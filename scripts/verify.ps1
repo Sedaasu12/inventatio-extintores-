@@ -53,5 +53,6 @@ Invoke-Step 'lint' { npm run lint }
 Invoke-Step 'typecheck' { npm run typecheck }
 Invoke-Step 'test:ci' { npm run test:ci }
 Invoke-Step 'build' { npm run build }
+Invoke-Step 'check:pwa' { npm run check:pwa }
 
 Write-Host 'Verificación completada.'

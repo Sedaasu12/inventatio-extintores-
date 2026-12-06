@@ -36,8 +36,9 @@ offline auditable e idempotencia por `clientUuid`; la fase 11C incorpora la PWA,
 la sincronización desde la interfaz y la consulta de la copia local cifrada cuando
 no hay red; la fase 11D agrega la captura explícita de borradores cifrados desde
 los formularios, la cola de sincronización con conflictos y la advertencia y
-limpieza de datos locales al cerrar sesión. Incluye pruebas E2E con Playwright y
-axe contra la API real.
+limpieza de datos locales al cerrar sesión; la fase 11E agrega la guía operativa,
+la evidencia y la comprobación de los artefactos PWA en CI. Incluye pruebas E2E
+con Playwright y axe contra la API real.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
@@ -450,7 +451,7 @@ Desde la raíz:
 ```
 
 Cada comando se ejecuta de verdad; no se reporta una prueba como exitosa sin su
-salida. La evidencia de la fase 0 está en `docs/evidencias/fase-0.md`.
+salida. La evidencia de las fases 0 y 11 está en `docs/evidencias/`.
 
 ## Estructura
 
@@ -471,6 +472,7 @@ scripts/          Verificación y reset de base de datos
 - `docs/diseno-api.md` — contratos de la API.
 - `docs/plan-implementacion.md` — fases de implementación.
 - `docs/plan-de-pruebas.md` — estrategia y casos de prueba.
+- `docs/offline.md` — operación sin conexión, cifrado local y borradores.
 
 ## Seguridad y alcance
 
