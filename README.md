@@ -39,8 +39,10 @@ los formularios, la cola de sincronización con conflictos y la advertencia y
 limpieza de datos locales al cerrar sesión; la fase 11E agrega la guía operativa,
 la evidencia y la comprobación de los artefactos PWA en CI; la fase 12B agrega
 Helmet, CSP, HSTS, redirección HTTPS, validación estricta de CORS y cookies, y la
-matriz de pruebas de seguridad T-SEC-01..17. Incluye pruebas E2E con Playwright y
-axe contra la API real.
+matriz de pruebas de seguridad T-SEC-01..17; la fase 12C agrega el escenario de
+volumen determinista (10 000 activos y 100 000 movimientos), la medición
+T-PER-01..06 y la revisión de planes `EXPLAIN`. Incluye pruebas E2E con Playwright
+y axe contra la API real.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
@@ -459,13 +461,28 @@ Desde la raíz:
 Cada comando se ejecuta de verdad; no se reporta una prueba como exitosa sin su
 salida. La evidencia de las fases 0, 11 y 12 está en `docs/evidencias/`.
 
+## Rendimiento
+
+Las pruebas de volumen (T-PER-01..06, D-22) usan una base **desechable**
+`site_perf` y datos sintéticos deterministas. Nunca se ejecutan contra `site`.
+
+```powershell
+# Recrea site_perf, siembra 10 000 activos y 100 000 movimientos, mide y revisa EXPLAIN
+./scripts/perf.ps1
+
+# Repetir la medición sin recrear la base ni recompilar
+./scripts/perf.ps1 -ReuseDatabase -SkipBuild
+```
+
+Resultados, entorno, planes `EXPLAIN` y limitaciones en `docs/rendimiento.md`.
+
 ## Estructura
 
 ```text
 backend/          NestJS: API REST, autenticación, catálogos, extintores, importación, movimientos, mantenimiento e inspecciones
 frontend/         Angular: login, shell, permisos y pruebas E2E
 docs/             Visión, requerimientos, reglas, modelo, API y evidencias
-scripts/          Verificación y reset de base de datos
+scripts/          Verificación, reset de base de datos y rendimiento
 .github/          CI con lint, typecheck, pruebas, build y E2E
 ```
 
@@ -481,6 +498,8 @@ scripts/          Verificación y reset de base de datos
 - `docs/offline.md` — operación sin conexión, cifrado local y borradores.
 - `docs/seguridad.md` — controles, configuración de producción, matriz T-SEC y
   revisión de dependencias.
+- `docs/rendimiento.md` — volumen sintético, T-PER-01..06, planes `EXPLAIN` y
+  limitaciones de la medición.
 
 ## Seguridad y alcance
 

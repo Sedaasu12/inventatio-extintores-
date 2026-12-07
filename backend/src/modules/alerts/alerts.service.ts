@@ -42,21 +42,30 @@ type AlertSettingViewRow = Prisma.AlertSettingGetPayload<{
 interface AssetAlertRow {
   id: string;
   assetCode: string;
-  currentLocation: { id: string; code: string; name: string } | null;
-  currentExternalParty: { id: string; code: string; name: string } | null;
-  dueDates: Array<{
-    eventType: DueDateEventType;
-    dueDate: Date;
-    sourceType: string;
-    sourceId: string;
-  }>;
 }
 
-export interface AlertRowView {
+interface AssetHydrationRow {
+  id: string;
+  currentLocation: { id: string; code: string; name: string } | null;
+  currentExternalParty: { id: string; code: string; name: string } | null;
+}
+
+interface DueDateAlertRow {
+  extinguisherId: string;
+  eventType: DueDateEventType;
+  dueDate: Date;
+  sourceType: string;
+  sourceId: string;
+}
+
+/**
+ * Fila interna de alertas sin ubicación ni tercero: la mayor parte del coste
+ * está en cargar 10 000 activos, así que la hidratación de relaciones se hace
+ * solo para la página que se devuelve (T-PER-03/T-PER-04).
+ */
+interface AlertRowSeed {
   extinguisherId: string;
   assetCode: string;
-  location: { id: string; code: string; name: string } | null;
-  externalParty: { id: string; code: string; name: string } | null;
   eventType: DueDateEventType;
   dueDate: string | null;
   status: AlertStatus;
@@ -65,6 +74,11 @@ export interface AlertRowView {
   sourceId: string | null;
   thresholdDays: number | null;
   thresholdConfigured: boolean;
+}
+
+export interface AlertRowView extends AlertRowSeed {
+  location: { id: string; code: string; name: string } | null;
+  externalParty: { id: string; code: string; name: string } | null;
 }
 
 export interface AlertSettingPayload {
@@ -124,7 +138,7 @@ function compareNullableStrings(
   return left.localeCompare(right);
 }
 
-function sortRows(rows: AlertRowView[], sort: string | undefined): void {
+function sortRows(rows: AlertRowSeed[], sort: string | undefined): void {
   const value = sort ?? 'dueDate';
   const direction = value.startsWith('-') ? -1 : 1;
   const key = value.replace(/^-/, '');
@@ -166,8 +180,11 @@ export class AlertsService {
     sortRows(rows, query.sort);
 
     const total = rows.length;
+    const pageRows = await this.hydrateLocations(
+      rows.slice((page - 1) * pageSize, page * pageSize),
+    );
     return {
-      data: rows.slice((page - 1) * pageSize, page * pageSize),
+      data: pageRows,
       meta: {
         page,
         pageSize,
@@ -316,7 +333,7 @@ export class AlertsService {
 
   private async buildRows(
     query: ListAlertsQueryDto | AlertSummaryQueryDto,
-  ): Promise<AlertRowView[]> {
+  ): Promise<AlertRowSeed[]> {
     const settings = await this.prisma.alertSetting.findMany({
       select: ALERT_SETTING_SELECT,
     });
@@ -326,16 +343,28 @@ export class AlertsService {
         (query.eventType === undefined ||
           setting.eventType === query.eventType),
     );
+    if (effective.length === 0) {
+      return [];
+    }
 
-    const assets = await this.loadAssets(query);
+    const [assets, dueDates] = await Promise.all([
+      this.loadAssets(query),
+      this.loadDueDates(
+        query,
+        effective.map((setting) => setting.eventType),
+      ),
+    ]);
+    const dueByAssetAndType = new Map<string, DueDateAlertRow>();
+    for (const due of dueDates) {
+      dueByAssetAndType.set(`${due.extinguisherId}:${due.eventType}`, due);
+    }
+
     const today = localToday(new Date(), this.env.timezone);
-    const result: AlertRowView[] = [];
+    const result: AlertRowSeed[] = [];
 
     for (const asset of assets) {
       for (const setting of effective) {
-        const due = asset.dueDates.find(
-          (candidate) => candidate.eventType === setting.eventType,
-        );
+        const due = dueByAssetAndType.get(`${asset.id}:${setting.eventType}`);
         const classification = classifyAlert(
           due?.dueDate ?? null,
           setting.daysBefore,
@@ -350,8 +379,6 @@ export class AlertsService {
         result.push({
           extinguisherId: asset.id,
           assetCode: asset.assetCode,
-          location: asset.currentLocation,
-          externalParty: asset.currentExternalParty,
           eventType: setting.eventType,
           dueDate: formatCalendarDate(due?.dueDate ?? null),
           status: classification.status,
@@ -367,9 +394,78 @@ export class AlertsService {
     return result;
   }
 
+  /** Carga solo las columnas necesarias para clasificar y ordenar alertas. */
   private async loadAssets(
     query: ListAlertsQueryDto | AlertSummaryQueryDto,
   ): Promise<AssetAlertRow[]> {
+    return this.prisma.extinguisher.findMany({
+      where: this.buildAssetWhere(query),
+      select: { id: true, assetCode: true },
+      orderBy: { assetCode: 'asc' },
+    });
+  }
+
+  /**
+   * Carga las fechas objetivo de las categorías habilitadas en una sola
+   * consulta, filtrando por la misma condición que los activos. Evita la carga
+   * anidada de Prisma, que con 10 000 activos añade cientos de milisegundos.
+   */
+  private async loadDueDates(
+    query: ListAlertsQueryDto | AlertSummaryQueryDto,
+    eventTypes: DueDateEventType[],
+  ): Promise<DueDateAlertRow[]> {
+    const assetWhere = this.buildAssetWhere(query);
+    const where: Prisma.DueDateWhereInput = {
+      eventType: { in: eventTypes },
+    };
+    if (Object.keys(assetWhere).length > 0) {
+      where.extinguisher = assetWhere;
+    }
+    return this.prisma.dueDate.findMany({
+      where,
+      select: {
+        extinguisherId: true,
+        eventType: true,
+        dueDate: true,
+        sourceType: true,
+        sourceId: true,
+      },
+    });
+  }
+
+  /** Añade ubicación y tercero solo a las filas de la página solicitada. */
+  private async hydrateLocations(
+    rows: AlertRowSeed[],
+  ): Promise<AlertRowView[]> {
+    if (rows.length === 0) {
+      return [];
+    }
+    const ids = [...new Set(rows.map((row) => row.extinguisherId))];
+    const assets = await this.prisma.extinguisher.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        currentLocation: { select: { id: true, code: true, name: true } },
+        currentExternalParty: { select: { id: true, code: true, name: true } },
+      },
+    });
+    const byId = new Map<string, AssetHydrationRow>(
+      assets.map((asset) => [asset.id, asset]),
+    );
+
+    return rows.map((row) => {
+      const asset = byId.get(row.extinguisherId);
+      return {
+        ...row,
+        location: asset?.currentLocation ?? null,
+        externalParty: asset?.currentExternalParty ?? null,
+      };
+    });
+  }
+
+  private buildAssetWhere(
+    query: ListAlertsQueryDto | AlertSummaryQueryDto,
+  ): Prisma.ExtinguisherWhereInput {
     const where: Prisma.ExtinguisherWhereInput = {};
     if (query.includeRetired !== true) {
       where.logisticsStatus = { not: 'DADO_DE_BAJA' };
@@ -380,24 +476,6 @@ export class AlertsService {
     if (query.assetCode !== undefined) {
       where.assetCode = { contains: query.assetCode.toUpperCase() };
     }
-
-    return this.prisma.extinguisher.findMany({
-      where,
-      select: {
-        id: true,
-        assetCode: true,
-        currentLocation: { select: { id: true, code: true, name: true } },
-        currentExternalParty: { select: { id: true, code: true, name: true } },
-        dueDates: {
-          select: {
-            eventType: true,
-            dueDate: true,
-            sourceType: true,
-            sourceId: true,
-          },
-        },
-      },
-      orderBy: { assetCode: 'asc' },
-    });
+    return where;
   }
 }

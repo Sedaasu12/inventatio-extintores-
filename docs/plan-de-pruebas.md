@@ -527,6 +527,12 @@ las pruebas E2E usan las mismas cabeceras, CORS y validación que `main.ts`.
 
 Verificar `EXPLAIN` de las consultas principales y que se usen los índices definidos. El escenario de volumen está confirmado en D-22 (10 000 activos, 100 000 movimientos, <100 usuarios); si se supera 10×, se revisan los umbrales y el diseño.
 
+**Estado (fase 12C, 2026-12-06):** los seis escenarios se ejecutaron sobre la base
+desechable `site_perf` con datos sintéticos deterministas y cumplen su objetivo.
+Resultados, entorno, planes `EXPLAIN` y limitaciones en `docs/rendimiento.md`;
+resumen en `docs/evidencias/fase-12.md`. La medición es secuencial y de una sola
+instancia; no sustituye una prueba de carga concurrente.
+
 ---
 
 ## 8. Pruebas de accesibilidad y usabilidad

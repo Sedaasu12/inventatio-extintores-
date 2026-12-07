@@ -898,7 +898,7 @@ backend/test/reports.e2e-spec.ts
 ```bash
 npm run test -- alerts dashboard reports
 npm run test:e2e -- alerts reports
-npm run test:perf
+./scripts/perf.ps1   # T-PER-01..06 (fase 12C)
 npm run lint && npm run typecheck && npm run build
 ```
 
@@ -906,7 +906,7 @@ npm run lint && npm run typecheck && npm run build
 
 - **Reglas puras:** `alert-policy.ts` clasifica cada fecha con `VENCIDO` (`daysRemaining < 0`), `POR_VENCER` (solo con umbral configurado), `VIGENTE` y `SIN_FECHA_CONFIGURADA`; `EQUIPO` lee la proyección `due_dates`, que ya resuelve la fecha documentada/calculada más temprana.
 - **API:** `AlertsModule` expone `GET /alerts`, `GET /alerts/summary`, `GET /alert-settings` (`alerts.read`) y `PUT /alert-settings/:eventType` (`alerts.settings`). Los umbrales sin fila se devuelven habilitados y con `daysBefore = null`; nunca se siembran valores.
-- **Cálculo y volumen:** las filas se ensamblan en memoria sobre el volumen D-22 (10k activos × 5 categorías) y se ordenan/paginan en el servidor; no se persisten alertas.
+- **Cálculo y volumen:** las filas se ensamblan en memoria sobre el volumen D-22 (10k activos × 5 categorías) y se ordenan/paginan en el servidor; no se persisten alertas. La fase 12C separó la carga de fechas de la de activos (`loadDueDates`) e hidrata ubicación y tercero solo para la página, para cumplir T-PER-04 sin cambiar el contrato.
 - **Bajas y categorías deshabilitadas:** las bajas se excluyen por defecto (`includeRetired=true` las incluye) y una categoría deshabilitada desaparece de listado y resumen.
 - **Auditoría:** cada cambio de umbral registra `ALERT_SETTING_UPDATED` con el estado anterior y posterior en la misma transacción.
 - **Verificación:** 137 unitarias y 13 e2e nuevas de alertas en verde; lint, typecheck y build sin errores.
@@ -1866,6 +1866,7 @@ docs/operacion.md
 docs/respaldo-y-restauracion.md
 docs/manual-usuario.md
 docs/seguridad.md
+docs/rendimiento.md
 scripts/backup.sh
 scripts/restore.sh
 .github/workflows/ci.yml
@@ -1907,7 +1908,7 @@ backend/test/
 ```bash
 npm run verify
 npm run e2e
-npm run test:perf
+./scripts/perf.ps1
 # Restauración en base limpia
 ./scripts/restore.sh <backup>
 ```
@@ -1974,6 +1975,32 @@ npm run test:perf
   la matriz T-SEC-01..17, las limitaciones y la excepción de dependencias.
 - **Infraestructura:** `docker-compose.yml` publica MySQL solo en `127.0.0.1`;
   D-23 exige red privada o túnel cifrado en producción.
+
+### Implementación 12C (rendimiento)
+
+- **Datos sintéticos:** `backend/prisma/perf-seed.ts` genera un escenario
+  determinista (PRNG con semilla) de 10 000 extintores, 100 000 movimientos y
+  10 000 fechas `EQUIPO` sobre una base desechable `site_perf`. Solo se ejecuta
+  si el nombre de la base coincide con `site_perf` (o `PERF_ALLOW_DB`), conserva
+  los 3 extintores de demostración y no crea umbrales (`days_before` nulo) para
+  no inventar periodos.
+- **Medición:** `backend/scripts/perf-measure.mjs` mide por HTTP T-PER-01..06 con
+  calentamiento, 20 iteraciones (5 para el CSV), p50/p95/máximo y validación de la
+  respuesta; falla con código distinto de cero si un p95 supera el objetivo.
+  `backend/scripts/perf-explain.mjs` imprime los planes `EXPLAIN` principales y
+  `scripts/perf.ps1` orquesta recreación, migración, semilla, build, API en el
+  puerto 3100, medición y limpieza.
+- **Ajuste de alertas y dashboard:** en `AlertsService` se sustituyó la carga
+  anidada de Prisma por dos consultas (activos y fechas objetivo), la ubicación y
+  el tercero se hidratan solo para la página devuelta y las fechas se resuelven
+  con un `Map`. T-PER-04 pasó de 913 ms a 317 ms de p95 y T-PER-03 de 907 ms a
+  352 ms. No cambian reglas, umbrales ni el contrato de la API.
+- **Resultados (2026-12-06):** T-PER-01 30.3 ms, T-PER-02 24.3 ms, T-PER-03
+  351.6 ms, T-PER-04 317.1 ms, T-PER-05 135.3 ms y T-PER-06 1 250.7 ms de p95;
+  los seis cumplen. `EXPLAIN` confirma los índices existentes sin añadir nuevos.
+- **Limitaciones:** medición secuencial en un solo equipo con MySQL local y datos
+  recién sembrados; no sustituye una prueba de concurrencia. Detalle en
+  `docs/rendimiento.md`.
 
 ---
 

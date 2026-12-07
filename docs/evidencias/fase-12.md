@@ -1,11 +1,12 @@
 # Evidencia de la fase 12
 
-**Fecha de ejecución:** 2026-12-05 (12A) y 2026-12-06 (12B), hora local
+**Fecha de ejecución:** 2026-12-05 (12A) y 2026-12-06 (12B y 12C), hora local
 `America/Lima`.
 **Alcance de esta entrega:** subfases 12A (E2E de aceptación E2E-01, E2E-02 y
-E2E-03) y 12B (seguridad T-SEC-01..17, cabeceras, HTTPS, CORS y dependencias).
-Las subfases 12C (rendimiento), 12D (migración y respaldo) y 12E (configuración
-de producción, runbook y manual) quedan pendientes.
+E2E-03), 12B (seguridad T-SEC-01..17, cabeceras, HTTPS, CORS y dependencias) y
+12C (rendimiento T-PER-01..06 con volumen sintético). Las subfases 12D
+(migración y respaldo) y 12E (configuración de producción, runbook y manual)
+quedan pendientes.
 
 ## Entorno
 
@@ -16,6 +17,7 @@ de producción, runbook y manual) quedan pendientes.
 | MySQL (contenedor `site-mysql`) | 8.4.13, puerto 3307 |
 | Navegador E2E | Chromium (Playwright) |
 | Base E2E | `site_e2e` desechable, migrada y sembrada |
+| Base de rendimiento | `site_perf` desechable, migrada y sembrada (10 000 activos) |
 
 ## Comandos ejecutados y resultado
 
@@ -136,6 +138,45 @@ npx jest --config ./test/jest-e2e.json --runInBand
 La matriz completa T-SEC-01..17, la configuración de producción y la excepción de
 dependencias están en `docs/seguridad.md`.
 
+## Rendimiento (12C)
+
+Ejecución completa con `./scripts/perf.ps1` sobre `site_perf` (10 000
+extintores, 100 000 movimientos y 10 000 fechas `EQUIPO`; semilla determinista
+`20261206`):
+
+| ID | p50 | p95 | Máx. | Objetivo | Resultado |
+|---|---|---|---|---|---|
+| T-PER-01 | 26.4 ms | 30.3 ms | 32.9 ms | 500 ms | PASS |
+| T-PER-02 | 20.4 ms | 24.3 ms | 30.3 ms | 300 ms | PASS |
+| T-PER-03 | 262.0 ms | 351.6 ms | 392.9 ms | 1 000 ms | PASS |
+| T-PER-04 | 275.0 ms | 317.1 ms | 360.6 ms | 500 ms | PASS |
+| T-PER-05 | 79.2 ms | 135.3 ms | 151.3 ms | 200 ms | PASS |
+| T-PER-06 | 1 053.9 ms | 1 250.7 ms | 1 250.7 ms | 10 000 ms | PASS |
+
+Comandos:
+
+```powershell
+# Recrea site_perf, migra, siembra 10k/100k, compila, mide y revisa EXPLAIN
+./scripts/perf.ps1
+
+# Reutiliza la base y omite la compilación
+./scripts/perf.ps1 -ReuseDatabase -SkipBuild
+```
+
+`EXPLAIN` confirmó los índices esperados: `asset_code` para el listado y la
+búsqueda por código, `(event_type, due_date)` para alertas,
+`(extinguisher_id, moved_at)` para el historial y `logistics_status` para los
+conteos del dashboard. No se añadieron índices nuevos.
+
+El ajuste que corrigió T-PER-04 (913 ms → 317 ms de p95 en la ejecución final) y
+mejoró T-PER-03 (907 ms → 352 ms) está en `AlertsService`: se separaron las
+consultas de activos y fechas en lugar de la carga anidada de Prisma, la
+ubicación y el tercero se hidratan solo para la página devuelta y las fechas se
+indexan en un `Map`. No se alteraron reglas ni contratos.
+
+El detalle de volumen, entorno, planes y limitaciones está en
+`docs/rendimiento.md`.
+
 ## Decisiones y suposiciones aplicadas
 
 - Los usuarios de rol se crean por API con contraseña temporal, se cambia la
@@ -165,8 +206,6 @@ dependencias están en `docs/seguridad.md`.
 
 ## Pendiente para completar la fase 12
 
-- 12C: T-PER-01..06 con volumen sintético (10 000 activos y 100 000
-  movimientos, D-22).
 - 12D: T-MIG-01..10, migración desde cero y desde versión anterior,
   `scripts/backup.sh` y `scripts/restore.sh` con simulacro cronometrado
   (RPO 24 h / RTO 4 h, D-23).
