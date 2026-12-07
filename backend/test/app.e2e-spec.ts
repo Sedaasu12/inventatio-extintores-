@@ -1,31 +1,21 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import type { Server } from 'node:http';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { AppModule } from './../src/app.module';
+import { createTestApp } from './e2e-app';
 
 describe('Health (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: INestApplication;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
 
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api/v1');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-    await app.init();
+  afterAll(async () => {
+    await app.close();
   });
 
   it('GET /api/v1/health returns ok', async () => {
-    const response = await request(app.getHttpServer())
+    const response = await request(app.getHttpServer() as Server)
       .get('/api/v1/health')
       .expect(200);
     const body = response.body as {
@@ -42,10 +32,8 @@ describe('Health (e2e)', () => {
   });
 
   it('GET /api/v1/health rejects unsupported methods', async () => {
-    await request(app.getHttpServer()).post('/api/v1/health').expect(404);
-  });
-
-  afterEach(async () => {
-    await app.close();
+    await request(app.getHttpServer() as Server)
+      .post('/api/v1/health')
+      .expect(404);
   });
 });

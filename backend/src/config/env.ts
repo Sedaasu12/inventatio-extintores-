@@ -10,6 +10,9 @@ export interface AppEnv {
   refreshTokenTtlSeconds: number;
   cookieSecure: boolean;
   corsOrigins: string[];
+  trustProxyHops: number;
+  forceHttps: boolean;
+  publicOrigin: string | null;
   loginRateLimit: number;
   loginRateWindowSeconds: number;
   qrRateLimitUser: number;
@@ -140,7 +143,28 @@ function parseCorsOrigins(value: string | undefined): string[] {
   if (origins.length === 0) {
     return fail('CORS_ORIGINS must contain at least one origin');
   }
-  return origins;
+
+  return origins.map((origin) => {
+    let url: URL;
+    try {
+      url = new URL(origin);
+    } catch {
+      return fail(
+        `CORS_ORIGINS contains an invalid origin (received "${origin}")`,
+      );
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return fail(
+        `CORS_ORIGINS must use http:// or https:// (received "${origin}")`,
+      );
+    }
+    if (url.origin !== origin) {
+      return fail(
+        `CORS_ORIGINS entries must be origins without path (received "${origin}")`,
+      );
+    }
+    return url.origin;
+  });
 }
 
 function parsePositiveInteger(
@@ -157,6 +181,59 @@ function parsePositiveInteger(
     return fail(`${name} must be a positive integer (received "${value}")`);
   }
   return parsed;
+}
+
+function parseNonNegativeInteger(
+  value: string | undefined,
+  fallback: number,
+  name: string,
+): number {
+  const candidate = value?.trim() ?? '';
+  if (candidate === '') {
+    return fallback;
+  }
+  const parsed = Number(candidate);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    return fail(`${name} must be a non-negative integer (received "${value}")`);
+  }
+  return parsed;
+}
+
+function parseCookieSecure(
+  value: string | undefined,
+  nodeEnv: NodeEnv,
+): boolean {
+  const secure = parseBoolean(value, nodeEnv === 'production', 'COOKIE_SECURE');
+  if (nodeEnv === 'production' && !secure) {
+    return fail('COOKIE_SECURE must be true in production');
+  }
+  return secure;
+}
+
+/**
+ * `PUBLIC_ORIGIN` es el origen canónico usado para redirigir HTTP a HTTPS.
+ * Debe ser un origen, sin ruta, para no construir redirecciones abiertas.
+ */
+function parsePublicOrigin(value: string | undefined): string | null {
+  const candidate = value?.trim() ?? '';
+  if (candidate === '') {
+    return null;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return fail(`PUBLIC_ORIGIN must be a valid URL (received "${value}")`);
+  }
+
+  if (url.protocol !== 'https:') {
+    return fail('PUBLIC_ORIGIN must use the https:// scheme');
+  }
+  if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
+    return fail('PUBLIC_ORIGIN must contain only the scheme and host');
+  }
+  return url.origin;
 }
 
 function parseJwtSecret(value: string | undefined, nodeEnv: NodeEnv): string {
@@ -184,12 +261,26 @@ function parseJwtSecret(value: string | undefined, nodeEnv: NodeEnv): string {
  */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const nodeEnv = parseNodeEnv(source.NODE_ENV);
+  const databaseUrl = parseDatabaseUrl(source.DATABASE_URL, nodeEnv);
+  const jwtAccessSecret = parseJwtSecret(source.JWT_ACCESS_SECRET, nodeEnv);
+  const forceHttps = parseBoolean(
+    source.HTTPS_REDIRECT,
+    nodeEnv === 'production',
+    'HTTPS_REDIRECT',
+  );
+  const publicOrigin = parsePublicOrigin(source.PUBLIC_ORIGIN);
+  if (nodeEnv === 'production' && forceHttps && publicOrigin === null) {
+    return fail(
+      'PUBLIC_ORIGIN is required in production when HTTPS_REDIRECT is enabled',
+    );
+  }
+
   return {
     nodeEnv,
     port: parsePort(source.PORT),
-    databaseUrl: parseDatabaseUrl(source.DATABASE_URL, nodeEnv),
+    databaseUrl,
     timezone: parseTimezone(source.TZ),
-    jwtAccessSecret: parseJwtSecret(source.JWT_ACCESS_SECRET, nodeEnv),
+    jwtAccessSecret,
     accessTokenTtlSeconds: parseDurationSeconds(
       source.ACCESS_TOKEN_TTL,
       DEFAULT_ACCESS_TOKEN_TTL_SECONDS,
@@ -200,12 +291,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       DEFAULT_REFRESH_TOKEN_TTL_SECONDS,
       'REFRESH_TOKEN_TTL',
     ),
-    cookieSecure: parseBoolean(
-      source.COOKIE_SECURE,
-      nodeEnv === 'production',
-      'COOKIE_SECURE',
-    ),
+    cookieSecure: parseCookieSecure(source.COOKIE_SECURE, nodeEnv),
     corsOrigins: parseCorsOrigins(source.CORS_ORIGINS),
+    trustProxyHops: parseNonNegativeInteger(
+      source.TRUST_PROXY_HOPS,
+      nodeEnv === 'production' ? 1 : 0,
+      'TRUST_PROXY_HOPS',
+    ),
+    forceHttps,
+    publicOrigin,
     loginRateLimit: parsePositiveInteger(
       source.RATE_LIMIT_LOGIN,
       DEFAULT_LOGIN_RATE_LIMIT,

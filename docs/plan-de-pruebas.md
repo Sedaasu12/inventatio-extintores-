@@ -487,6 +487,31 @@ Después de cada operación, ejecutar consultas de verificación:
 | T-SEC-16 | Acceso por HTTP sin TLS en producción | Redirección a HTTPS o rechazo; HSTS activo; la cámara no se ofrece en contexto inseguro (D-23). |
 | T-SEC-17 | Intento de conexión directa a MySQL desde Internet | Puerto no expuesto; solo accesible por red privada o túnel cifrado (D-23). |
 
+### 6.1 Cobertura implementada (fase 12B)
+
+| ID | Archivo / prueba |
+|---|---|
+| T-SEC-01 | `backend/test/rbac.e2e-spec.ts` — 401 con contrato de error y `requestId`. |
+| T-SEC-02 | `rbac.e2e-spec.ts` y `frontend/e2e/permissions.spec.ts` — 403 sin efectos. |
+| T-SEC-03 | `backend/test/extinguishers.e2e-spec.ts` (T-SEC-03) — 422 y ningún alta. |
+| T-SEC-04 | `extinguishers.e2e-spec.ts` (T-SEC-04) — la inyección se busca como texto. |
+| T-SEC-05 | `frontend/.../extinguisher-detail-page.spec.ts` (T-SEC-05) — HTML escapado. |
+| T-SEC-06 | `backend/test/auth.e2e-spec.ts` (T-AUT-08) — 429 y `Retry-After`. |
+| T-SEC-07 | `auth.e2e-spec.ts` (T-AUT-04/05) — rotación y revocación de familia. |
+| T-SEC-08 | `backend/test/security.e2e-spec.ts` (T-SEC-08) — CORS por origen exacto. |
+| T-SEC-09 | `movements.e2e-spec.ts` y `extinguishers-rollback.e2e-spec.ts` — error genérico. |
+| T-SEC-10 | `frontend/.../auth.service.spec.ts` — token solo en memoria. |
+| T-SEC-11 | `rbac.e2e-spec.ts` y `auth.e2e-spec.ts` — sin contraseñas en auditoría. |
+| T-SEC-12 | `auth.e2e-spec.ts` (T-AUT-02/03) — mensaje genérico. |
+| T-SEC-13 | `auth.e2e-spec.ts` (T-SEC-13) — origen no confiable rechazado. |
+| T-SEC-14 | `extinguishers.e2e-spec.ts` (T-QR-05) — 429 y sesión obligatoria. |
+| T-SEC-15 | `npm audit --omit=dev`; excepción de Prisma en `docs/seguridad.md`. |
+| T-SEC-16 | `backend/src/app-setup.spec.ts` — redirección, HSTS y CSP. |
+| T-SEC-17 | `docker-compose.yml` (MySQL en `127.0.0.1`) y D-23. |
+
+La configuración HTTP se centraliza en `backend/src/app-setup.ts`, de modo que
+las pruebas E2E usan las mismas cabeceras, CORS y validación que `main.ts`.
+
 ---
 
 ## 7. Pruebas de rendimiento

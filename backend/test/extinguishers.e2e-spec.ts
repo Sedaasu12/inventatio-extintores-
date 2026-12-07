@@ -496,6 +496,39 @@ describe('Extintores (e2e)', () => {
     expect(await prisma.extinguisher.count()).toBe(0);
   });
 
+  it('T-SEC-03: rechaza estado y auditoría enviados por el cliente', async () => {
+    const response = await postAlta(
+      adminToken,
+      altaPayload({
+        createdBy: fixtures.admin.id,
+        createdById: fixtures.admin.id,
+        currentLocationId: catalog.areaId,
+        logisticsStatus: 'ASIGNADO',
+        rowVersion: 99,
+      }),
+    ).expect(422);
+
+    expect((response.body as ErrorBody).error.code).toBe('VALIDATION_ERROR');
+    expect(await prisma.extinguisher.count()).toBe(0);
+  });
+
+  it('T-SEC-04: la búsqueda trata la inyección SQL como texto', async () => {
+    await createExtinguisher({ serialNumber: 'SERIE-SEGURA' });
+
+    const response = await request(server)
+      .get(`/api/v1/extinguishers?q=${encodeURIComponent("' OR 1=1 --")}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const body = response.body as {
+      data: ExtinguisherBody[];
+      meta: { total: number };
+    };
+    expect(body.meta.total).toBe(0);
+    expect(body.data).toHaveLength(0);
+    expect(JSON.stringify(body)).not.toMatch(/SQL|syntax|prisma/i);
+  });
+
   it('rechaza sede, taller, ubicación inactiva y tipo inactivo', async () => {
     const tallerId = randomUUID();
     await prisma.location.create({

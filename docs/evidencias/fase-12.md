@@ -1,9 +1,11 @@
 # Evidencia de la fase 12
 
-**Fecha de ejecución:** 2026-12-05 (hora local `America/Lima`).
-**Alcance de esta entrega:** subfase 12A, E2E de aceptación E2E-01, E2E-02 y
-E2E-03. Las subfases 12B (seguridad), 12C (rendimiento), 12D (migración y
-respaldo) y 12E (configuración de producción y manual) quedan pendientes.
+**Fecha de ejecución:** 2026-12-05 (12A) y 2026-12-06 (12B), hora local
+`America/Lima`.
+**Alcance de esta entrega:** subfases 12A (E2E de aceptación E2E-01, E2E-02 y
+E2E-03) y 12B (seguridad T-SEC-01..17, cabeceras, HTTPS, CORS y dependencias).
+Las subfases 12C (rendimiento), 12D (migración y respaldo) y 12E (configuración
+de producción, runbook y manual) quedan pendientes.
 
 ## Entorno
 
@@ -17,13 +19,13 @@ respaldo) y 12E (configuración de producción y manual) quedan pendientes.
 
 ## Comandos ejecutados y resultado
 
-### Frontend
+### Frontend (12A)
 
 | Comando | Directorio | Resultado |
 |---|---|---|
-| `npm run typecheck` | `frontend/` | Sin errores (`app`, `spec` y `e2e`) |
-| `npm run lint` | `frontend/` | «All files pass linting» |
-| `npm run e2e` | `frontend/` | 8 archivos, 51 pruebas aprobadas (3.0 min) |
+| `npm run typecheck` | `frontend/` | Sin errores (`app`, `spec` y `e2e`). |
+| `npm run lint` | `frontend/` | «All files pass linting». |
+| `npm run e2e` | `frontend/` | 8 archivos, 51 pruebas aprobadas (3.0 min). |
 
 La suite completa se ejecutó con:
 
@@ -33,18 +35,33 @@ $env:E2E_ADMIN_PASSWORD='E2eAdmin#2026final'
 npm run e2e
 ```
 
-### Desglose por archivo
+### Backend y frontend (12B)
 
-| Archivo | Pruebas | Resultado |
+| Comando | Directorio | Resultado |
 |---|---|---|
-| `acceptance.spec.ts` (E2E-01) | 11 | Aprobadas |
-| `resilience.spec.ts` (E2E-02) | 7 | Aprobadas |
-| `permissions.spec.ts` (E2E-03) | 5 | Aprobadas |
-| Suites previas (`admin`, `alerts`, `auth`, `extinguishers`, `reports`) | 28 | Aprobadas |
+| `npm run typecheck` | `backend/` | Sin errores. |
+| `npm run lint` | `backend/` | Sin errores. |
+| `npm test -- --runInBand` | `backend/` | 18 suites, 150 pruebas aprobadas. |
+| `npx jest --config ./test/jest-e2e.json --runInBand` | `backend/` | 17 suites, 205 pruebas aprobadas (667 s). |
+| `npx jest ... test/movements.e2e-spec.ts` | `backend/` | 34 pruebas aprobadas (93 s), re-ejecutada tras ajustar T-SEC-09. |
+| `npm run build` | `backend/` | `nest build` sin errores. |
+| `npm run typecheck` | `frontend/` | Sin errores. |
+| `npm run lint` | `frontend/` | «All files pass linting». |
+| `npm run test:ci` | `frontend/` | 76 archivos, 414 pruebas aprobadas. |
+| `npm run build` | `frontend/` | Producción generada en `dist/frontend` (404.99 kB inicial). |
+| `npm run check:pwa` | `frontend/` | Service worker, manifiesto e iconos presentes. |
+| `npm run e2e` | `frontend/` | 8 archivos, 51 pruebas aprobadas (3.1 min) sobre base `site_e2e` recreada. |
+| `npm audit --omit=dev` | `backend/` | 0 críticas, 4 altas de `@prisma/config` (excepción documentada). |
+| `npm audit --omit=dev` | `frontend/` | 0 críticas, 0 altas, 0 moderadas. |
 
-Total: **51/51 pruebas E2E aprobadas**.
+La suite backend se ejecutó con:
 
-## Cobertura de aceptación
+```powershell
+$env:DATABASE_URL='mysql://root:root@localhost:3307/site_test'
+npx jest --config ./test/jest-e2e.json --runInBand
+```
+
+## Cobertura de aceptación (12A)
 
 ### E2E-01 — Ciclo completo principal
 
@@ -94,6 +111,31 @@ Total: **51/51 pruebas E2E aprobadas**.
 - Usuario inactivo: login API 401 y mensaje genérico en la interfaz, sin revelar
   si el correo existe.
 
+## Controles de seguridad (12B)
+
+- `backend/src/app-setup.ts` centraliza Helmet, CORS, cookies, `trust proxy`,
+  validación y redirección HTTPS; `main.ts` y `createTestApp` usan la misma
+  configuración.
+- Cabeceras verificadas: `X-Content-Type-Options: nosniff`, `X-Frame-Options:
+  DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy:
+  same-origin`, sin `X-Powered-By`; CSP restrictiva y HSTS en producción.
+- Redirección 308 de HTTP a HTTPS, con `PUBLIC_ORIGIN` o el `Host` validado por
+  el proxy; `TRUST_PROXY_HOPS` reconoce el TLS terminado en el proxy.
+- Validación de entorno: en producción se rechazan cookies inseguras, secretos
+  cortos, `PUBLIC_ORIGIN` no HTTPS y valores inválidos de proxy.
+- CORS exacto: un origen no listado no recibe `Access-Control-Allow-Origin`.
+- Pruebas nuevas: `app-setup.spec.ts` (cabeceras, HSTS y redirección),
+  `security.e2e-spec.ts` (CORS), T-SEC-03 y T-SEC-04 en
+  `extinguishers.e2e-spec.ts`, y T-SEC-05 en la ficha del extintor.
+- Dependencias: `npm audit fix` eliminó la crítica de `cross-spawn`; quedan 4
+  altas de `@prisma/config` en backend, documentadas como excepción porque el CLI
+  no está en el camino HTTP. El frontend de producción queda sin hallazgos.
+- `docker-compose.yml` publica MySQL solo en `127.0.0.1`; la configuración de
+  producción exige red privada o túnel cifrado (D-23).
+
+La matriz completa T-SEC-01..17, la configuración de producción y la excepción de
+dependencias están en `docs/seguridad.md`.
+
 ## Decisiones y suposiciones aplicadas
 
 - Los usuarios de rol se crean por API con contraseña temporal, se cambia la
@@ -103,6 +145,8 @@ Total: **51/51 pruebas E2E aprobadas**.
 - El umbral de «Próxima inspección» se configura a 30 días y la inspección usa una
   fecha a 10 días; no se asume ningún periodo reglamentario.
 - Los datos son ficticios y se ejecutan solo contra la base desechable `site_e2e`.
+- En producción se asume TLS terminado en un proxy (D-23); por eso el backend
+  escucha HTTP y confía en `X-Forwarded-Proto` según `TRUST_PROXY_HOPS`.
 
 ## Limitaciones registradas
 
@@ -114,13 +158,13 @@ Total: **51/51 pruebas E2E aprobadas**.
 - La cámara denegada se simula reemplazando `getUserMedia`; no se dispone de una
   cámara física en el entorno de CI.
 - E2E-01 usa las ubicaciones y el tipo sembrados; el alta de catálogos y
-  ubicaciones se cubre en `admin.spec.ts`. No se duplica ese flujo para mantener
-  el ciclo de aceptación enfocado en el activo y los roles.
+  ubicaciones se cubre en `admin.spec.ts`.
+- T-SEC-17 se valida por configuración y revisión de despliegue, no desde la
+  máquina de desarrollo.
+- El límite de login es en memoria y asume una sola instancia.
 
 ## Pendiente para completar la fase 12
 
-- 12B: T-SEC-01..17, revisión de CORS/HTTPS, cabeceras, dependencias y
-  documentación de seguridad.
 - 12C: T-PER-01..06 con volumen sintético (10 000 activos y 100 000
   movimientos, D-22).
 - 12D: T-MIG-01..10, migración desde cero y desde versión anterior,

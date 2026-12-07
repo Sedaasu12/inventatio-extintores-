@@ -1195,18 +1195,21 @@ export interface QrScannerPort {
 ```text
 NODE_ENV=development
 PORT=3000
+TZ=America/Lima
 DATABASE_URL=mysql://user:password@localhost:3306/site_dev
 JWT_ACCESS_SECRET=<valor-local>
-JWT_REFRESH_SECRET=<valor-local>
 ACCESS_TOKEN_TTL=15m
 REFRESH_TOKEN_TTL=7d
-APP_TIMEZONE=America/Lima
-APP_LOCALE=es-PE
+COOKIE_SECURE=false
 CORS_ORIGINS=http://localhost:4200
-QR_BASE_URL=
-ASSET_CODE_PREFIX=EXT-
-LOG_LEVEL=info
+TRUST_PROXY_HOPS=0
+HTTPS_REDIRECT=false
+PUBLIC_ORIGIN=
 RATE_LIMIT_LOGIN=5
+RATE_LIMIT_LOGIN_WINDOW_SECONDS=60
+RATE_LIMIT_QR_USER=60
+RATE_LIMIT_QR_IP=300
+RATE_LIMIT_QR_WINDOW_SECONDS=60
 ```
 
 Se publica `.env.example` con valores ficticios; `.env` va en `.gitignore`. Nunca se incluyen secretos en el frontend.

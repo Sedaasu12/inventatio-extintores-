@@ -1,11 +1,13 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import cookieParser from 'cookie-parser';
+import { configureApp } from '../src/app-setup';
 import { AppModule } from '../src/app.module';
+import { APP_ENV } from '../src/config/config.module';
+import type { AppEnv } from '../src/config/env';
 
 /**
  * Crea una aplicación equivalente a `main.ts` para las pruebas e2e:
- * mismo prefijo, cookies, validación y contrato de error.
+ * mismo prefijo, cookies, cabeceras de seguridad, CORS y validación.
  */
 export async function createTestApp(): Promise<INestApplication> {
   const moduleFixture = await Test.createTestingModule({
@@ -13,16 +15,7 @@ export async function createTestApp(): Promise<INestApplication> {
   }).compile();
 
   const app = moduleFixture.createNestApplication();
-  app.setGlobalPrefix('api/v1');
-  app.use(cookieParser());
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      errorHttpStatusCode: 422,
-    }),
-  );
+  configureApp(app, app.get<AppEnv>(APP_ENV));
   await app.init();
   return app;
 }

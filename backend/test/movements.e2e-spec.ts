@@ -634,7 +634,13 @@ describe('Movimientos (e2e)', () => {
     ).expect(500);
     spy.mockRestore();
 
-    expect((response.body as ErrorBody).error.code).toBe('INTERNAL_ERROR');
+    const errorBody = response.body as ErrorBody;
+    expect(errorBody.error.code).toBe('INTERNAL_ERROR');
+    const serialized = JSON.stringify(errorBody);
+    expect(serialized).not.toContain('fallo simulado');
+    expect(serialized).not.toContain('prisma');
+    expect(serialized).not.toMatch(/\bat\s/);
+    expect(errorBody.error.requestId).not.toBeNull();
     expect(
       await prisma.movement.count({ where: { extinguisherId: created.id } }),
     ).toBe(1);

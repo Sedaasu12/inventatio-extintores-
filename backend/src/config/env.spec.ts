@@ -12,6 +12,9 @@ describe('loadEnv', () => {
     expect(env.refreshTokenTtlSeconds).toBe(604800);
     expect(env.cookieSecure).toBe(false);
     expect(env.corsOrigins).toEqual(['http://localhost:4200']);
+    expect(env.trustProxyHops).toBe(0);
+    expect(env.forceHttps).toBe(false);
+    expect(env.publicOrigin).toBeNull();
     expect(env.loginRateLimit).toBe(5);
     expect(env.loginRateWindowSeconds).toBe(60);
     expect(env.qrRateLimitUser).toBe(60);
@@ -30,6 +33,9 @@ describe('loadEnv', () => {
       REFRESH_TOKEN_TTL: '2d',
       COOKIE_SECURE: 'false',
       CORS_ORIGINS: 'http://localhost:4200, https://site.example.test',
+      TRUST_PROXY_HOPS: '2',
+      HTTPS_REDIRECT: 'true',
+      PUBLIC_ORIGIN: 'https://site.example.test',
       RATE_LIMIT_LOGIN: '8',
       RATE_LIMIT_LOGIN_WINDOW_SECONDS: '120',
       RATE_LIMIT_QR_USER: '15',
@@ -47,6 +53,9 @@ describe('loadEnv', () => {
       refreshTokenTtlSeconds: 172800,
       cookieSecure: false,
       corsOrigins: ['http://localhost:4200', 'https://site.example.test'],
+      trustProxyHops: 2,
+      forceHttps: true,
+      publicOrigin: 'https://site.example.test',
       loginRateLimit: 8,
       loginRateWindowSeconds: 120,
       qrRateLimitUser: 15,
@@ -89,6 +98,82 @@ describe('loadEnv', () => {
         JWT_ACCESS_SECRET: 'corto',
       }),
     ).toThrow(/JWT_ACCESS_SECRET/);
+  });
+
+  it('activa HTTPS, proxy y cookies seguras por defecto en producción', () => {
+    const env = loadEnv({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'mysql://user:pass@db:3306/site',
+      JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
+      PUBLIC_ORIGIN: 'https://site.example.test',
+    });
+
+    expect(env.cookieSecure).toBe(true);
+    expect(env.trustProxyHops).toBe(1);
+    expect(env.forceHttps).toBe(true);
+    expect(env.publicOrigin).toBe('https://site.example.test');
+  });
+
+  it('exige PUBLIC_ORIGIN si la redirección HTTPS está activa', () => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'mysql://user:pass@db:3306/site',
+        JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
+      }),
+    ).toThrow(/PUBLIC_ORIGIN/);
+
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'mysql://user:pass@db:3306/site',
+        JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
+        HTTPS_REDIRECT: 'false',
+      }),
+    ).not.toThrow();
+  });
+
+  it('rechaza cookies inseguras en producción', () => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'mysql://user:pass@db:3306/site',
+        JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
+        PUBLIC_ORIGIN: 'https://site.example.test',
+        COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('rechaza orígenes CORS comodín o con ruta', () => {
+    expect(() => loadEnv({ CORS_ORIGINS: '*' })).toThrow(/CORS_ORIGINS/);
+    expect(() =>
+      loadEnv({ CORS_ORIGINS: 'https://site.example.test/app' }),
+    ).toThrow(/CORS_ORIGINS/);
+    expect(() => loadEnv({ CORS_ORIGINS: 'ftp://site.example.test' })).toThrow(
+      /CORS_ORIGINS/,
+    );
+  });
+
+  it('valida el número de saltos del proxy', () => {
+    expect(() => loadEnv({ TRUST_PROXY_HOPS: '-1' })).toThrow(
+      /TRUST_PROXY_HOPS/,
+    );
+    expect(() => loadEnv({ TRUST_PROXY_HOPS: '1.5' })).toThrow(
+      /TRUST_PROXY_HOPS/,
+    );
+  });
+
+  it('exige un origen público HTTPS sin ruta', () => {
+    expect(() =>
+      loadEnv({ PUBLIC_ORIGIN: 'http://site.example.test' }),
+    ).toThrow(/PUBLIC_ORIGIN/);
+    expect(() =>
+      loadEnv({ PUBLIC_ORIGIN: 'https://site.example.test/app' }),
+    ).toThrow(/PUBLIC_ORIGIN/);
+    expect(
+      loadEnv({ PUBLIC_ORIGIN: 'https://site.example.test/' }).publicOrigin,
+    ).toBe('https://site.example.test');
   });
 });
 

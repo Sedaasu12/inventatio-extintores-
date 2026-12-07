@@ -360,7 +360,7 @@ Desviaciones y notas:
 - **Auditoría de fallo best-effort.** Si no se puede escribir el registro de un login fallido, la respuesta sigue siendo 401 y el problema se registra en el log del servidor.
 - **Origen en refresh/logout.** Además de `SameSite=Strict`, se valida la cabecera `Origin` contra `CORS_ORIGINS` cuando el navegador la envía.
 - **T-AUT-07 y T-AUT-14 se difieren.** Requieren endpoints de movimientos y de cambio de condición, que pertenecen a fases posteriores. En esta fase se cubre el equivalente 403 sobre `/users` y `/roles/:id/permissions`, verificando que no hay efectos en la base.
-- **T-SEC-08 no se prueba con supertest.** CORS lo aplica el navegador; la configuración se valida en `main.ts` con `CORS_ORIGINS` y credenciales.
+- **T-SEC-08 se prueba a nivel de servidor.** El navegador aplica CORS, pero `security.e2e-spec.ts` verifica que el backend no devuelve `Access-Control-Allow-Origin` a un origen no listado y sí lo devuelve al permitido, con credenciales.
 - **Base de pruebas dedicada.** Los e2e usan `site_test` mediante `test/integration/global-setup.ts` y `test/e2e-env.ts`; nunca tocan la base de desarrollo.
 - **Sin recuperación de contraseña por correo ni MFA.** D-06b lo excluye del MVP; el reset lo hace un administrador y obliga el cambio en el siguiente inicio de sesión.
 
@@ -1942,6 +1942,38 @@ npm run test:perf
   y un refresh 401, porque revocar la cookie `HttpOnly` desde fuera del navegador
   no invalida el access token en memoria. La rotación y reutilización reales de
   refresh se cubren en `backend/test/auth.e2e-spec.ts` (T-AUT-04/05/07).
+
+### Implementación 12B (seguridad)
+
+- **Configuración centralizada:** `backend/src/app-setup.ts` aplica Helmet,
+  CORS, cookies, validación y HTTPS tanto en `main.ts` como en `createTestApp`.
+  Evita que las pruebas E2E validen una configuración distinta de producción.
+- **Cabeceras:** Helmet añade `nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-origin`,
+  CSP restrictiva en producción y oculta `X-Powered-By`. La CSP permite estilos
+  y scripts inline solo para Swagger UI y la etiqueta imprimible.
+- **HTTPS:** en producción se activa por defecto HSTS (180 días,
+  `includeSubDomains`) y la redirección 308 de HTTP a HTTPS. `TRUST_PROXY_HOPS`
+  permite reconocer el TLS terminado en el proxy; `PUBLIC_ORIGIN` fija el destino
+  canónico y es obligatorio en producción cuando la redirección está activa.
+- **Validación de entorno:** en producción se exige `COOKIE_SECURE=true`,
+  `DATABASE_URL`, `JWT_ACCESS_SECRET` de al menos 32 caracteres y se validan
+  `TRUST_PROXY_HOPS` y `PUBLIC_ORIGIN` (solo HTTPS, sin ruta).
+- **CORS:** se mantiene la lista exacta de `CORS_ORIGINS`; un origen no listado no
+  recibe `Access-Control-Allow-Origin`. La cookie de refresh conserva
+  `HttpOnly`, `Secure` en producción y `SameSite=Strict`.
+- **Pruebas añadidas:** `app-setup.spec.ts` (redirección, HSTS, CSP y cabeceras),
+  `security.e2e-spec.ts` (CORS), `extinguishers.e2e-spec.ts` T-SEC-03 (campos no
+  permitidos) y T-SEC-04 (inyección SQL como texto), y
+  `extinguisher-detail-page.spec.ts` T-SEC-05 (escape de HTML).
+- **Dependencias:** `npm audit --omit=dev` deja 0 críticas y 0 altas en frontend;
+  el backend conserva 4 altas de `@prisma/config` (CLI, fuera del camino HTTP)
+  documentadas como excepción en `docs/seguridad.md`. `npm audit fix` eliminó la
+  crítica de `cross-spawn` en dependencias de desarrollo.
+- **Documentación:** `docs/seguridad.md` contiene la configuración de producción,
+  la matriz T-SEC-01..17, las limitaciones y la excepción de dependencias.
+- **Infraestructura:** `docker-compose.yml` publica MySQL solo en `127.0.0.1`;
+  D-23 exige red privada o túnel cifrado en producción.
 
 ---
 

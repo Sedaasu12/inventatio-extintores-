@@ -1016,6 +1016,15 @@ Todos los supuestos iniciales quedaron confirmados por una decisión aprobada; l
 
 **Tras las aprobaciones del 2026-11-10 al 2026-11-14**, todos los supuestos del registro (S-01 a S-25) pasan a decisiones aprobadas (ver §2.2 y §2.4). S-11 se ajusta: **no** existe mapeo automático de resultado a condición. No queda ningún supuesto pendiente.
 
+**Supuestos de implementación de la fase 12B (seguridad):**
+
+| ID | Supuesto | Base |
+|---|---|---|
+| S-12B-1 | El TLS termina en un proxy/load balancer; el backend escucha HTTP y usa `TRUST_PROXY_HOPS=1` y `HTTPS_REDIRECT=true` por defecto en producción, con HSTS de 180 días. | D-23 |
+| S-12B-2 | La CSP permite estilos y scripts inline para servir Swagger UI y la etiqueta imprimible; puede endurecerse si se retira Swagger de producción. | D-23 |
+| S-12B-3 | Las alertas altas de `@prisma/config` se aceptan como excepción temporal porque el CLI no está en el camino HTTP; se corrigen al actualizar a Prisma 7. | T-SEC-15 |
+| S-12B-4 | El MySQL de desarrollo se publica solo en `127.0.0.1`; en producción va por red privada o túnel cifrado, nunca expuesto a Internet. | D-23 |
+
 ---
 
 ## 5. Decisiones técnicas de diseño de la línea base

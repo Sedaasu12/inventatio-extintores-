@@ -37,8 +37,10 @@ la sincronización desde la interfaz y la consulta de la copia local cifrada cua
 no hay red; la fase 11D agrega la captura explícita de borradores cifrados desde
 los formularios, la cola de sincronización con conflictos y la advertencia y
 limpieza de datos locales al cerrar sesión; la fase 11E agrega la guía operativa,
-la evidencia y la comprobación de los artefactos PWA en CI. Incluye pruebas E2E
-con Playwright y axe contra la API real.
+la evidencia y la comprobación de los artefactos PWA en CI; la fase 12B agrega
+Helmet, CSP, HSTS, redirección HTTPS, validación estricta de CORS y cookies, y la
+matriz de pruebas de seguridad T-SEC-01..17. Incluye pruebas E2E con Playwright y
+axe contra la API real.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
@@ -477,6 +479,8 @@ scripts/          Verificación y reset de base de datos
 - `docs/plan-implementacion.md` — fases de implementación.
 - `docs/plan-de-pruebas.md` — estrategia y casos de prueba.
 - `docs/offline.md` — operación sin conexión, cifrado local y borradores.
+- `docs/seguridad.md` — controles, configuración de producción, matriz T-SEC y
+  revisión de dependencias.
 
 ## Seguridad y alcance
 

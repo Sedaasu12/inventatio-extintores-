@@ -230,6 +230,19 @@ describe('ExtinguisherDetailPage', () => {
     ).not.toBeNull();
   });
 
+  it('T-SEC-05: escapa HTML de las observaciones sin ejecutar scripts', () => {
+    const payload = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
+    const { fixture } = setup({
+      detail: { ...DETAIL, notes: payload },
+    });
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('img[src="x"]')).toBeNull();
+    expect(host.querySelector('script')).toBeNull();
+    expect(text(fixture)).toContain(payload);
+    expect((window as Window & { __xss?: number }).__xss).toBeUndefined();
+  });
+
   it('no ofrece registrar inspecciones si el activo está dado de baja', () => {
     const { fixture } = setup({
       permissions: ['inspections.create', 'inspections.read'],
