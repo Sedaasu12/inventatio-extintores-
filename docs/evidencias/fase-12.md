@@ -1,12 +1,12 @@
 # Evidencia de la fase 12
 
-**Fecha de ejecución:** 2026-12-05 (12A) y 2026-12-06 (12B y 12C), hora local
-`America/Lima`.
+**Fecha de ejecución:** 2026-12-05 (12A), 2026-12-06 (12B y 12C) y 2026-12-07
+(12D), hora local `America/Lima`; los logs de respaldo usan UTC.
 **Alcance de esta entrega:** subfases 12A (E2E de aceptación E2E-01, E2E-02 y
-E2E-03), 12B (seguridad T-SEC-01..17, cabeceras, HTTPS, CORS y dependencias) y
-12C (rendimiento T-PER-01..06 con volumen sintético). Las subfases 12D
-(migración y respaldo) y 12E (configuración de producción, runbook y manual)
-quedan pendientes.
+E2E-03), 12B (seguridad T-SEC-01..17, cabeceras, HTTPS, CORS y dependencias),
+12C (rendimiento T-PER-01..06 con volumen sintético) y 12D (migraciones
+reproducibles, respaldo cifrado y restauración T-MIG-01..10). La subfase 12E
+(configuración de producción, runbook y manual) queda pendiente.
 
 ## Entorno
 
@@ -18,6 +18,8 @@ quedan pendientes.
 | Navegador E2E | Chromium (Playwright) |
 | Base E2E | `site_e2e` desechable, migrada y sembrada |
 | Base de rendimiento | `site_perf` desechable, migrada y sembrada (10 000 activos) |
+| OpenSSL (Git Bash) | 3.2.4 |
+| mysqldump (contenedor) | 8.4.13 |
 
 ## Comandos ejecutados y resultado
 
@@ -177,6 +179,50 @@ indexan en un `Map`. No se alteraron reglas ni contratos.
 El detalle de volumen, entorno, planes y limitaciones está en
 `docs/rendimiento.md`.
 
+## Migración, respaldo y restauración (12D)
+
+### Migraciones reproducibles
+
+```powershell
+cd backend
+npm run db:verify-migrations
+```
+
+| Comprobación | Resultado |
+|---|---|
+| Base desechable | `site_mig_test` creada y eliminada al final. |
+| Migración desde cero (T-MIG-01) | `0001_init` aplicada sobre base vacía. |
+| `prisma validate` (T-MIG-03) | Esquema válido, sin errores. |
+| Semilla (T-MIG-04) | 3 extintores, 4 ubicaciones, roles y permisos; `days_before` nulo. |
+| Migración incremental (T-MIG-02) | `20991231235959_probe` aplicada sobre una copia temporal del esquema; datos intactos y una migración más. |
+| Idempotencia | El segundo `migrate deploy` no reaplicó migraciones ni alteró datos. |
+| Constraint (T-MIG-07) | `npm run test:integration`: 1 suite, **33 pruebas aprobadas** en 32.5 s. |
+
+La prueba incremental usa una migración ficticia porque hoy solo existe
+`0001_init`; no se altera el esquema real.
+
+### Respaldo, restauración y cronometraje
+
+Simulacro sobre `site_perf` (10 003 extintores, 100 003 movimientos, 10 000
+fechas `EQUIPO`, 44 ubicaciones) con clave de prueba en un directorio temporal:
+
+| Paso | Resultado real |
+|---|---|
+| Respaldo (T-MIG-08) | 51 944 176 bytes cifrados con AES-256-CBC/PBKDF2 (200 000 iteraciones) en **2 s**; `.sha256` y `.meta` generados. |
+| Fallo forzado | Base inexistente: código 2, archivo parcial descartado, `BACKUP_FAILURE_HOOK` ejecutado. |
+| Restauración (T-MIG-05/09) | Base limpia `site_restore` en **13 s** en total (12 s de descifrado e importación); 21 tablas y 1 migración aplicada. |
+| Conteos | **21 tablas comparadas, 0 diferencias** (10 003 activos, 100 003 movimientos, 10 000 fechas, 44 ubicaciones). |
+| Migraciones | `prisma migrate status` contra `site_restore`: «Database schema is up to date!». |
+| Cifrado (T-MIG-10) | Cabecera `Salted__`; 0 coincidencias de `CREATE TABLE` en claro; SHA-256 coincide; clave errónea rechazada. |
+| API restaurada (T-MIG-06) | `NODE_ENV=production` contra `site_restore`: `/health` ok, login de `admin@site.local`, listado con `meta.total=10003`, primer activo `EXT-000001` en `EN_ALMACEN`. |
+
+El RTO medido es de segundos frente al objetivo de 4 h; el RPO de 24 h se cubre
+con la programación diaria. Los permisos `0600` se aplican en Linux; en Windows
+el ACL del archivo solo admite SYSTEM, Administradores y el usuario.
+
+El procedimiento, las variables, la programación con cron/systemd, la copia
+externa y las limitaciones están en `docs/respaldo-y-restauracion.md`.
+
 ## Decisiones y suposiciones aplicadas
 
 - Los usuarios de rol se crean por API con contraseña temporal, se cambia la
@@ -203,11 +249,17 @@ El detalle de volumen, entorno, planes y limitaciones está en
 - T-SEC-17 se valida por configuración y revisión de despliegue, no desde la
   máquina de desarrollo.
 - El límite de login es en memoria y asume una sola instancia.
+- La migración incremental de 12D se prueba con una migración ficticia en una
+  copia temporal del esquema, porque solo existe `0001_init`; al añadir
+  migraciones reales debe repetirse `npm run db:verify-migrations`.
+- El respaldo no incluye *point-in-time recovery* ni binlogs: el RPO depende del
+  respaldo diario. La copia fuera del sitio es un paso operativo (S-12D-2).
+- La restauración no es transaccional: una interrupción deja la base destino a
+  medias y exige repetirla con `RESTORE_DROP_EXISTING=1`.
+- En Git Bash sobre NTFS, `chmod 600` se emula como `644`; el ACL real restringe
+  el acceso. En Linux los permisos son `0600`.
 
 ## Pendiente para completar la fase 12
 
-- 12D: T-MIG-01..10, migración desde cero y desde versión anterior,
-  `scripts/backup.sh` y `scripts/restore.sh` con simulacro cronometrado
-  (RPO 24 h / RTO 4 h, D-23).
 - 12E: configuración de producción, runbook, manual de usuario y evidencia final
   de la puerta H9.

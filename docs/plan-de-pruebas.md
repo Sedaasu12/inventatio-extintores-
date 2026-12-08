@@ -1,6 +1,8 @@
 # Plan de pruebas — SITE
 
-> **Estado:** propuesta para revisión. **No se ha ejecutado ninguna prueba en esta sesión** porque el repositorio aún no contiene código, base de datos ni configuración de test. Este documento define qué se probará, cómo y con qué criterio de aceptación.
+> **Estado:** plan vivo. La ejecución real se registra en `docs/evidencias/` y en
+> `docs/plan-implementacion.md`; este documento define qué se prueba, cómo y con
+> qué criterio de aceptación.
 >
 > **Regla:** no se declarará una prueba como aprobada sin ejecutar el comando y registrar el resultado real (fecha, entorno, salida resumida y evidencia).
 
@@ -573,6 +575,13 @@ instancia; no sustituye una prueba de carga concurrente.
 | T-MIG-09 | Restauración cronometrada en entorno limpio | Se restaura el último respaldo dentro de **RTO 4 h** y el punto recuperado no supera **RPO 24 h** (D-23). |
 | T-MIG-10 | Verificar cifrado y acceso al respaldo | El archivo está cifrado, requiere credencial y no es accesible públicamente (D-23). |
 
+**Estado (fase 12D, 2026-12-07):** T-MIG-01..10 ejecutados sobre bases
+desechables. La verificación de migraciones es reproducible con
+`npm run db:verify-migrations`; el respaldo y la restauración se ensayaron sobre
+`site_perf` con conteos idénticos y RTO de segundos. El detalle está en
+`docs/evidencias/fase-12.md` y el procedimiento en
+`docs/respaldo-y-restauracion.md`.
+
 ---
 
 ## 10. E2E de punta a punta
@@ -732,9 +741,10 @@ Formato sugerido: `docs/evidencias/AAAA-MM-DD-fase.md` (se crea en la fase 0).
 
 ## 15. Limitaciones actuales
 
-- No hay código ni entorno de pruebas: **0 pruebas ejecutadas**.
 - Los umbrales, intervalos y fechas de prueba son ficticios y deben reemplazarse por datos aprobados.
 - Las pruebas de cámara/lector requieren hardware y HTTPS; se simulan en E2E y se validan manualmente en el entorno real.
-- Las pruebas de rendimiento requieren una base con volumen sintético; aún no existe.
+- El rendimiento se mide con volumen sintético determinista (fase 12C); no sustituye una prueba de concurrencia ni un entorno de producción.
+- El respaldo diario sostiene RPO 24 h y no incluye *point-in-time recovery* ni binlogs. La restauración no es transaccional y la copia fuera del sitio es un paso operativo (S-12D-2).
+- La migración incremental se prueba con una migración ficticia mientras solo exista `0001_init`.
 - La retención es indefinida (D-21) y el respaldo híbrido apunta a RPO 24 h / RTO 4 h (D-23); ambos deben verificarse en el entorno real de producción.
 - La matriz de permisos es una propuesta; debe aprobarse antes de las pruebas de autorización definitivas.

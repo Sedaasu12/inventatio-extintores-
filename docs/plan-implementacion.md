@@ -2002,6 +2002,54 @@ npm run e2e
   recién sembrados; no sustituye una prueba de concurrencia. Detalle en
   `docs/rendimiento.md`.
 
+### Implementación 12D (migración, respaldo y restauración)
+
+- **Migraciones reproducibles:** `backend/scripts/verify-migrations.mjs` (script
+  `db:verify-migrations`) crea una base desechable `site_mig_test`, migra desde
+  cero, valida el esquema, ejecuta la semilla y comprueba que no se crean
+  umbrales. Después copia `backend/prisma` a un directorio temporal, añade la
+  migración de prueba `20991231235959_probe` y confirma que `migrate deploy` la
+  aplica sin perder datos ni reaplicar migraciones en un segundo intento.
+- **Seguridad del script:** solo acepta `site_mig_test` (o `MIGRATION_ALLOW_DB`) y
+  rechaza `site`, `site_test`, `site_e2e` y `site_perf`; `MIGRATION_KEEP_DB=1`
+  conserva la base para inspección. Se añadió el paso equivalente a CI con
+  `MIGRATION_TEST_URL`.
+- **Respaldo:** `scripts/backup.sh` usa `mysqldump --single-transaction --quick
+  --triggers --no-tablespaces --hex-blob --set-gtid-purged=OFF` y cifra en la
+  tubería con OpenSSL AES-256-CBC + PBKDF2-SHA256 (200 000 iteraciones). Nunca
+  escribe texto plano: el archivo se crea como `.partial`, se valida la cabecera
+  `Salted__`, se calcula SHA-256 y se renombra. Aplica `umask 077` y permisos
+  `0600`.
+- **Clave y alertas:** la clave se lee de `BACKUP_ENCRYPTION_KEY_FILE` (0600,
+  recomendado) o `BACKUP_ENCRYPTION_KEY` (mínimo 32 caracteres). Ante fallo se
+  descarta el parcial, se registra el error, se evalúa `BACKUP_FAILURE_HOOK` en un
+  subshell y se sale con código distinto de cero (S-12D-3). La retención
+  automática está desactivada por defecto (S-12D-1).
+- **Restauración:** `scripts/restore.sh` exige `--yes`, valida la base destino
+  contra `RESTORE_ALLOW_DB` (por defecto `site_restore`), bloquea bases protegidas
+  salvo `RESTORE_ALLOW_PROTECTED=1`, verifica el checksum antes de descifrar y
+  descifra en flujo hacia `mysql`. Puede eliminar la base destino
+  (`RESTORE_DROP_EXISTING=1`) y otorgar permisos al usuario de la aplicación
+  (`RESTORE_GRANT_USER`).
+- **Utilidades compartidas:** `scripts/lib/db-common.sh` centraliza la lectura de
+  `DATABASE_URL`/`MYSQL_*`, el uso de `MYSQL_PWD` (nunca `-p`), el soporte de
+  `MYSQL_CONTAINER` y el checksum.
+- **Simulacro (2026-12-07):** respaldo de `site_perf` (10 003 extintores, 100 003
+  movimientos, 10 000 fechas) en 2 s y restauración en `site_restore` limpia en
+  13 s en total (12 s de descifrado e importación). Las 21 tablas coincidieron
+  sin diferencias; `prisma migrate status`
+  informó «up to date»; la API en `NODE_ENV=production` respondió `/health`,
+  permitió el login y devolvió `meta.total=10003`. La clave equivocada fue
+  rechazada. Muy por debajo del RTO de 4 h; el RPO de 24 h lo cubre el respaldo
+  diario.
+- **Documentación:** `docs/respaldo-y-restauracion.md` describe variables,
+  generación y custodia de la clave, programación con cron/systemd, copia externa,
+  recuperación de producción y limitaciones. La evidencia está en
+  `docs/evidencias/fase-12.md`.
+- **Limitación:** solo existe `0001_init`, por lo que la migración incremental se
+  ensaya con la migración de prueba en una copia temporal del esquema. No hay
+  PITR/binlogs ni copia externa automática.
+
 ---
 
 ## 16. Hitos y puertas de aprobación

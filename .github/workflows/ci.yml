@@ -76,6 +76,14 @@ jobs:
         working-directory: backend
         run: npm run prisma:validate
 
+      # Crea una base desechable, migra desde cero, siembra, aplica una
+      # migración incremental de prueba y comprueba idempotencia (T-MIG-01..04).
+      - name: Base de datos - verificar migraciones reproducibles
+        working-directory: backend
+        env:
+          MIGRATION_TEST_URL: mysql://site:site@127.0.0.1:3306/site_mig_test
+        run: npm run db:verify-migrations
+
       - name: Base de datos - comprobar conexión
         working-directory: backend
         run: printf 'SELECT 1;\n' | npx prisma db execute --stdin --schema prisma/schema.prisma

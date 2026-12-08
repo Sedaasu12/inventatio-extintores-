@@ -19,6 +19,7 @@
     "prisma:validate": "prisma validate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:verify-migrations": "node scripts/verify-migrations.mjs",
     "perf:seed": "ts-node prisma/perf-seed.ts",
     "perf:measure": "node scripts/perf-measure.mjs",
     "perf:explain": "node scripts/perf-explain.mjs",

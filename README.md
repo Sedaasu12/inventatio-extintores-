@@ -41,8 +41,10 @@ la evidencia y la comprobación de los artefactos PWA en CI; la fase 12B agrega
 Helmet, CSP, HSTS, redirección HTTPS, validación estricta de CORS y cookies, y la
 matriz de pruebas de seguridad T-SEC-01..17; la fase 12C agrega el escenario de
 volumen determinista (10 000 activos y 100 000 movimientos), la medición
-T-PER-01..06 y la revisión de planes `EXPLAIN`. Incluye pruebas E2E con Playwright
-y axe contra la API real.
+T-PER-01..06 y la revisión de planes `EXPLAIN`; la fase 12D agrega la
+verificación reproducible de migraciones, el respaldo cifrado AES-256 con
+checksum y la restauración cronometrada con guardas de base destino. Incluye
+pruebas E2E con Playwright y axe contra la API real.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
@@ -131,6 +133,34 @@ credenciales. Sin ninguna de las dos, se usa el valor local
 El administrador para crear la base se deriva del mismo servidor con el usuario
 `root` (`TEST_DATABASE_ADMIN_URL` permite cambiarlo). El setup se niega a
 ejecutarse si la base de pruebas resuelta se llama `site`.
+
+### Verificación de migraciones y respaldos
+
+```bash
+cd backend
+# Base desechable site_mig_test: migra desde cero, siembra y prueba una
+# migración incremental sobre datos existentes (T-MIG-01..04)
+npm run db:verify-migrations
+```
+
+El respaldo cifrado y la restauración usan `scripts/backup.sh` y
+`scripts/restore.sh`:
+
+```bash
+# Respaldo: cifra en flujo, calcula SHA-256 y escribe metadatos
+BACKUP_ENCRYPTION_KEY_FILE=/etc/site/backup.key \
+BACKUP_DIR=/var/backups/site \
+DATABASE_URL='mysql://site:clave@host:3306/site' \
+./scripts/backup.sh
+
+# Restauración en una base limpia autorizada
+RESTORE_ALLOW_DB=site_restore RESTORE_GRANT_USER=site \
+  ./scripts/restore.sh --file <respaldo>.sql.enc --target site_restore --yes
+```
+
+El procedimiento completo (custodia de la clave, programación diaria con
+cron/systemd, copia externa, recuperación de producción y RPO/RTO) está en
+`docs/respaldo-y-restauracion.md`.
 
 ## Ejecución en desarrollo
 

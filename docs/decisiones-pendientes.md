@@ -1025,6 +1025,19 @@ Todos los supuestos iniciales quedaron confirmados por una decisión aprobada; l
 | S-12B-3 | Las alertas altas de `@prisma/config` se aceptan como excepción temporal porque el CLI no está en el camino HTTP; se corrigen al actualizar a Prisma 7. | T-SEC-15 |
 | S-12B-4 | El MySQL de desarrollo se publica solo en `127.0.0.1`; en producción va por red privada o túnel cifrado, nunca expuesto a Internet. | D-23 |
 
+**Supuestos de implementación de la fase 12D (respaldo):**
+
+| ID | Supuesto | Base |
+|---|---|---|
+| S-12D-1 | No hay borrado automático de respaldos por defecto (`BACKUP_RETENTION_DAYS=0`): se conservan todos hasta que el responsable defina la retención operativa. | D-21 / D-23 |
+| S-12D-2 | El respaldo local se guarda en un directorio distinto del disco de MySQL; la copia fuera del sitio se ejecuta como paso operativo y no se elige proveedor en el MVP. | D-23 |
+| S-12D-3 | La alerta de fallo se apoya en el código de salida, el log y `BACKUP_FAILURE_HOOK` o el `MAILTO` de cron; no se crea un canal de notificación nuevo. | D-20 / D-23 |
+
+**Decisión técnica 12D (aprobada por el propietario el 2026-12-07):** el respaldo
+se cifra con OpenSSL AES-256-CBC y PBKDF2-SHA256, con clave simétrica en archivo
+`0600` o variable de entorno. Se descartan GPG asimétrico y `age` para no añadir
+servicios ni dependencias operativas en el MVP.
+
 ---
 
 ## 5. Decisiones técnicas de diseño de la línea base
