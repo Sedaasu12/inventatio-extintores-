@@ -43,8 +43,12 @@ matriz de pruebas de seguridad T-SEC-01..17; la fase 12C agrega el escenario de
 volumen determinista (10 000 activos y 100 000 movimientos), la medición
 T-PER-01..06 y la revisión de planes `EXPLAIN`; la fase 12D agrega la
 verificación reproducible de migraciones, el respaldo cifrado AES-256 con
-checksum y la restauración cronometrada con guardas de base destino. Incluye
-pruebas E2E con Playwright y axe contra la API real.
+checksum y la restauración cronometrada con guardas de base destino; la fase 12E
+agrega la configuración de producción, el runbook de operación, el manual de
+usuario y la preparación de la puerta H9. Incluye pruebas E2E con Playwright y
+axe contra la API real. Con 12E, las subfases 12A–12E quedan implementadas y
+verificadas; la aprobación formal de H9 y la capacitación corresponden al
+propietario.
 
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
@@ -476,6 +480,29 @@ duplicado se elimina de la cola. Cerrar sesión advierte si hay borradores
 pendientes y, al confirmar, borra el alcance, los borradores y la clave local del
 usuario sin importar si falla la llamada al servidor.
 
+## Despliegue en producción
+
+La guía completa (topología híbrida, variables, systemd, nginx, logs, monitoreo,
+actualización, reversión e incidentes) está en `docs/operacion.md`; el respaldo y
+la restauración, en `docs/respaldo-y-restauracion.md`.
+
+1. Copie `.env.production.example` fuera del repositorio (por ejemplo
+   `/etc/site/api.env`, permisos `0600`) y complete los valores reales. No lo
+   suba a Git.
+2. Compile backend y frontend:
+
+   ```bash
+   cd backend && npm ci && npx prisma generate && npm run build
+   cd ../frontend && npm ci && npm run build
+   ```
+
+3. Aplique las migraciones con un usuario con privilegios DDL y publique el
+   contenido de `frontend/dist/frontend/browser` detrás de TLS.
+4. Arranque la API con `npm run start:prod` (`node dist/src/main`) y verifique
+   `/api/v1/health`, un inicio de sesión y una consulta real.
+5. Programe el respaldo diario y bloquee `/api/docs` en el proxy si producción no
+   lo necesita.
+
 ## Verificación
 
 Desde la raíz:
@@ -526,6 +553,11 @@ scripts/          Verificación, reset de base de datos y rendimiento
 - `docs/plan-implementacion.md` — fases de implementación.
 - `docs/plan-de-pruebas.md` — estrategia y casos de prueba.
 - `docs/offline.md` — operación sin conexión, cifrado local y borradores.
+- `docs/operacion.md` — despliegue, operación, monitoreo, incidentes y
+  actualización/reversión.
+- `docs/manual-usuario.md` — guía de uso por roles.
+- `docs/respaldo-y-restauracion.md` — respaldo cifrado, restauración, RPO/RTO y
+  simulacro.
 - `docs/seguridad.md` — controles, configuración de producción, matriz T-SEC y
   revisión de dependencias.
 - `docs/rendimiento.md` — volumen sintético, T-PER-01..06, planes `EXPLAIN` y

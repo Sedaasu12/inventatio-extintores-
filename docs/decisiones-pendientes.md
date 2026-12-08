@@ -1038,6 +1038,15 @@ se cifra con OpenSSL AES-256-CBC y PBKDF2-SHA256, con clave simétrica en archiv
 `0600` o variable de entorno. Se descartan GPG asimétrico y `age` para no añadir
 servicios ni dependencias operativas en el MVP.
 
+**Supuestos de implementación de la fase 12E (operación):**
+
+| ID | Supuesto | Base |
+|---|---|---|
+| S-12E-1 | El dominio real, el proveedor de nube, el proxy TLS y la gestión de certificados se eligen al contratar la infraestructura. La documentación usa `site.example.com` y `/opt/site` como marcadores. | D-23 |
+| S-12E-2 | Se recomienda servir frontend y API bajo el mismo origen; si se separan, `CORS_ORIGINS` contiene solo el origen real del frontend. | D-23 / 12B |
+| S-12E-3 | La capacitación y la aceptación formal de H9 las registra el propietario; el manual de usuario es el material de apoyo y no sustituye la demostración. | H9 |
+| S-12E-4 | El manual no incluye capturas con datos reales para no exponer información; usa nombres de pantalla y ejemplos ficticios. | Protección de datos |
+
 ---
 
 ## 5. Decisiones técnicas de diseño de la línea base

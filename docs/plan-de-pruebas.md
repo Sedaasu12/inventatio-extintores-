@@ -582,6 +582,14 @@ desechables. La verificación de migraciones es reproducible con
 `docs/evidencias/fase-12.md` y el procedimiento en
 `docs/respaldo-y-restauracion.md`.
 
+**Estado (fase 12E, 2026-12-07):** `scripts/verify.ps1` ejecutó sin fallos
+lint, typecheck, unitarias, E2E de API, integración, build y PWA de backend y
+frontend (150 unitarias + 205 E2E + 33 integración en backend; 414 en frontend).
+El arranque `npm run start:prod` se probó con `NODE_ENV=production` contra la base
+restaurada y una configuración inválida se rechazó con código 1. El runbook
+(`docs/operacion.md`) y el manual (`docs/manual-usuario.md`) están disponibles; la
+aprobación de H9 y la capacitación dependen del propietario.
+
 ---
 
 ## 10. E2E de punta a punta
@@ -747,4 +755,6 @@ Formato sugerido: `docs/evidencias/AAAA-MM-DD-fase.md` (se crea en la fase 0).
 - El respaldo diario sostiene RPO 24 h y no incluye *point-in-time recovery* ni binlogs. La restauración no es transaccional y la copia fuera del sitio es un paso operativo (S-12D-2).
 - La migración incremental se prueba con una migración ficticia mientras solo exista `0001_init`.
 - La retención es indefinida (D-21) y el respaldo híbrido apunta a RPO 24 h / RTO 4 h (D-23); ambos deben verificarse en el entorno real de producción.
-- La matriz de permisos es una propuesta; debe aprobarse antes de las pruebas de autorización definitivas.
+- El endpoint `/api/v1/health` no consulta MySQL; la verificación de arranque incluye login y una consulta real.
+- La activación de cron/systemd, del proxy TLS y de la copia externa se realiza en el servidor de producción y no se demuestra desde desarrollo.
+- La matriz de permisos es una semilla editable por `ADMIN`; la matriz inicial está aprobada en D-07.

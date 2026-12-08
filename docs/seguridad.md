@@ -105,6 +105,11 @@ Recomendaciones de despliegue (D-23):
 - Restringir el acceso a Swagger (`/api/docs`) en producción si no se necesita.
 - Configurar el proxy para validar `Host` si no se define `PUBLIC_ORIGIN`.
 
+La plantilla `.env.production.example` reúne las variables obligatorias sin
+secretos. El procedimiento completo de despliegue, verificación, monitoreo,
+actualización e incidentes está en `docs/operacion.md`; el respaldo y la
+restauración, en `docs/respaldo-y-restauracion.md`.
+
 ## 3. Cobertura T-SEC
 
 | ID | Estado | Evidencia |

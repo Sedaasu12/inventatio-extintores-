@@ -1,12 +1,14 @@
 # Evidencia de la fase 12
 
 **Fecha de ejecución:** 2026-12-05 (12A), 2026-12-06 (12B y 12C) y 2026-12-07
-(12D), hora local `America/Lima`; los logs de respaldo usan UTC.
+(12D y 12E), hora local `America/Lima`; los logs de respaldo usan UTC.
 **Alcance de esta entrega:** subfases 12A (E2E de aceptación E2E-01, E2E-02 y
 E2E-03), 12B (seguridad T-SEC-01..17, cabeceras, HTTPS, CORS y dependencias),
-12C (rendimiento T-PER-01..06 con volumen sintético) y 12D (migraciones
-reproducibles, respaldo cifrado y restauración T-MIG-01..10). La subfase 12E
-(configuración de producción, runbook y manual) queda pendiente.
+12C (rendimiento T-PER-01..06 con volumen sintético), 12D (migraciones
+reproducibles, respaldo cifrado y restauración T-MIG-01..10) y 12E
+(configuración de producción, runbook, manual de usuario y preparación de la
+puerta H9). La aprobación formal de H9 y la capacitación corresponden al
+propietario.
 
 ## Entorno
 
@@ -223,6 +225,75 @@ el ACL del archivo solo admite SYSTEM, Administradores y el usuario.
 El procedimiento, las variables, la programación con cron/systemd, la copia
 externa y las limitaciones están en `docs/respaldo-y-restauracion.md`.
 
+## Configuración de producción y documentación (12E)
+
+### Corrección de arranque
+
+`backend/package.json` definía `start:prod` como `node dist/main`, pero
+`nest build` genera `dist/src/main.js`. Se corrigió a `node dist/src/main` y se
+comprobó con el arranque real:
+
+| Comprobación | Resultado |
+|---|---|
+| `npm run build` | Sin errores; genera `dist/src/main.js`. |
+| `npm run start:prod` con `NODE_ENV=production` | Arranca contra `site_restore`; `/api/v1/health` responde `status=ok`, `environment=production`. |
+| Login y consulta real | `admin@site.local` inicia sesión; `GET /extinguishers?page=1&pageSize=1` devuelve `meta.total=10003`. |
+| Configuración inválida | Con `JWT_ACCESS_SECRET=corta`, el proceso sale con código 1 y «JWT_ACCESS_SECRET must have at least 32 characters in production». |
+
+Datos de la prueba: base restaurada `site_restore` (10 003 extintores), puerto
+3011, `COOKIE_SECURE=true`, `TRUST_PROXY_HOPS=0` y `HTTPS_REDIRECT=false` para
+probar sobre HTTP local. La configuración de producción real usa HTTPS y
+`TRUST_PROXY_HOPS=1`.
+
+### Documentos entregados
+
+| Documento | Contenido |
+|---|---|
+| `docs/operacion.md` | Topología, requisitos, variables, usuarios de MySQL, build, systemd, nginx de referencia, verificación, logs, tareas periódicas, actualización/reversión, incidentes y seguridad operativa. |
+| `docs/manual-usuario.md` | Guía por roles: inventario, alta, QR/etiqueta, movimientos, mantenimiento, inspecciones, alertas, reportes, offline, administración y mensajes frecuentes. |
+| `.env.production.example` | Plantilla de variables de producción sin secretos, con marcadores y notas de generación. |
+| `docs/respaldo-y-restauracion.md` | Runbook de respaldo y restauración (12D), enlazado desde operación. |
+| `docs/seguridad.md` | Controles y configuración de producción (12B), referencia para la revisión H9. |
+
+### Verificación ejecutada
+
+| Comando | Resultado |
+|---|---|
+| `scripts/verify.ps1` (raíz) | Ejecutó backend y frontend completos sin fallos. |
+| `backend: npm run lint` | Sin errores. |
+| `backend: npm run typecheck` | Sin errores. |
+| `backend: npm test -- --runInBand` | 18 suites, 150 pruebas aprobadas (3.2 s). |
+| `backend: npm run test:e2e` | 17 suites, 205 pruebas aprobadas. |
+| `backend: npm run test:integration` | 1 suite, 33 pruebas aprobadas. |
+| `backend: npm run build` | Sin errores. |
+| `backend: npm run prisma:validate` | Esquema válido. |
+| `backend: npm run db:verify-migrations` | Migración desde cero e incremental correctas. |
+| `frontend: npm run lint` | «All files pass linting». |
+| `frontend: npm run typecheck` | Sin errores. |
+| `frontend: npm run test:ci` | 76 archivos, 414 pruebas aprobadas (8.4 s). |
+| `frontend: npm run build` | Build de producción sin errores; salida en `dist/frontend`. |
+| `frontend: npm run check:pwa` | Service worker, manifiesto e iconos presentes. |
+
+Los resultados completos y la fecha de cada ejecución se registran al cerrar la
+subfase. No se declara una prueba aprobada sin su salida real.
+
+### Preparación de la puerta H9
+
+| Criterio del plan | Estado | Evidencia |
+|---|---|---|
+| E2E-01/02/03 aprobados | Cumplido | `docs/evidencias/fase-12.md` (12A) |
+| Sin vulnerabilidades críticas/altas abiertas o excepción documentada | Cumplido con excepción | `docs/seguridad.md` §4 (4 altas de `@prisma/config`, CLI fuera del camino HTTP) |
+| Rendimiento dentro de objetivos o limitaciones documentadas | Cumplido | `docs/rendimiento.md` (T-PER-01..06) |
+| Migración y restauración probadas | Cumplido | `docs/respaldo-y-restauracion.md` §6 |
+| HTTPS y CORS configurados | Cumplido por configuración y pruebas | `docs/seguridad.md` §1–2; `app-setup.spec.ts` |
+| Respaldos automáticos y restauración verificada | Programación documentada y simulacro ejecutado; activación en producción pendiente | `docs/respaldo-y-restauracion.md` §4–6 |
+| Runbook y manual listos | Cumplido | `docs/operacion.md`, `docs/manual-usuario.md` |
+| Sin secretos en el repositorio | Cumplido | `.env` ignorado; `.env.production.example` solo con marcadores |
+| Capacitación/demostración | Pendiente del propietario | Manual entregado como material |
+
+H9 no se declara aprobada desde desarrollo: requiere que el propietario revise la
+evidencia, confirme los responsables operativos y programe la capacitación.
+
 ## Decisiones y suposiciones aplicadas
 
 - Los usuarios de rol se crean por API con contraseña temporal, se cambia la
@@ -258,8 +329,19 @@ externa y las limitaciones están en `docs/respaldo-y-restauracion.md`.
   medias y exige repetirla con `RESTORE_DROP_EXISTING=1`.
 - En Git Bash sobre NTFS, `chmod 600` se emula como `644`; el ACL real restringe
   el acceso. En Linux los permisos son `0600`.
+- El dominio real, el proveedor de nube, el proxy y la gestión de certificados se
+  definen al contratar la infraestructura (S-12E-1); la documentación usa
+  `site.example.com` y rutas `/opt/site` como marcadores.
+- El manual no incluye capturas con datos reales (S-12E-4); se apoya en los
+  nombres de pantalla y en la terminología de la interfaz.
+- El endpoint `/api/v1/health` comprueba que el proceso responde, no la base de
+  datos; la verificación posterior al arranque incluye login y una consulta real.
+- La activación efectiva de cron/systemd, del proxy con TLS y de la copia externa
+  ocurre en el servidor de producción y no puede demostrarse desde desarrollo.
 
-## Pendiente para completar la fase 12
+## Cierre de la fase 12
 
-- 12E: configuración de producción, runbook, manual de usuario y evidencia final
-  de la puerta H9.
+- 12A, 12B, 12C, 12D y 12E están implementadas, documentadas y verificadas.
+- La puerta H9 queda **preparada**: la evidencia está en este documento y en los
+  runbooks; la aprobación formal, la designación de responsables y la
+  capacitación corresponden al propietario.

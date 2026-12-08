@@ -2050,6 +2050,33 @@ npm run e2e
   ensaya con la migración de prueba en una copia temporal del esquema. No hay
   PITR/binlogs ni copia externa automática.
 
+### Implementación 12E (producción, runbook y manual)
+
+- **Arranque de producción corregido:** `backend/package.json` definía
+  `start:prod` como `node dist/main`, pero `nest build` genera `dist/src/main.js`.
+  Se corrigió a `node dist/src/main` y se verificó con
+  `NODE_ENV=production` contra la base restaurada: `/health` respondió `ok`,
+  el login funcionó y el listado devolvió `meta.total=10003`. Con un secreto
+  corto el proceso sale con código 1 y un mensaje claro.
+- **Plantilla de entorno:** `.env.production.example` reúne las variables
+  obligatorias de producción (base, secreto JWT, cookies, CORS, proxy, HTTPS y
+  límites) con marcadores ficticios; `.gitignore` la exceptúa de `.env.*`.
+- **Runbook:** `docs/operacion.md` describe topología híbrida, requisitos,
+  usuarios de MySQL por función, build y publicación, unidad systemd, proxy nginx
+  de referencia, verificación posterior al arranque, logs y monitoreo, tareas
+  periódicas, actualización/reversión, incidentes y seguridad operativa.
+- **Manual:** `docs/manual-usuario.md` explica por roles el inventario, alta, QR y
+  etiqueta, movimientos, mantenimiento, inspecciones, alertas, dashboard,
+  reportes, operación offline, administración y mensajes frecuentes.
+- **Verificación (2026-12-07):** `scripts/verify.ps1` ejecutó backend y frontend
+  completos sin fallos: 18 suites/150 pruebas unitarias, 17 suites/205 E2E de API,
+  1 suite/33 de integración, `prisma validate`, build, y en frontend 76
+  archivos/414 pruebas, build de producción y `check:pwa`.
+- **H9:** la evidencia y la lista de criterios están en
+  `docs/evidencias/fase-12.md`. La puerta queda preparada; la aprobación formal,
+  los responsables operativos y la capacitación corresponden al propietario
+  (S-12E-3).
+
 ---
 
 ## 16. Hitos y puertas de aprobación
