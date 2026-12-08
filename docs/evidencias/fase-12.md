@@ -256,6 +256,19 @@ probar sobre HTTP local. La configuración de producción real usa HTTPS y
 | `docs/respaldo-y-restauracion.md` | Runbook de respaldo y restauración (12D), enlazado desde operación. |
 | `docs/seguridad.md` | Controles y configuración de producción (12B), referencia para la revisión H9. |
 
+### Contrato OpenAPI
+
+- Una única función, `backend/src/swagger.ts` (`buildOpenApiDocument`), genera el
+  documento usado por `main.ts` (`/api/docs`), por `npm run openapi:export` y por
+  la prueba de contrato; no hay configuración duplicada.
+- `docs/api/openapi.yaml` se regenera con `npm run openapi:export` y se versiona
+  (61 rutas, 26 esquemas, OpenAPI 3.0.0). La exportación es determinista: dos
+  ejecuciones producen el mismo SHA-256.
+- `backend/test/openapi.e2e-spec.ts` (T-API-CONTRACT-01) comprueba que el
+  documento generado coincide con el YAML y que cada ruta tiene operaciones con
+  respuestas. Se verificó que la prueba falla si se altera una ruta del YAML
+  (T-API-CONTRACT-02).
+
 ### Verificación ejecutada
 
 | Comando | Resultado |
@@ -269,6 +282,7 @@ probar sobre HTTP local. La configuración de producción real usa HTTPS y
 | `backend: npm run build` | Sin errores. |
 | `backend: npm run prisma:validate` | Esquema válido. |
 | `backend: npm run openapi:export` | Recompila y regenera `docs/api/openapi.yaml`: 61 rutas y 26 esquemas (OpenAPI 3.0.0). |
+| `backend: npx jest ... openapi.e2e-spec` | 1 suite, 5 pruebas: el contrato generado coincide con el YAML y declara rutas críticas, operaciones con respuestas y Bearer. |
 | `backend: npm run db:verify-migrations` | Migración desde cero e incremental correctas. |
 | `frontend: npm run lint` | «All files pass linting». |
 | `frontend: npm run typecheck` | Sin errores. |

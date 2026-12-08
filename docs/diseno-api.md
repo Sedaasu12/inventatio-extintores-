@@ -1190,7 +1190,9 @@ export interface QrScannerPort {
   accesible, porque inicializar `AppModule` conecta Prisma; no escribe datos.
 - La API expone el documento en tiempo de ejecución en `/api/docs-json` y la
   interfaz Swagger en `/api/docs` (bloquear en producción si no se necesita).
-- Pruebas de contrato: validar respuestas contra el esquema; detectar campos faltantes o cambios incompatibles.
+- Prueba de contrato: `backend/test/openapi.e2e-spec.ts` (T-API-CONTRACT-01)
+  verifica que el documento generado coincide con `docs/api/openapi.yaml` y que
+  cada ruta declara operaciones con respuestas.
 - Cambios incompatibles requieren nueva versión (`/api/v2`) o ventana de transición.
 - Documentar ejemplos de error y idempotencia.
 

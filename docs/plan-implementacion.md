@@ -2069,9 +2069,11 @@ npm run e2e
   etiqueta, movimientos, mantenimiento, inspecciones, alertas, dashboard,
   reportes, operación offline, administración y mensajes frecuentes.
 - **Contrato OpenAPI versionado:** `npm run openapi:export` (backend) regenera
-  `docs/api/openapi.yaml` desde la aplicación y sustituye el stub de fase 0. El
-  documento resultante (OpenAPI 3.0.0) contiene 61 rutas y 26 esquemas; el
-  comando compila `dist/` antes de exportar y no escribe en la base.
+  `docs/api/openapi.yaml` desde `buildOpenApiDocument` (`src/swagger.ts`), la
+  misma función que sirve `/api/docs`, y sustituye el stub de fase 0. El documento
+  (OpenAPI 3.0.0) contiene 61 rutas y 26 esquemas; la exportación es determinista.
+  `backend/test/openapi.e2e-spec.ts` (T-API-CONTRACT-01) verifica que el contrato
+  generado coincide con el YAML versionado.
 - **Verificación (2026-12-07):** `scripts/verify.ps1` ejecutó backend y frontend
   completos sin fallos: 18 suites/150 pruebas unitarias, 17 suites/205 E2E de API,
   1 suite/33 de integración, `prisma validate`, build, y en frontend 76

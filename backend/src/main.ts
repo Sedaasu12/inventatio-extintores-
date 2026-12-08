@@ -1,9 +1,10 @@
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { configureApp } from './app-setup';
 import { APP_ENV } from './config/config.module';
 import type { AppEnv } from './config/env';
+import { buildOpenApiDocument } from './swagger';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -11,17 +12,7 @@ async function bootstrap(): Promise<void> {
 
   configureApp(app, env);
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('SITE API')
-    .setDescription('Inventario y trazabilidad de extintores')
-    .setVersion('0.1.0')
-    .addBearerAuth()
-    .build();
-  SwaggerModule.setup(
-    'api/docs',
-    app,
-    SwaggerModule.createDocument(app, swaggerConfig),
-  );
+  SwaggerModule.setup('api/docs', app, buildOpenApiDocument(app));
 
   app.enableShutdownHooks();
   await app.listen(env.port);

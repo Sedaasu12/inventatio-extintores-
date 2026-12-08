@@ -412,6 +412,13 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-OFF-10d | Unitaria | Guardar sin copia local, con dispositivo inactivo o sin permiso | Se rechaza con el mensaje correspondiente; no se escribe el borrador | RF-OFF-08 / BR-194 |
 | T-OFF-11c | Unitaria | Cerrar sesión con borradores pendientes | Se advierte la cantidad; al confirmar se limpian alcance, borradores y clave aunque falle la API | BR-194 |
 
+### 4.12 Contrato OpenAPI (fase 12E)
+
+| ID | Nivel | Acción | Resultado esperado | Referencia |
+|---|---|---|---|---|
+| T-API-CONTRACT-01 | Contrato | Generar el documento y compararlo con `docs/api/openapi.yaml` | OpenAPI 3 con título/versión; 12 rutas críticas; cada operación con respuestas; Bearer y ≥20 esquemas; mismas rutas que el YAML versionado | `backend/test/openapi.e2e-spec.ts` |
+| T-API-CONTRACT-02 | Contrato | Alterar una ruta del YAML versionado y repetir la prueba | La prueba falla y detecta la desincronización (verificado manualmente el 2026-12-07) | `docs/api/openapi.yaml` |
+
 ---
 
 ## 5. Pruebas de transacción y concurrencia (detalle)
@@ -690,6 +697,7 @@ npm run typecheck
 npm run test
 npm run test:integration
 npm run build
+npm run openapi:export
 npx prisma validate
 npx prisma migrate deploy
 ```

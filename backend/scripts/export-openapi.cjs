@@ -13,10 +13,10 @@ const { writeFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const yaml = require('js-yaml');
 const { NestFactory } = require('@nestjs/core');
-const { DocumentBuilder, SwaggerModule } = require('@nestjs/swagger');
 const { AppModule } = require('../dist/src/app.module.js');
 const { configureApp } = require('../dist/src/app-setup.js');
 const { APP_ENV } = require('../dist/src/config/config.module.js');
+const { buildOpenApiDocument } = require('../dist/src/swagger.js');
 
 const HEADER = [
   '# Especificación OpenAPI de SITE.',
@@ -34,14 +34,7 @@ async function buildDocument() {
     const env = app.get(APP_ENV);
     configureApp(app, env);
 
-    const config = new DocumentBuilder()
-      .setTitle('SITE API')
-      .setDescription('Inventario y trazabilidad de extintores')
-      .setVersion('0.1.0')
-      .addBearerAuth()
-      .build();
-
-    return SwaggerModule.createDocument(app, config);
+    return buildOpenApiDocument(app);
   } finally {
     await app.close();
   }
