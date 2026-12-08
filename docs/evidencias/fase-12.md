@@ -252,6 +252,7 @@ probar sobre HTTP local. La configuración de producción real usa HTTPS y
 | `docs/operacion.md` | Topología, requisitos, variables, usuarios de MySQL, build, systemd, nginx de referencia, verificación, logs, tareas periódicas, actualización/reversión, incidentes y seguridad operativa. |
 | `docs/manual-usuario.md` | Guía por roles: inventario, alta, QR/etiqueta, movimientos, mantenimiento, inspecciones, alertas, reportes, offline, administración y mensajes frecuentes. |
 | `.env.production.example` | Plantilla de variables de producción sin secretos, con marcadores y notas de generación. |
+| `docs/api/openapi.yaml` | Contrato OpenAPI 3.0.0 generado desde la aplicación (61 rutas, 26 esquemas); regenerable con `npm run openapi:export`. |
 | `docs/respaldo-y-restauracion.md` | Runbook de respaldo y restauración (12D), enlazado desde operación. |
 | `docs/seguridad.md` | Controles y configuración de producción (12B), referencia para la revisión H9. |
 
@@ -267,6 +268,7 @@ probar sobre HTTP local. La configuración de producción real usa HTTPS y
 | `backend: npm run test:integration` | 1 suite, 33 pruebas aprobadas. |
 | `backend: npm run build` | Sin errores. |
 | `backend: npm run prisma:validate` | Esquema válido. |
+| `backend: npm run openapi:export` | Recompila y regenera `docs/api/openapi.yaml`: 61 rutas y 26 esquemas (OpenAPI 3.0.0). |
 | `backend: npm run db:verify-migrations` | Migración desde cero e incremental correctas. |
 | `frontend: npm run lint` | «All files pass linting». |
 | `frontend: npm run typecheck` | Sin errores. |

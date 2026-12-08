@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
+    "openapi:export": "nest build && node scripts/export-openapi.cjs",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:verify-migrations": "node scripts/verify-migrations.mjs",

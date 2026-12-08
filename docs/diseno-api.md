@@ -1,8 +1,8 @@
 # Diseño de API REST y estructura de módulos — SITE
 
-> **Estado:** propuesta para revisión. Base: `/api/v1`. Formato: JSON UTF-8. Autenticación: Bearer JWT + refresh token rotativo en cookie `HttpOnly`.
+> **Estado:** implementado (fases 2–12). Base: `/api/v1`. Formato: JSON UTF-8. Autenticación: Bearer JWT + refresh token rotativo en cookie `HttpOnly`.
 >
-> **Contrato:** este documento define la intención. La fuente ejecutable será OpenAPI 3.1 generado/validado en la fase 2 y versionado en `docs/api/openapi.yaml`.
+> **Contrato:** este documento define la intención. La fuente ejecutable es el contrato OpenAPI 3.0 que genera `@nestjs/swagger`, versionado en `docs/api/openapi.yaml` y regenerable con `npm run openapi:export` (backend). La API publica el mismo documento en tiempo de ejecución en `/api/docs-json`.
 
 ---
 
@@ -1182,8 +1182,14 @@ export interface QrScannerPort {
 
 ## 10. OpenAPI y contrato
 
-- Generar Swagger en NestJS con `@nestjs/swagger`.
-- Versionar `docs/api/openapi.yaml` cuando el contrato sea estable (fase 2/3).
+- El contrato se genera desde la aplicación con `@nestjs/swagger` y se versiona
+  en `docs/api/openapi.yaml`. Al 2026-12-07 contiene 61 rutas y 26 esquemas
+  (OpenAPI 3.0.0).
+- Regenerarlo tras cambios en controladores, DTO o rutas con
+  `npm run openapi:export` (backend). Requiere `dist/` compilado y una base
+  accesible, porque inicializar `AppModule` conecta Prisma; no escribe datos.
+- La API expone el documento en tiempo de ejecución en `/api/docs-json` y la
+  interfaz Swagger en `/api/docs` (bloquear en producción si no se necesita).
 - Pruebas de contrato: validar respuestas contra el esquema; detectar campos faltantes o cambios incompatibles.
 - Cambios incompatibles requieren nueva versión (`/api/v2`) o ventana de transición.
 - Documentar ejemplos de error y idempotencia.

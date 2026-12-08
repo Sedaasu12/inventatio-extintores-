@@ -1,46 +1,1398 @@
-openapi: 3.0.3
-info:
-  title: SITE API
-  description: Inventario y trazabilidad de extintores. Documento inicial de la fase 0.
-  version: 0.1.0
-servers:
-  - url: http://localhost:3000/api/v1
-    description: Desarrollo local
-tags:
-  - name: health
-    description: Estado del servicio
+# Especificación OpenAPI de SITE.
+#
+# Generada desde la aplicación con `npm run openapi:export` (backend).
+# No editar a mano: se regenera tras cambios en controladores, DTO o rutas.
+# La API expone además el documento en tiempo de ejecución en `/api/docs-json`.
+
+openapi: 3.0.0
 paths:
-  /health:
+  /api/v1/audit-logs:
     get:
-      tags: [health]
-      operationId: getHealth
-      summary: Estado del servicio
-      description: Comprueba que el backend está en ejecución. No consulta la base de datos.
+      operationId: AuditController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Consulta la auditoría con filtros
+      tags:
+        - audit
+  /api/v1/auth/login:
+    post:
+      operationId: AuthController_login
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginDto'
+      responses:
+        '200':
+          description: ''
+      summary: Inicia sesión con correo y contraseña
+      tags:
+        - auth
+  /api/v1/auth/refresh:
+    post:
+      operationId: AuthController_refresh
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      summary: Rota el refresh token y emite un access token
+      tags:
+        - auth
+  /api/v1/auth/logout:
+    post:
+      operationId: AuthController_logout
+      parameters: []
+      responses:
+        '204':
+          description: ''
+      security:
+        - bearer: []
+      summary: Cierra la sesión y revoca el refresh actual
+      tags:
+        - auth
+  /api/v1/auth/me:
+    get:
+      operationId: AuthController_me
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Perfil, roles y permisos efectivos
+      tags:
+        - auth
+  /api/v1/auth/change-password:
+    post:
+      operationId: AuthController_changePassword
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordDto'
+      responses:
+        '204':
+          description: ''
+      security:
+        - bearer: []
+      summary: Cambia la contraseña propia
+      tags:
+        - auth
+  /api/v1/alerts:
+    get:
+      operationId: AlertsController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista alertas calculadas por activo y categoría
+      tags:
+        - alerts
+  /api/v1/alerts/summary:
+    get:
+      operationId: AlertsController_summary
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Resumen de alertas por categoría y estado
+      tags:
+        - alerts
+  /api/v1/alert-settings:
+    get:
+      operationId: AlertsController_getSettings
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Consulta los umbrales de alerta configurados
+      tags:
+        - alerts
+  /api/v1/alert-settings/{eventType}:
+    put:
+      operationId: AlertsController_updateSetting
+      parameters:
+        - name: eventType
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAlertSettingDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Configura el umbral de una categoría de alerta
+      tags:
+        - alerts
+  /api/v1/users:
+    get:
+      operationId: UsersController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista paginada de usuarios
+      tags:
+        - users
+    post:
+      operationId: UsersController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Crea un usuario con contraseña temporal
+      tags:
+        - users
+  /api/v1/users/{id}:
+    get:
+      operationId: UsersController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Detalle de un usuario
+      tags:
+        - users
+    patch:
+      operationId: UsersController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Actualiza nombre, estado o roles
+      tags:
+        - users
+  /api/v1/users/{id}/deactivate:
+    post:
+      operationId: UsersController_deactivate
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+      security:
+        - bearer: []
+      summary: Desactiva el usuario y revoca sus sesiones
+      tags:
+        - users
+  /api/v1/users/{id}/reset-password:
+    post:
+      operationId: UsersController_resetPassword
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Restablece la contraseña con una temporal
+      tags:
+        - users
+  /api/v1/roles:
+    get:
+      operationId: UsersController_listRoles
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista de roles con sus permisos
+      tags:
+        - users
+  /api/v1/permissions:
+    get:
+      operationId: UsersController_listPermissions
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Catálogo de permisos
+      tags:
+        - users
+  /api/v1/roles/{id}/permissions:
+    put:
+      operationId: UsersController_replaceRolePermissions
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceRolePermissionsDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Reemplaza los permisos de un rol
+      tags:
+        - users
+  /api/v1/locations:
+    get:
+      operationId: LocationsController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista paginada o árbol de ubicaciones
+      tags:
+        - locations
+    post:
+      operationId: LocationsController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLocationDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Crea una ubicación con código generado
+      tags:
+        - locations
+  /api/v1/locations/{id}:
+    get:
+      operationId: LocationsController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Detalle con padre e hijos
+      tags:
+        - locations
+    patch:
+      operationId: LocationsController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLocationDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Actualiza nombre, dirección o padre
+      tags:
+        - locations
+  /api/v1/locations/{id}/deactivate:
+    post:
+      operationId: LocationsController_deactivate
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+      security:
+        - bearer: []
+      summary: Desactiva la ubicación si no tiene activos
+      tags:
+        - locations
+  /api/v1/locations/{id}/extinguishers:
+    get:
+      operationId: LocationsController_listExtinguishers
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Inventario de la ubicación o sede
+      tags:
+        - locations
+  /api/v1/extinguisher-types:
+    get:
+      operationId: ExtinguisherTypesController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista paginada de tipos de extintor
+      tags:
+        - catalogs
+    post:
+      operationId: ExtinguisherTypesController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExtinguisherTypeDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Crea un tipo de extintor
+      tags:
+        - catalogs
+  /api/v1/extinguisher-types/{id}:
+    get:
+      operationId: ExtinguisherTypesController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Consulta un tipo de extintor
+      tags:
+        - catalogs
+    patch:
+      operationId: ExtinguisherTypesController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExtinguisherTypeDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Edita o desactiva un tipo de extintor
+      tags:
+        - catalogs
+  /api/v1/external-parties:
+    get:
+      operationId: ExternalPartiesController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista paginada de contrapartes externas
+      tags:
+        - catalogs
+    post:
+      operationId: ExternalPartiesController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExternalPartyDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Crea una contraparte externa
+      tags:
+        - catalogs
+  /api/v1/external-parties/{id}:
+    get:
+      operationId: ExternalPartiesController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Detalle de una contraparte externa
+      tags:
+        - catalogs
+    patch:
+      operationId: ExternalPartiesController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExternalPartyDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Edita o desactiva una contraparte externa
+      tags:
+        - catalogs
+  /api/v1/extinguishers:
+    get:
+      operationId: ExtinguishersController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista paginada de extintores con filtros
+      tags:
+        - extinguishers
+    post:
+      operationId: ExtinguishersController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExtinguisherDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Alta transaccional con INGRESO inicial e idempotencia
+      tags:
+        - extinguishers
+  /api/v1/extinguishers/by-code/{assetCode}:
+    get:
+      operationId: ExtinguishersController_getByCode
+      parameters:
+        - name: assetCode
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Resuelve un extintor por su código QR o manual
+      tags:
+        - extinguishers
+  /api/v1/extinguishers/{id}:
+    get:
+      operationId: ExtinguishersController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Ficha completa del extintor
+      tags:
+        - extinguishers
+    patch:
+      operationId: ExtinguishersController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExtinguisherDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Edita campos descriptivos y técnicos con rowVersion
+      tags:
+        - extinguishers
+  /api/v1/extinguishers/{id}/condition:
+    post:
+      operationId: ExtinguishersController_changeCondition
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeConditionDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Cambia la condición técnica con motivo (SEGURIDAD/ADMIN)
+      tags:
+        - extinguishers
+  /api/v1/extinguishers/{id}/qr:
+    get:
+      operationId: ExtinguishersController_qr
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: QR PNG o SVG con el código del activo
+      tags:
+        - extinguishers
+  /api/v1/extinguishers/{id}/label:
+    get:
+      operationId: ExtinguishersController_label
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Etiqueta HTML imprimible con QR y código
+      tags:
+        - extinguishers
+  /api/v1/extinguishers/imports/dry-run:
+    post:
+      operationId: ExtinguisherImportsController_dryRun
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+                - format
+                - receivedBy
+                - documentRef
+                - reason
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Archivo CSV o JSON con las filas de la carga inicial.
+                format:
+                  type: string
+                  enum:
+                    - CSV
+                    - JSON
+                receivedBy:
+                  type: string
+                  example: Carlos Ruiz
+                documentRef:
+                  type: string
+                  example: ACTA-CARGA-2026-001
+                reason:
+                  type: string
+                  example: Carga inicial conciliada con verificación física
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Valida un archivo de carga inicial sin escribir datos
+      tags:
+        - extinguishers
+  /api/v1/extinguishers/imports:
+    post:
+      operationId: ExtinguisherImportsController_confirm
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+                - format
+                - receivedBy
+                - documentRef
+                - reason
+                - dryRunToken
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Archivo CSV o JSON con las filas de la carga inicial.
+                format:
+                  type: string
+                  enum:
+                    - CSV
+                    - JSON
+                receivedBy:
+                  type: string
+                  example: Carlos Ruiz
+                documentRef:
+                  type: string
+                  example: ACTA-CARGA-2026-001
+                reason:
+                  type: string
+                  example: Carga inicial conciliada con verificación física
+                dryRunToken:
+                  type: string
+                  description: Comprobante devuelto por el dry-run del mismo archivo y datos.
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Confirma la carga inicial con el comprobante de un dry-run previo
+      tags:
+        - extinguishers
+  /api/v1/movements:
+    get:
+      operationId: MovementsController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Historial global de movimientos con filtros
+      tags:
+        - movements
+  /api/v1/movements/{id}:
+    get:
+      operationId: MovementsController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Detalle inmutable de un movimiento
+      tags:
+        - movements
+  /api/v1/extinguishers/{id}/movements:
+    get:
+      operationId: MovementsController_listByExtinguisher
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Historial de un extintor
+      tags:
+        - movements
+    post:
+      operationId: MovementsController_create
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMovementDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Registra SALIDA, TRASLADO o RETORNO_ALMACEN
+      tags:
+        - movements
+  /api/v1/extinguishers/{id}/retire:
+    post:
+      operationId: MovementsController_retire
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetireExtinguisherDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Da de baja el extintor con evidencia obligatoria
+      tags:
+        - movements
+  /api/v1/extinguishers/{id}/adjustments:
+    post:
+      operationId: MovementsController_adjust
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustMovementDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Ajuste excepcional de colocación (ADMIN)
+      tags:
+        - movements
+  /api/v1/maintenance-orders:
+    get:
+      operationId: MaintenanceController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista órdenes de mantenimiento con filtros
+      tags:
+        - maintenance
+  /api/v1/maintenance-orders/{id}:
+    get:
+      operationId: MaintenanceController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Detalle de orden con servicios
+      tags:
+        - maintenance
+  /api/v1/extinguishers/{id}/maintenance/send:
+    post:
+      operationId: MaintenanceController_send
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendToMaintenanceDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Envía el extintor a mantenimiento externo o interno
+      tags:
+        - maintenance
+  /api/v1/maintenance-orders/{id}/services:
+    post:
+      operationId: MaintenanceController_registerService
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Registra un servicio dentro de una orden
+      tags:
+        - maintenance
+  /api/v1/extinguishers/{id}/services:
+    post:
+      operationId: MaintenanceController_registerStandaloneService
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Registra un servicio interno sin orden
+      tags:
+        - maintenance
+  /api/v1/maintenance-orders/{id}/return:
+    post:
+      operationId: MaintenanceController_returnFromMaintenance
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnFromMaintenanceDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Registra el retorno y cierra la orden
+      tags:
+        - maintenance
+  /api/v1/inspections:
+    get:
+      operationId: InspectionsController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista inspecciones con filtros
+      tags:
+        - inspections
+  /api/v1/inspections/{id}:
+    get:
+      operationId: InspectionsController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Detalle de una inspección
+      tags:
+        - inspections
+  /api/v1/extinguishers/{id}/inspections:
+    post:
+      operationId: InspectionsController_create
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInspectionDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Registra una inspección y actualiza la fecha objetivo
+      tags:
+        - inspections
+  /api/v1/dashboard/summary:
+    get:
+      operationId: DashboardController_summary
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Resumen operativo para el inicio
+      tags:
+        - dashboard
+  /api/v1/devices:
+    get:
+      operationId: DevicesController_list
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista paginada de dispositivos offline
+      tags:
+        - devices
+    post:
+      operationId: DevicesController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDeviceDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Registra un dispositivo y lo asigna a un usuario
+      tags:
+        - devices
+  /api/v1/devices/mine:
+    get:
+      operationId: DevicesController_mine
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Dispositivos asignados al usuario autenticado
+      tags:
+        - devices
+  /api/v1/devices/{id}:
+    get:
+      operationId: DevicesController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Detalle de un dispositivo
+      tags:
+        - devices
+    patch:
+      operationId: DevicesController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDeviceDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Actualiza etiqueta, asignación o estado
+      tags:
+        - devices
+  /api/v1/sync/scope:
+    get:
+      operationId: SyncController_scope
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Descarga el alcance de lectura para operar offline
+      tags:
+        - sync
+  /api/v1/sync/status:
+    get:
+      operationId: SyncController_status
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Estado de sincronización y ventana del dispositivo
+      tags:
+        - sync
+  /api/v1/sync/drafts:
+    post:
+      operationId: SyncController_drafts
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitDraftsDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Confirma un lote de borradores offline
+      tags:
+        - sync
+  /api/v1/reports/inventory:
+    get:
+      operationId: ReportsController_inventory
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Reporte de inventario por ubicación y estado
+      tags:
+        - reports
+  /api/v1/reports/movements:
+    get:
+      operationId: ReportsController_movements
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Reporte de movimientos por periodo y tipo
+      tags:
+        - reports
+  /api/v1/reports/maintenance:
+    get:
+      operationId: ReportsController_maintenance
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Reporte de órdenes de mantenimiento con sus servicios
+      tags:
+        - reports
+  /api/v1/reports/inspections:
+    get:
+      operationId: ReportsController_inspections
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Reporte de inspecciones
+      tags:
+        - reports
+  /api/v1/reports/retired:
+    get:
+      operationId: ReportsController_retired
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Reporte de bajas y ajustes con motivo
+      tags:
+        - reports
+  /api/v1/reports/{type}/export:
+    get:
+      operationId: ReportsController_export
+      parameters:
+        - name: type
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Exporta un reporte a CSV con los mismos filtros
+      tags:
+        - reports
+  /api/v1/health:
+    get:
+      operationId: HealthController_check
+      parameters: []
       responses:
         '200':
           description: El servicio está en ejecución.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HealthResponse'
+                type: object
+                required:
+                  - status
+                  - service
+                  - environment
+                  - timestamp
+                  - uptimeSeconds
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: site-backend
+                  environment:
+                    type: string
+                    example: development
+                  timestamp:
+                    type: string
+                    format: date-time
+                  uptimeSeconds:
+                    type: number
+                    example: 12
+      summary: Estado del servicio
+      tags:
+        - health
+info:
+  title: SITE API
+  description: Inventario y trazabilidad de extintores
+  version: 0.1.0
+  contact: {}
+tags: []
+servers: []
 components:
+  securitySchemes:
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
   schemas:
-    HealthResponse:
+    LoginDto:
       type: object
-      required: [status, service, environment, timestamp, uptimeSeconds]
-      properties:
-        status:
-          type: string
-          example: ok
-        service:
-          type: string
-          example: site-backend
-        environment:
-          type: string
-          enum: [development, test, production]
-        timestamp:
-          type: string
-          format: date-time
-        uptimeSeconds:
-          type: number
-          example: 12
+      properties: {}
+    ChangePasswordDto:
+      type: object
+      properties: {}
+    UpdateAlertSettingDto:
+      type: object
+      properties: {}
+    CreateUserDto:
+      type: object
+      properties: {}
+    UpdateUserDto:
+      type: object
+      properties: {}
+    ResetPasswordDto:
+      type: object
+      properties: {}
+    ReplaceRolePermissionsDto:
+      type: object
+      properties: {}
+    CreateLocationDto:
+      type: object
+      properties: {}
+    UpdateLocationDto:
+      type: object
+      properties: {}
+    CreateExtinguisherTypeDto:
+      type: object
+      properties: {}
+    UpdateExtinguisherTypeDto:
+      type: object
+      properties: {}
+    CreateExternalPartyDto:
+      type: object
+      properties: {}
+    UpdateExternalPartyDto:
+      type: object
+      properties: {}
+    CreateExtinguisherDto:
+      type: object
+      properties: {}
+    UpdateExtinguisherDto:
+      type: object
+      properties: {}
+    ChangeConditionDto:
+      type: object
+      properties: {}
+    CreateMovementDto:
+      type: object
+      properties: {}
+    RetireExtinguisherDto:
+      type: object
+      properties: {}
+    AdjustMovementDto:
+      type: object
+      properties: {}
+    SendToMaintenanceDto:
+      type: object
+      properties: {}
+    CreateServiceDto:
+      type: object
+      properties: {}
+    ReturnFromMaintenanceDto:
+      type: object
+      properties: {}
+    CreateInspectionDto:
+      type: object
+      properties: {}
+    CreateDeviceDto:
+      type: object
+      properties: {}
+    UpdateDeviceDto:
+      type: object
+      properties: {}
+    SubmitDraftsDto:
+      type: object
+      properties: {}

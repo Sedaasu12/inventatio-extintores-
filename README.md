@@ -550,6 +550,8 @@ scripts/          Verificación, reset de base de datos y rendimiento
 - `docs/reglas-de-negocio.md` — reglas del negocio.
 - `docs/modelo-entidad-relacion.md` — modelo de datos propuesto.
 - `docs/diseno-api.md` — contratos de la API.
+- `docs/api/openapi.yaml` — contrato OpenAPI generado (61 rutas, 26 esquemas);
+  regenerar con `npm run openapi:export` en `backend/`.
 - `docs/plan-implementacion.md` — fases de implementación.
 - `docs/plan-de-pruebas.md` — estrategia y casos de prueba.
 - `docs/offline.md` — operación sin conexión, cifrado local y borradores.
