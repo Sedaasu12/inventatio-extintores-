@@ -188,6 +188,7 @@ describe('AlertsListPage', () => {
     expect(content).toContain('EXT-000001');
     expect(content).toContain('Planta (UBI-000001)');
     expect(content).toContain('Próxima inspección');
+    expect(content).toContain('Retorno de mantenimiento pendiente');
     expect(content).toContain('Por vencer');
     expect(content).toContain('30 días');
     expect(content).toContain('Sin umbral');

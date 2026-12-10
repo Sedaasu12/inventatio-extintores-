@@ -11,12 +11,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { RequestContext } from '../auth/auth.service';
 import {
+  ALERT_EVENT_TYPES,
   AlertSettingValue,
   AlertStatus,
-  DUE_DATE_EVENT_TYPES,
+  RETURN_ALERT_EVENT_TYPE,
   classifyAlert,
   effectiveAlertSettings,
   emptyStatusCounts,
+  isDueDateEventType,
   localToday,
 } from './alert-policy';
 import {
@@ -58,6 +60,12 @@ interface DueDateAlertRow {
   sourceId: string;
 }
 
+interface ReturnOrderAlertRow {
+  id: string;
+  expectedReturnDate: Date | null;
+  extinguisher: { id: string; assetCode: string };
+}
+
 /**
  * Fila interna de alertas sin ubicación ni tercero: la mayor parte del coste
  * está en cargar 10 000 activos, así que la hidratación de relaciones se hace
@@ -90,7 +98,7 @@ export interface AlertSettingPayload {
 }
 
 function isValidEventType(value: string): value is DueDateEventType {
-  return (DUE_DATE_EVENT_TYPES as readonly string[]).includes(value);
+  return (ALERT_EVENT_TYPES as readonly string[]).includes(value);
 }
 
 function toSettingPayload(
@@ -347,13 +355,28 @@ export class AlertsService {
       return [];
     }
 
-    const [assets, dueDates] = await Promise.all([
-      this.loadAssets(query),
-      this.loadDueDates(
-        query,
-        effective.map((setting) => setting.eventType),
-      ),
+    const dueDateSettings = effective.filter((setting) =>
+      isDueDateEventType(setting.eventType),
+    );
+    const returnSetting = effective.find(
+      (setting) => setting.eventType === RETURN_ALERT_EVENT_TYPE,
+    );
+
+    const [assets, dueDates, returnOrders] = await Promise.all([
+      dueDateSettings.length === 0
+        ? Promise.resolve<AssetAlertRow[]>([])
+        : this.loadAssets(query),
+      dueDateSettings.length === 0
+        ? Promise.resolve<DueDateAlertRow[]>([])
+        : this.loadDueDates(
+            query,
+            dueDateSettings.map((setting) => setting.eventType),
+          ),
+      returnSetting === undefined
+        ? Promise.resolve<ReturnOrderAlertRow[]>([])
+        : this.loadReturnOrders(query),
     ]);
+
     const dueByAssetAndType = new Map<string, DueDateAlertRow>();
     for (const due of dueDates) {
       dueByAssetAndType.set(`${due.extinguisherId}:${due.eventType}`, due);
@@ -363,7 +386,7 @@ export class AlertsService {
     const result: AlertRowSeed[] = [];
 
     for (const asset of assets) {
-      for (const setting of effective) {
+      for (const setting of dueDateSettings) {
         const due = dueByAssetAndType.get(`${asset.id}:${setting.eventType}`);
         const classification = classifyAlert(
           due?.dueDate ?? null,
@@ -391,7 +414,64 @@ export class AlertsService {
       }
     }
 
+    if (returnSetting !== undefined) {
+      for (const order of returnOrders) {
+        if (order.expectedReturnDate === null) {
+          continue;
+        }
+        const classification = classifyAlert(
+          order.expectedReturnDate,
+          returnSetting.daysBefore,
+          today,
+        );
+        if (
+          query.status !== undefined &&
+          classification.status !== query.status
+        ) {
+          continue;
+        }
+        result.push({
+          extinguisherId: order.extinguisher.id,
+          assetCode: order.extinguisher.assetCode,
+          eventType: RETURN_ALERT_EVENT_TYPE,
+          dueDate: formatCalendarDate(order.expectedReturnDate),
+          status: classification.status,
+          daysRemaining: classification.daysRemaining,
+          sourceType: 'MAINTENANCE_ORDER',
+          sourceId: order.id,
+          thresholdDays: returnSetting.daysBefore,
+          thresholdConfigured: returnSetting.daysBefore !== null,
+        });
+      }
+    }
+
     return result;
+  }
+
+  /**
+   * Órdenes abiertas con fecha prevista de retorno. Las órdenes sin fecha no
+   * generan una alerta "sin fecha": la categoría solo existe cuando la orden
+   * declara cuándo debe volver.
+   */
+  private async loadReturnOrders(
+    query: ListAlertsQueryDto | AlertSummaryQueryDto,
+  ): Promise<ReturnOrderAlertRow[]> {
+    const assetWhere = this.buildAssetWhere(query);
+    const where: Prisma.MaintenanceOrderWhereInput = {
+      status: { in: ['ABIERTA', 'EN_PROVEEDOR'] },
+      expectedReturnDate: { not: null },
+    };
+    if (Object.keys(assetWhere).length > 0) {
+      where.extinguisher = assetWhere;
+    }
+    return this.prisma.maintenanceOrder.findMany({
+      where,
+      select: {
+        id: true,
+        expectedReturnDate: true,
+        extinguisher: { select: { id: true, assetCode: true } },
+      },
+    });
   }
 
   /** Carga solo las columnas necesarias para clasificar y ordenar alertas. */

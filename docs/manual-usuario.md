@@ -261,6 +261,8 @@ periodos.
 vencida, por vencer o vigente, según los umbrales configurados.
 
 - Filtre por categoría, estado, ubicación, código y orden.
+- **Retorno de mantenimiento pendiente** usa la fecha prevista de la orden
+  abierta; una orden sin esa fecha o ya cerrada no genera alerta.
 - **Sin fecha configurada** significa que falta el dato; no es un vencimiento.
 - **Sin umbral** significa que el administrador no definió días de anticipación.
 - Abra la ficha desde la alerta para revisar o corregir el dato de origen.

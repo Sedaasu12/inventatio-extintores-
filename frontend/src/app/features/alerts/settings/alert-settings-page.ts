@@ -14,14 +14,14 @@ import { AppDatePipe } from '../../../core/i18n/date.pipe';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import {
-  DUE_DATE_LABEL_KEYS,
-  DueDateEventType,
+  ALERT_EVENT_LABEL_KEYS,
+  AlertEventType,
 } from '../../extinguishers/extinguisher.models';
 import { AlertsApi } from '../alerts.api';
 import { AlertSetting } from '../alerts.models';
 
 interface SettingRow {
-  eventType: DueDateEventType;
+  eventType: AlertEventType;
   form: FormGroup<{
     enabled: FormControl<boolean>;
     /** `<input type="number">` entrega números; vacío llega como cadena. */
@@ -50,11 +50,11 @@ export class AlertSettingsPage {
   readonly errorMessage = signal<string | null>(null);
   readonly settings = signal<AlertSetting[]>([]);
   readonly rows = signal<SettingRow[]>([]);
-  readonly savingType = signal<DueDateEventType | null>(null);
-  readonly savedType = signal<DueDateEventType | null>(null);
+  readonly savingType = signal<AlertEventType | null>(null);
+  readonly savedType = signal<AlertEventType | null>(null);
   readonly savingError = signal<string | null>(null);
 
-  readonly dirtyTypes = signal<ReadonlySet<DueDateEventType>>(new Set());
+  readonly dirtyTypes = signal<ReadonlySet<AlertEventType>>(new Set());
 
   constructor() {
     this.load();
@@ -64,15 +64,15 @@ export class AlertSettingsPage {
     this.load();
   }
 
-  labelKey(eventType: DueDateEventType): TranslationKey {
-    return DUE_DATE_LABEL_KEYS[eventType];
+  labelKey(eventType: AlertEventType): TranslationKey {
+    return ALERT_EVENT_LABEL_KEYS[eventType];
   }
 
-  fieldId(eventType: DueDateEventType, field: string): string {
+  fieldId(eventType: AlertEventType, field: string): string {
     return `${field}-${eventType}`;
   }
 
-  settingFor(eventType: DueDateEventType): AlertSetting | undefined {
+  settingFor(eventType: AlertEventType): AlertSetting | undefined {
     return this.settings().find((item) => item.eventType === eventType);
   }
 
@@ -81,11 +81,11 @@ export class AlertSettingsPage {
     return control.invalid && (control.touched || control.dirty);
   }
 
-  isDirty(eventType: DueDateEventType): boolean {
+  isDirty(eventType: AlertEventType): boolean {
     return this.dirtyTypes().has(eventType);
   }
 
-  isSaving(eventType: DueDateEventType): boolean {
+  isSaving(eventType: AlertEventType): boolean {
     return this.savingType() === eventType;
   }
 
@@ -193,7 +193,7 @@ export class AlertSettingsPage {
     return row;
   }
 
-  private markDirty(eventType: DueDateEventType): void {
+  private markDirty(eventType: AlertEventType): void {
     this.dirtyTypes.update((current) => {
       const next = new Set(current);
       next.add(eventType);
@@ -201,7 +201,7 @@ export class AlertSettingsPage {
     });
   }
 
-  private clearDirty(eventType: DueDateEventType): void {
+  private clearDirty(eventType: AlertEventType): void {
     this.dirtyTypes.update((current) => {
       const next = new Set(current);
       next.delete(eventType);

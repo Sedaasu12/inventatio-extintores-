@@ -599,11 +599,13 @@ GET /api/v1/alerts?eventType=INSPECCION&status=POR_VENCER&page=1&pageSize=20
 }
 ```
 
-`status` admitido: `VENCIDO`, `POR_VENCER`, `VIGENTE`, `SIN_FECHA_CONFIGURADA`. `eventType`: `EQUIPO`, `INSPECCION`, `MANTENIMIENTO`, `RECARGA`, `PRUEBA_HIDROSTATICA`.
+`status` admitido: `VENCIDO`, `POR_VENCER`, `VIGENTE`, `SIN_FECHA_CONFIGURADA`. `eventType`: `EQUIPO`, `INSPECCION`, `MANTENIMIENTO`, `RECARGA`, `PRUEBA_HIDROSTATICA`, `RETORNO_MANTENIMIENTO`.
 
 > Para `EQUIPO`, la fecha objetivo es la más temprana entre la documentada (`manufacturerExpiryDate`) y la calculada (`manufactureDate + usefulLifeYears`) cuando ambas existen (D-12). Si no hay ninguna, la categoría queda `SIN_FECHA_CONFIGURADA`.
 
 > **Sin cálculo de intervalos (D-11):** las categorías `INSPECCION`, `MANTENIMIENTO`, `RECARGA` y `PRUEBA_HIDROSTATICA` usan solo el `nextDueDate` indicado; el servidor no calcula la próxima fecha sumando periodos. Si no se indica, la categoría queda sin fecha.
+
+> **Retornos pendientes (fase 2C):** `RETORNO_MANTENIMIENTO` se calcula desde la fecha prevista de una orden de mantenimiento `ABIERTA` o `EN_PROVEEDOR` con `expectedReturnDate`. No vive en `due_dates`: `sourceType` es `MAINTENANCE_ORDER` y `sourceId` es el identificador de la orden. Una orden sin fecha prevista no genera fila y las órdenes cerradas o canceladas nunca aparecen. El estado y el umbral siguen las mismas reglas que las demás categorías.
 
 > **Implementación (fase 7A):** están disponibles `GET /alerts`, `GET /alerts/summary`, `GET /alert-settings` y `PUT /alert-settings/:eventType`.
 >
@@ -611,6 +613,7 @@ GET /api/v1/alerts?eventType=INSPECCION&status=POR_VENCER&page=1&pageSize=20
 > - **Cálculo:** `daysRemaining` se mide contra el día calendario en `America/Lima`. Sin umbral configurado no se genera `POR_VENCER`; una fecha de ayer es `VENCIDO` y la de hoy sin umbral es `VIGENTE`.
 > - **Configuración:** una categoría sin fila en `alert_settings` se presenta habilitada y con `daysBefore = null`; `daysBefore` admite entero ≥ 0 o `null`, y `enabled` booleano. Cada cambio se audita como `ALERT_SETTING_UPDATED` dentro de la misma transacción que el upsert.
 > - **Categorías deshabilitadas:** se excluyen de `/alerts`, de `/alerts/summary` y del dashboard, incluida su variante `SIN_FECHA_CONFIGURADA`.
+> - **Retorno de mantenimiento (fase 2C):** la categoría reutiliza `expectedReturnDate` de la orden abierta y admite `enabled` y `daysBefore` como las demás. No se crean filas para órdenes sin fecha prevista ni para órdenes cerradas o canceladas.
 > - **Sin persistencia:** las alertas se calculan en cada consulta; no se guardan filas ni se duplican al repetir la petición.
 
 #### Dashboard

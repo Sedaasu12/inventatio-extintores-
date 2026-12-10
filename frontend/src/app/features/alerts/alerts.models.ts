@@ -1,8 +1,10 @@
 import type { TranslationKey } from '../../core/i18n/es-PE';
 import type { StatusTone } from '../../shared/components/status-chip/status-chip';
-import type {
-  DueDateEventType,
-  ListMeta,
+import {
+  ALERT_EVENT_LABEL_KEYS,
+  ALERT_EVENT_TYPES,
+  type AlertEventType,
+  type ListMeta,
 } from '../extinguishers/extinguisher.models';
 import {
   ALERT_STATUSES,
@@ -13,26 +15,20 @@ import {
 } from '../dashboard/dashboard.models';
 
 export {
+  ALERT_EVENT_LABEL_KEYS,
+  ALERT_EVENT_TYPES,
   ALERT_STATUSES,
   ALERT_STATUS_LABEL_KEYS,
+  type AlertEventType,
   type AlertStatus,
   type AlertStatusCounts,
 };
-
-/** Categorías que el motor de alertas calcula (D-11). */
-export const ALERT_EVENT_TYPES = [
-  'EQUIPO',
-  'INSPECCION',
-  'MANTENIMIENTO',
-  'RECARGA',
-  'PRUEBA_HIDROSTATICA',
-] as const satisfies readonly DueDateEventType[];
 
 export function isAlertStatus(value: string): value is AlertStatus {
   return (ALERT_STATUSES as readonly string[]).includes(value);
 }
 
-export function isAlertEventType(value: string): value is DueDateEventType {
+export function isAlertEventType(value: string): value is AlertEventType {
   return (ALERT_EVENT_TYPES as readonly string[]).includes(value);
 }
 
@@ -81,7 +77,7 @@ export interface AlertRow {
   assetCode: string;
   location: { id: string; code: string; name: string } | null;
   externalParty: { id: string; code: string; name: string } | null;
-  eventType: DueDateEventType;
+  eventType: AlertEventType;
   dueDate: string | null;
   status: AlertStatus;
   daysRemaining: number | null;
@@ -102,7 +98,7 @@ export interface AlertSummaryResponse {
 }
 
 export interface AlertFilters {
-  eventType: DueDateEventType | '';
+  eventType: AlertEventType | '';
   status: AlertStatus | '';
   locationId: string;
   assetCode: string;
@@ -124,7 +120,7 @@ export function defaultAlertFilters(): AlertFilters {
 }
 
 export interface AlertSetting {
-  eventType: DueDateEventType;
+  eventType: AlertEventType;
   daysBefore: number | null;
   enabled: boolean;
   updatedAt: string | null;

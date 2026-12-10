@@ -1,7 +1,10 @@
 import {
+  ALERT_EVENT_TYPES,
+  DUE_DATE_EVENT_TYPES,
   classifyAlert,
   daysUntil,
   effectiveAlertSettings,
+  isDueDateEventType,
   localToday,
 } from './alert-policy';
 
@@ -66,12 +69,31 @@ describe('alert-policy', () => {
   describe('effectiveAlertSettings', () => {
     it('T-ALE-17: una categoría sin fila queda habilitada y sin umbral', () => {
       const settings = effectiveAlertSettings([]);
-      expect(settings).toHaveLength(5);
+      expect(settings).toHaveLength(ALERT_EVENT_TYPES.length);
+      expect(settings).toHaveLength(6);
       for (const setting of settings) {
         expect(setting.daysBefore).toBeNull();
         expect(setting.enabled).toBe(true);
         expect(setting.updatedAt).toBeNull();
       }
+    });
+
+    it('incluye el retorno de mantenimiento entre las categorías configurables', () => {
+      const settings = effectiveAlertSettings([]);
+      const returnSetting = settings.find(
+        (setting) => setting.eventType === 'RETORNO_MANTENIMIENTO',
+      );
+
+      expect(returnSetting).toEqual({
+        eventType: 'RETORNO_MANTENIMIENTO',
+        daysBefore: null,
+        enabled: true,
+        updatedAt: null,
+        updatedById: null,
+      });
+      expect(DUE_DATE_EVENT_TYPES).not.toContain('RETORNO_MANTENIMIENTO');
+      expect(isDueDateEventType('RETORNO_MANTENIMIENTO')).toBe(false);
+      expect(isDueDateEventType('RECARGA')).toBe(true);
     });
 
     it('respeta las filas existentes y completa las ausentes', () => {

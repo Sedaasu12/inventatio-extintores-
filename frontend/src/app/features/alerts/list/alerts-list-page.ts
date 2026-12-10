@@ -27,8 +27,8 @@ import type { StatusTone } from '../../../shared/components/status-chip/status-c
 import { StatusChipComponent } from '../../../shared/components/status-chip/status-chip';
 import { ExtinguishersApi } from '../../extinguishers/extinguishers.api';
 import {
-  DUE_DATE_LABEL_KEYS,
-  DueDateEventType,
+  ALERT_EVENT_LABEL_KEYS,
+  AlertEventType,
   ListMeta,
   LocationNode,
 } from '../../extinguishers/extinguisher.models';
@@ -54,7 +54,7 @@ import {
 
 const EVENT_TYPE_OPTIONS = ALERT_EVENT_TYPES.map((value) => ({
   value,
-  labelKey: DUE_DATE_LABEL_KEYS[value],
+  labelKey: ALERT_EVENT_LABEL_KEYS[value],
 }));
 
 const STATUS_OPTIONS = ALERT_STATUSES.map((value) => ({
@@ -292,7 +292,7 @@ export class AlertsListPage {
 
   applyFilters(): void {
     const value = this.form.getRawValue();
-    const eventType: DueDateEventType | '' = isAlertEventType(value.eventType)
+    const eventType: AlertEventType | '' = isAlertEventType(value.eventType)
       ? value.eventType
       : '';
     const status: AlertStatus | '' = isAlertStatus(value.status)
@@ -340,8 +340,8 @@ export class AlertsListPage {
     return alertStatusTone(status);
   }
 
-  eventTypeKey(eventType: DueDateEventType): TranslationKey {
-    return DUE_DATE_LABEL_KEYS[eventType];
+  eventTypeKey(eventType: AlertEventType): TranslationKey {
+    return ALERT_EVENT_LABEL_KEYS[eventType];
   }
 
   placement(row: AlertRow): string {

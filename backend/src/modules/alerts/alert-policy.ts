@@ -5,8 +5,9 @@ import { dateInTimeZone } from '../../common/time/calendar';
  * Reglas puras de alertas (fase 7).
  *
  * Las alertas no se persisten: se calculan de forma determinista desde
- * `due_dates`, el estado del activo y los umbrales configurados. Sin umbral no
- * existe `POR_VENCER` (D-11 / BR-125).
+ * `due_dates`, la fecha prevista de retorno de órdenes abiertas, el estado del
+ * activo y los umbrales configurados. Sin umbral no existe `POR_VENCER`
+ * (D-11 / BR-125).
  */
 
 export const ALERT_STATUSES = [
@@ -18,6 +19,7 @@ export const ALERT_STATUSES = [
 
 export type AlertStatus = (typeof ALERT_STATUSES)[number];
 
+/** Categorías respaldadas por una fila de `due_dates`. */
 export const DUE_DATE_EVENT_TYPES = [
   'EQUIPO',
   'INSPECCION',
@@ -25,6 +27,24 @@ export const DUE_DATE_EVENT_TYPES = [
   'RECARGA',
   'PRUEBA_HIDROSTATICA',
 ] as const satisfies readonly DueDateEventType[];
+
+/**
+ * Categoría calculada desde la fecha prevista de retorno de una orden de
+ * mantenimiento abierta. No vive en `due_dates` porque la fuente es la orden.
+ */
+export const RETURN_ALERT_EVENT_TYPE = 'RETORNO_MANTENIMIENTO' as const;
+
+/** Categorías configurables y calculadas por el motor de alertas. */
+export const ALERT_EVENT_TYPES = [
+  ...DUE_DATE_EVENT_TYPES,
+  RETURN_ALERT_EVENT_TYPE,
+] as const satisfies readonly DueDateEventType[];
+
+export function isDueDateEventType(
+  eventType: DueDateEventType,
+): eventType is (typeof DUE_DATE_EVENT_TYPES)[number] {
+  return (DUE_DATE_EVENT_TYPES as readonly string[]).includes(eventType);
+}
 
 export interface AlertSettingValue {
   eventType: DueDateEventType;
@@ -49,7 +69,7 @@ export interface AlertSettingRow {
 export function effectiveAlertSettings(
   rows: AlertSettingRow[],
 ): AlertSettingValue[] {
-  return DUE_DATE_EVENT_TYPES.map((eventType) => {
+  return ALERT_EVENT_TYPES.map((eventType) => {
     const row = rows.find((candidate) => candidate.eventType === eventType);
     if (row === undefined) {
       return {

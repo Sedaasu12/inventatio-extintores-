@@ -46,6 +46,13 @@ const SETTINGS: AlertSetting[] = [
     updatedAt: null,
     updatedBy: null,
   },
+  {
+    eventType: 'RETORNO_MANTENIMIENTO',
+    daysBefore: null,
+    enabled: true,
+    updatedAt: null,
+    updatedBy: null,
+  },
 ];
 
 class AlertsApiStub {
@@ -86,7 +93,7 @@ function text(fixture: ComponentFixture<AlertSettingsPage>): string {
 }
 
 describe('AlertSettingsPage', () => {
-  it('lista las cinco categorías con su configuración guardada', () => {
+  it('lista las seis categorías con su configuración guardada', () => {
     const { fixture, page } = setup();
     const content = text(fixture);
 
@@ -96,8 +103,10 @@ describe('AlertSettingsPage', () => {
       'MANTENIMIENTO',
       'RECARGA',
       'PRUEBA_HIDROSTATICA',
+      'RETORNO_MANTENIMIENTO',
     ]);
     expect(content).toContain('Vencimiento del equipo');
+    expect(content).toContain('Retorno de mantenimiento pendiente');
     expect(content).toContain('Ana Admin');
     expect(content).toContain('Sin cambios registrados');
 

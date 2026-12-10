@@ -321,14 +321,19 @@ describe('Dashboard (e2e)', () => {
       data: Array<{ eventType: string; total: number }>;
     };
     expect(body.alerts.totals).toEqual(alertsBody.totals);
-    expect(body.alerts.byEventType).toHaveLength(5);
+    expect(body.alerts.byEventType).toHaveLength(6);
     const totalAlerts = Object.values(body.alerts.totals).reduce(
       (sum, value) => sum + value,
       0,
     );
-    expect(totalAlerts).toBe(15);
-    expect(body.alerts.totals.VENCIDO).toBe(1);
+    expect(totalAlerts).toBe(16);
+    expect(body.alerts.totals.VENCIDO).toBe(2);
     expect(body.alerts.totals.VIGENTE).toBe(3);
+    expect(
+      body.alerts.byEventType.find(
+        (entry) => entry.eventType === 'RETORNO_MANTENIMIENTO',
+      ),
+    ).toMatchObject({ total: 1, counts: { VENCIDO: 1 } });
   });
 
   it('T-DASH-02: exige autenticación y el permiso dashboard.read', async () => {

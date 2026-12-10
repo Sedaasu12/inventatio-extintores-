@@ -305,6 +305,11 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-ALE-17 | Integración | Instalación sin umbrales sembrados | `alert_settings.days_before` nulo; no aparecen `POR_VENCER`. | D-11 / BR-125A |
 | T-ALE-18 | Integración | Consultar alertas con cualquier rol que tenga `alerts.read` | Las alertas se ven en la app; no se genera correo, WhatsApp ni SMS. | D-20 / BR-131A |
 | T-ALE-19 | Integración | Buscar endpoint de suscripción o envío de alertas | 404; el MVP no expone canal externo. | D-20 / BR-131A |
+| T-ALE-20 | Integración | Paginar y ordenar alertas | El servidor pagina y ordena; filtros inválidos responden 422. | RF-ALE-06 |
+| T-ALE-21 | Integración | Orden abierta con retorno previsto vencido | Fila `RETORNO_MANTENIMIENTO` con `expectedReturnDate`, `VENCIDO` y `sourceType = MAINTENANCE_ORDER`. | RF-MAN-07 |
+| T-ALE-22 | Integración | Umbral de retorno y categoría deshabilitada | Reclasifica a `POR_VENCER` sin cambiar la fecha de la orden; al deshabilitar desaparece. | D-11 / BR-130 |
+| T-ALE-23 | Integración | Orden sin fecha prevista o cerrada | No genera alerta de retorno. | RF-MAN-07 |
+| T-ALE-24 | Integración | Configuración de retorno sin fila | Se expone habilitada y sin umbral, como las demás categorías. | D-11 / BR-125A |
 
 ### 4.9 Dashboard, reportes y auditoría
 

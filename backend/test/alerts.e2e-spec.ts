@@ -31,6 +31,8 @@ interface AlertRow {
   dueDate: string | null;
   status: string;
   daysRemaining: number | null;
+  sourceType: string | null;
+  sourceId: string | null;
   thresholdDays: number | null;
   thresholdConfigured: boolean;
 }
@@ -60,6 +62,7 @@ interface AlertSettingView {
 interface Catalog {
   typeId: string;
   warehouseA: string;
+  providerId: string;
 }
 
 const EVENT_TYPES = [
@@ -69,6 +72,14 @@ const EVENT_TYPES = [
   'RECARGA',
   'PRUEBA_HIDROSTATICA',
 ] as const;
+
+const ALERT_EVENT_TYPES = [...EVENT_TYPES, 'RETORNO_MANTENIMIENTO'] as const;
+
+interface MaintenanceBody {
+  maintenanceOrder: { id: string; openedAt: string };
+  movement: { movedAt: string };
+  extinguisher: { rowVersion: number };
+}
 
 /** Fecha calendario de hoy en `America/Lima`, sin depender de la zona del servidor. */
 function limaToday(): string {
@@ -182,6 +193,36 @@ describe('Alertas y umbrales (e2e)', () => {
     return (response.body as AlertListBody).data;
   };
 
+  const laterInstant = (created: AltaBody, seconds: number): string => {
+    const base = Math.max(
+      new Date(created.movement.movedAt).getTime(),
+      new Date(created.extinguisher.createdAt).getTime(),
+    );
+    return new Date(base + seconds * 1000).toISOString();
+  };
+
+  const sendToMaintenance = async (
+    created: AltaBody,
+    expectedReturnDate?: string,
+  ): Promise<MaintenanceBody> => {
+    const response = await request(server)
+      .post(`/api/v1/extinguishers/${created.id}/maintenance/send`)
+      .set('Authorization', `Bearer ${almacenToken}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        providerId: catalog.providerId,
+        expectedReturnDate,
+        movedAt: laterInstant(created, 1),
+        authorizedBy: 'María López',
+        deliveredBy: 'Juan Pérez',
+        reason: 'Mantenimiento anual y recarga',
+        documentRef: 'GUIA-2026-0100',
+        rowVersion: created.extinguisher.rowVersion,
+      })
+      .expect(201);
+    return response.body as MaintenanceBody;
+  };
+
   const putSetting = (
     token: string,
     eventType: string,
@@ -241,7 +282,17 @@ describe('Alertas y umbrales (e2e)', () => {
       },
     });
 
-    catalog = { typeId, warehouseA };
+    const providerId = randomUUID();
+    await prisma.externalParty.create({
+      data: {
+        id: providerId,
+        code: 'PRV-MANT-001',
+        name: 'Taller de mantenimiento',
+        partyType: 'PROVEEDOR_MANTENIMIENTO',
+      },
+    });
+
+    catalog = { typeId, warehouseA, providerId };
   });
 
   afterAll(async () => {
@@ -502,7 +553,7 @@ describe('Alertas y umbrales (e2e)', () => {
       .expect(200);
     const settings = (settingsResponse.body as { data: AlertSettingView[] })
       .data;
-    expect(settings).toHaveLength(EVENT_TYPES.length);
+    expect(settings).toHaveLength(ALERT_EVENT_TYPES.length);
     for (const setting of settings) {
       expect(setting.daysBefore).toBeNull();
       expect(setting.enabled).toBe(true);
@@ -528,6 +579,129 @@ describe('Alertas y umbrales (e2e)', () => {
       const response = await listAlerts(token).expect(200);
       expect((response.body as AlertListBody).meta.total).toBeGreaterThan(0);
     }
+  });
+
+  it('T-ALE-21: una orden abierta con retorno vencido genera una alerta calculada', async () => {
+    const created = await createExtinguisher();
+    const expectedReturnDate = addDays(limaToday(), -2);
+    const sent = await sendToMaintenance(created, expectedReturnDate);
+
+    const rows = await alertsOf(adminToken, {
+      eventType: 'RETORNO_MANTENIMIENTO',
+      assetCode: created.assetCode,
+    });
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      extinguisherId: created.id,
+      assetCode: created.assetCode,
+      eventType: 'RETORNO_MANTENIMIENTO',
+      dueDate: expectedReturnDate,
+      status: 'VENCIDO',
+      daysRemaining: -2,
+      sourceType: 'MAINTENANCE_ORDER',
+      sourceId: sent.maintenanceOrder.id,
+      thresholdDays: null,
+      thresholdConfigured: false,
+    });
+
+    const summary = await request(server)
+      .get('/api/v1/alerts/summary')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const entry = (summary.body as AlertSummaryBody).data.find(
+      (candidate) => candidate.eventType === 'RETORNO_MANTENIMIENTO',
+    );
+    expect(entry?.counts.VENCIDO).toBe(1);
+    expect(entry?.total).toBe(1);
+  });
+
+  it('T-ALE-22: el umbral de retorno reclasifica la fecha y la categoría se puede deshabilitar', async () => {
+    const created = await createExtinguisher();
+    const expectedReturnDate = addDays(limaToday(), 3);
+    await sendToMaintenance(created, expectedReturnDate);
+
+    const before = await alertsOf(adminToken, {
+      eventType: 'RETORNO_MANTENIMIENTO',
+      assetCode: created.assetCode,
+    });
+    expect(before).toHaveLength(1);
+    expect(before[0].status).toBe('VIGENTE');
+    expect(before[0].daysRemaining).toBe(3);
+
+    const updated = await putSetting(adminToken, 'RETORNO_MANTENIMIENTO', {
+      daysBefore: 5,
+    }).expect(200);
+    expect((updated.body as AlertSettingView).daysBefore).toBe(5);
+
+    const after = await alertsOf(adminToken, {
+      eventType: 'RETORNO_MANTENIMIENTO',
+      assetCode: created.assetCode,
+    });
+    expect(after[0].status).toBe('POR_VENCER');
+    expect(after[0].thresholdDays).toBe(5);
+    expect(after[0].thresholdConfigured).toBe(true);
+    expect(after[0].dueDate).toBe(expectedReturnDate);
+
+    await putSetting(adminToken, 'RETORNO_MANTENIMIENTO', {
+      enabled: false,
+    }).expect(200);
+    expect(
+      await alertsOf(adminToken, {
+        eventType: 'RETORNO_MANTENIMIENTO',
+        assetCode: created.assetCode,
+      }),
+    ).toHaveLength(0);
+  });
+
+  it('T-ALE-23: las órdenes sin fecha prevista o ya cerradas no generan alertas de retorno', async () => {
+    const withoutDate = await createExtinguisher();
+    await sendToMaintenance(withoutDate);
+
+    const open = await createExtinguisher();
+    const sent = await sendToMaintenance(open, addDays(limaToday(), -1));
+
+    let rows = await alertsOf(adminToken, {
+      eventType: 'RETORNO_MANTENIMIENTO',
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].extinguisherId).toBe(open.id);
+
+    await prisma.maintenanceOrder.update({
+      where: { id: sent.maintenanceOrder.id },
+      data: { status: 'CERRADA', closedAt: new Date() },
+    });
+
+    rows = await alertsOf(adminToken, {
+      eventType: 'RETORNO_MANTENIMIENTO',
+    });
+    expect(rows).toHaveLength(0);
+
+    expect(
+      await alertsOf(adminToken, {
+        eventType: 'RETORNO_MANTENIMIENTO',
+        assetCode: withoutDate.assetCode,
+      }),
+    ).toHaveLength(0);
+  });
+
+  it('T-ALE-24: la configuración de retorno se expone con los valores predeterminados', async () => {
+    const response = await request(server)
+      .get('/api/v1/alert-settings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const settings = (response.body as { data: AlertSettingView[] }).data;
+    const returnSetting = settings.find(
+      (setting) => setting.eventType === 'RETORNO_MANTENIMIENTO',
+    );
+
+    expect(returnSetting).toEqual({
+      eventType: 'RETORNO_MANTENIMIENTO',
+      daysBefore: null,
+      enabled: true,
+      updatedAt: null,
+      updatedBy: null,
+    });
   });
 
   it('T-ALE-19: no existe endpoint externo de suscripción o envío de alertas', async () => {

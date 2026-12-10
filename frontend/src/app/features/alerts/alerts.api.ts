@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import type { QueryValue } from '../../core/api/api-client';
-import type { DueDateEventType } from '../extinguishers/extinguisher.models';
 import type {
+  AlertEventType,
   AlertFilters,
   AlertListResponse,
   AlertSettingsResponse,
@@ -44,7 +44,7 @@ export class AlertsApi {
   }
 
   updateSetting(
-    eventType: DueDateEventType,
+    eventType: AlertEventType,
     payload: UpdateAlertSettingPayload,
   ): Observable<unknown> {
     return this.api.put<unknown>(

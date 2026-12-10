@@ -103,6 +103,7 @@ enum DueDateEventType {
   MANTENIMIENTO
   RECARGA
   PRUEBA_HIDROSTATICA
+  RETORNO_MANTENIMIENTO
 }
 
 enum DueDateSourceType {

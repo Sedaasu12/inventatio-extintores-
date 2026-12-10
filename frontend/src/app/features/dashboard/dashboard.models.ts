@@ -1,6 +1,6 @@
 import type { TranslationKey } from '../../core/i18n/es-PE';
 import type {
-  DueDateEventType,
+  AlertEventType,
   LocationType,
   LogisticsStatus,
   MaintenanceOrderStatus,
@@ -36,7 +36,7 @@ export interface DashboardLocationCount {
 }
 
 export interface DashboardEventTypeSummary {
-  eventType: DueDateEventType;
+  eventType: AlertEventType;
   counts: AlertStatusCounts;
   total: number;
 }

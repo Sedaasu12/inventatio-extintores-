@@ -15,15 +15,15 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { type StatusTone } from '../../shared/components/status-chip/status-chip';
 import { conditionTone, logisticsTone } from '../extinguishers/extinguisher-status';
 import {
+  ALERT_EVENT_LABEL_KEYS,
   CONDITION_LABEL_KEYS,
-  DUE_DATE_LABEL_KEYS,
   LOCATION_TYPE_LABEL_KEYS,
   LOGISTICS_LABEL_KEYS,
   LOGISTICS_STATUSES,
   MAINTENANCE_STATUS_LABEL_KEYS,
   PLACEMENT_LABEL_KEYS,
   TECHNICAL_CONDITIONS,
-  type DueDateEventType,
+  type AlertEventType,
   type LocationType,
   type LogisticsStatus,
   type MaintenanceOrderStatus,
@@ -198,8 +198,8 @@ export class DashboardPage {
     this.load();
   }
 
-  dueDateKey(eventType: DueDateEventType): TranslationKey {
-    return DUE_DATE_LABEL_KEYS[eventType];
+  dueDateKey(eventType: AlertEventType): TranslationKey {
+    return ALERT_EVENT_LABEL_KEYS[eventType];
   }
 
   locationTypeKey(type: LocationType): TranslationKey {

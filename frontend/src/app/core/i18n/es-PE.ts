@@ -233,6 +233,8 @@ export const ES_PE = {
   'alerts.sort.assetCodeDesc': 'Código (Z-A)',
   'alerts.sort.statusAsc': 'Estado (A-Z)',
   'alerts.sort.statusDesc': 'Estado (Z-A)',
+  'alerts.eventType.RETORNO_MANTENIMIENTO':
+    'Retorno de mantenimiento pendiente',
   'alerts.settings.back': 'Volver a alertas',
   'alerts.settings.title': 'Umbrales de alerta',
   'alerts.settings.subtitle':

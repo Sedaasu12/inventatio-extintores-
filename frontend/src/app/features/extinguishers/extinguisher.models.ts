@@ -62,6 +62,21 @@ export const DUE_DATE_EVENT_TYPES = [
 
 export type DueDateEventType = (typeof DUE_DATE_EVENT_TYPES)[number];
 
+/**
+ * Categorías del motor de alertas. `RETORNO_MANTENIMIENTO` se calcula desde la
+ * fecha prevista de una orden abierta, no desde `due_dates`.
+ */
+export const ALERT_EVENT_TYPES = [
+  'EQUIPO',
+  'INSPECCION',
+  'MANTENIMIENTO',
+  'RECARGA',
+  'PRUEBA_HIDROSTATICA',
+  'RETORNO_MANTENIMIENTO',
+] as const;
+
+export type AlertEventType = (typeof ALERT_EVENT_TYPES)[number];
+
 export type DueDateSourceType =
   | 'EXTINGUISHER'
   | 'INSPECTION'
@@ -277,6 +292,11 @@ export const DUE_DATE_LABEL_KEYS: Record<DueDateEventType, TranslationKey> = {
   MANTENIMIENTO: 'extinguisher.dueDate.MANTENIMIENTO',
   RECARGA: 'extinguisher.dueDate.RECARGA',
   PRUEBA_HIDROSTATICA: 'extinguisher.dueDate.PRUEBA_HIDROSTATICA',
+};
+
+export const ALERT_EVENT_LABEL_KEYS: Record<AlertEventType, TranslationKey> = {
+  ...DUE_DATE_LABEL_KEYS,
+  RETORNO_MANTENIMIENTO: 'alerts.eventType.RETORNO_MANTENIMIENTO',
 };
 
 export const INSPECTION_RESULT_LABEL_KEYS: Record<

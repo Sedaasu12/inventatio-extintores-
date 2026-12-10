@@ -906,7 +906,7 @@ npm run lint && npm run typecheck && npm run build
 
 - **Reglas puras:** `alert-policy.ts` clasifica cada fecha con `VENCIDO` (`daysRemaining < 0`), `POR_VENCER` (solo con umbral configurado), `VIGENTE` y `SIN_FECHA_CONFIGURADA`; `EQUIPO` lee la proyección `due_dates`, que ya resuelve la fecha documentada/calculada más temprana.
 - **API:** `AlertsModule` expone `GET /alerts`, `GET /alerts/summary`, `GET /alert-settings` (`alerts.read`) y `PUT /alert-settings/:eventType` (`alerts.settings`). Los umbrales sin fila se devuelven habilitados y con `daysBefore = null`; nunca se siembran valores.
-- **Cálculo y volumen:** las filas se ensamblan en memoria sobre el volumen D-22 (10k activos × 5 categorías) y se ordenan/paginan en el servidor; no se persisten alertas. La fase 12C separó la carga de fechas de la de activos (`loadDueDates`) e hidrata ubicación y tercero solo para la página, para cumplir T-PER-04 sin cambiar el contrato.
+- **Cálculo y volumen:** las filas se ensamblan en memoria sobre el volumen D-22 (10k activos × 5 fechas documentadas, más las órdenes abiertas con retorno previsto) y se ordenan/paginan en el servidor; no se persisten alertas. La fase 12C separó la carga de fechas de la de activos (`loadDueDates`) e hidrata ubicación y tercero solo para la página, para cumplir T-PER-04 sin cambiar el contrato.
 - **Bajas y categorías deshabilitadas:** las bajas se excluyen por defecto (`includeRetired=true` las incluye) y una categoría deshabilitada desaparece de listado y resumen.
 - **Auditoría:** cada cambio de umbral registra `ALERT_SETTING_UPDATED` con el estado anterior y posterior en la misma transacción.
 - **Verificación:** 137 unitarias y 13 e2e nuevas de alertas en verde; lint, typecheck y build sin errores.
@@ -1443,7 +1443,7 @@ npm run e2e
   `status`, de modo que los cuatro contadores muestran la distribución completa y
   no un único estado. La pantalla explica esa decisión.
 - **Configuración:** `/app/alertas/configuracion` (`alerts.settings`) lista las
-  cinco categorías con `enabled` y `daysBefore`. Dejar los días vacíos envía
+  seis categorías con `enabled` y `daysBefore`. Dejar los días vacíos envía
   `null` y desactiva "por vencer" para esa categoría; no se siembran periodos
   (D-11). Cada fila se guarda por separado y muestra la última actualización y su
   autor; el botón queda deshabilitado hasta que la fila cambia y un guardado
@@ -2131,7 +2131,7 @@ Cada puerta requiere evidencia de pruebas y revisión de los documentos actualiz
 - Cabecera de lote con documento único (la selección múltiple ya está en el MVP con movimientos individuales, D-25).
 - Catálogo administrable de condiciones.
 - Corrección de inspecciones/servicios desde UI.
-- Alertas de retornos pendientes.
+- Alertas de retornos pendientes (entregado en la fase 2C).
 - Reportes de costos.
 - Multi-tenant.
 - SSO.
@@ -2262,3 +2262,106 @@ se regenera con `npm run openapi:export` después de cambiar el DTO.
 ### Pendiente
 
 - No se añaden logo, firmas ni plantilla oficial sin una decisión del propietario.
+
+---
+
+## 21. Segunda fase - alertas de retornos pendientes (2C)
+
+### Objetivo
+
+Incorporar al motor de alertas las órdenes de mantenimiento abiertas cuya fecha
+prevista de retorno ya pasó o está por llegar, reutilizando `expectedReturnDate`
+y los umbrales configurables. No se añade una regla reglamentaria ni se persiste
+una fecha nueva.
+
+### Decisiones aplicadas
+
+- **Fuente:** la categoría `RETORNO_MANTENIMIENTO` se calcula desde la orden de
+  mantenimiento, no desde `due_dates`. `sourceType` es `MAINTENANCE_ORDER` y
+  `sourceId` es el identificador de la orden.
+- **Alcance:** solo órdenes en estado `ABIERTA` o `EN_PROVEEDOR` con
+  `expectedReturnDate`.
+- **Sin fecha prevista:** la orden no genera fila. No se inventa un
+  `SIN_FECHA_CONFIGURADA` para cada activo sin orden ni para órdenes sin fecha.
+- **Estados:** se reutiliza `classifyAlert`: `VENCIDO` si la fecha prevista es
+  anterior a hoy, `POR_VENCER` solo con umbral configurado y `VIGENTE` en el
+  resto. Sin umbral no existe `POR_VENCER` (D-11).
+- **Filtros:** `eventType`, `status`, `locationId`, `assetCode` e
+  `includeRetired` se aplican con la misma condición que a los activos.
+- **Sin cambios de mantenimiento:** no se altera el envío, el retorno ni la
+  regla de una sola orden activa por activo.
+
+### Implementación
+
+- **Esquema y migración:** `DueDateEventType` incorpora
+  `RETORNO_MANTENIMIENTO`; la migración `0002_retorno_mantenimiento_alert`
+  amplía los enums de `due_dates` y `alert_settings`. `due_dates` conserva solo
+  las cinco fechas documentadas.
+- **Política:** `ALERT_EVENT_TYPES` incluye las seis categorías configurables;
+  `DUE_DATE_EVENT_TYPES` mantiene las cinco respaldadas por `due_dates`.
+  `effectiveAlertSettings` completa las categorías sin fila con `enabled = true`
+  y `daysBefore = null`.
+- **Servicio:** `AlertsService.buildRows` separa las categorías de fecha de la
+  categoría de retorno. Carga las órdenes abiertas con fecha prevista en una
+  consulta filtrada por activo y agrega una fila por orden. Las órdenes sin
+  fecha o cerradas no producen filas.
+- **Resumen y dashboard:** `GET /alerts/summary` y `/dashboard/summary`
+  incorporan la categoría solo cuando existe al menos una orden abierta con
+  fecha prevista; `overdueReturns` sigue siendo el contador específico de
+  mantenimiento.
+- **Frontend:** `ALERT_EVENT_TYPES`, `ALERT_EVENT_LABEL_KEYS` y el tipo
+  `AlertEventType` separan las categorías de alerta del tipo de fecha objetivo.
+  La lista, los filtros y la configuración muestran la nueva categoría; la ficha
+  del extintor conserva solo las cinco fechas documentadas.
+
+### Archivos
+
+| Archivo | Cambio |
+|---|---|
+| `backend/prisma/schema.prisma` | Valor `RETORNO_MANTENIMIENTO` en `DueDateEventType`. |
+| `backend/prisma/migrations/0002_retorno_mantenimiento_alert/migration.sql` | Amplía los enums de `due_dates` y `alert_settings`. |
+| `backend/src/modules/alerts/alert-policy.ts` | Categorías configurables y helper de fechas documentadas. |
+| `backend/src/modules/alerts/alerts.service.ts` | Carga de órdenes abiertas y filas de retorno. |
+| `backend/src/modules/alerts/alert-policy.spec.ts` | Pruebas de las seis categorías y del helper. |
+| `backend/test/alerts.e2e-spec.ts` | T-ALE-21 a T-ALE-24 y ajuste de configuración. |
+| `backend/test/dashboard.e2e-spec.ts` | Conteo de alertas con retorno pendiente. |
+| `frontend/src/app/features/extinguishers/extinguisher.models.ts` | `AlertEventType` y etiquetas de alerta. |
+| `frontend/src/app/features/alerts/*` | Modelos, API, lista y configuración con la nueva categoría. |
+| `frontend/src/app/features/dashboard/*` | Tipos y etiqueta de la nueva categoría. |
+| `frontend/src/app/core/i18n/es-PE.ts` | «Retorno de mantenimiento pendiente». |
+
+### Pruebas
+
+- **Unitarias:** `alert-policy.spec.ts` verifica que existen seis categorías
+  configurables, que el retorno se completa habilitado y sin umbral, y que no se
+  trata como fecha documentada.
+- **E2E:** una orden vencida genera `VENCIDO` con la fecha y el identificador de
+  la orden; el umbral reclasifica a `POR_VENCER` y la categoría deshabilitada
+  desaparece; las órdenes sin fecha o cerradas no generan filas; la
+  configuración se expone con los valores predeterminados.
+- **Dashboard:** el resumen incluye la categoría y el total de alertas cuando
+  existe una orden con retorno previsto.
+
+### Verificación
+
+`./scripts/verify.ps1` ejecutado el 2026-12-09:
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` (backend) | Sin errores. |
+| `npm run typecheck` (backend) | Sin errores. |
+| `npm test` (backend) | 20 suites, 167 pruebas aprobadas. |
+| `npm run test:e2e` (backend) | 18 suites, 214 pruebas aprobadas. |
+| `npm run test:integration` (backend) | 1 suite, 33 pruebas aprobadas. |
+| `npm run build` (backend) | `nest build` sin errores. |
+| `npm run prisma:validate` (backend) | Esquema válido. |
+| `npm run lint` (frontend) | «All files pass linting». |
+| `npm run typecheck` (frontend) | Sin errores. |
+| `npm run test:ci` (frontend) | 76 archivos, 428 pruebas aprobadas. |
+| `npm run build` (frontend) | Producción generada (405.18 kB inicial). |
+| `npm run check:pwa` (frontend) | Service worker, manifiesto e iconos presentes. |
+
+### Pendiente
+
+- No se añade notificación por correo ni otro canal externo: las alertas siguen
+  consultándose solo en la aplicación (D-20).

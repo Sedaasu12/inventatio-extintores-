@@ -440,6 +440,9 @@ Reglas aplicadas por el servidor:
   inspección y servicio solo usan la fecha indicada.
 - Las bajas se excluyen por defecto; `includeRetired=true` las incluye. Una
   categoría deshabilitada desaparece de alertas, resumen y dashboard.
+- `RETORNO_MANTENIMIENTO` se calcula desde `expectedReturnDate` de las órdenes
+  `ABIERTA` o `EN_PROVEEDOR`; las órdenes sin fecha prevista o cerradas no
+  generan fila.
 - El dashboard excluye bajas de los conteos operativos y cuenta los retornos
   previstos vencidos de órdenes abiertas.
 - Se exporta CSV (UTF-8 con BOM, coma, CRLF, comillas y protección contra
