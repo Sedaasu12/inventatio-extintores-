@@ -79,9 +79,11 @@ export class ListRetiredReportQueryDto {
  */
 export class ExportReportQueryDto {
   @IsOptional()
-  @IsString()
-  @MaxLength(10)
-  format?: string;
+  @Transform(({ value }: { value: unknown }): unknown =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsIn(['csv', 'pdf'])
+  format?: 'csv' | 'pdf';
 
   @IsOptional()
   @Transform(trim)

@@ -5,7 +5,7 @@ import { ApiClient } from '../../core/api/api-client';
 import { defaultExtinguisherFilters } from '../extinguishers/extinguisher.models';
 import { defaultInspectionFilters } from '../inspections/inspections.models';
 import { defaultMovementFilters } from '../movements/movements.models';
-import { ReportsApi, csvFilename } from './reports.api';
+import { ReportsApi, attachmentFilename } from './reports.api';
 import {
   defaultMaintenanceReportFilters,
   defaultRetiredReportFilters,
@@ -237,6 +237,42 @@ describe('ReportsApi', () => {
     expect(received?.blob.size).toBeGreaterThan(0);
   });
 
+  it('exporta el PDF con el formato y el nombre del servidor', () => {
+    const { service, getBlobResponse } = setup(
+      'attachment; filename="reporte-inventory-2026-12-01.pdf"',
+    );
+    let received: { blob: Blob; filename: string } | undefined;
+
+    service
+      .exportInventory(
+        { ...defaultExtinguisherFilters(), q: 'EXT-1' },
+        false,
+        'pdf',
+      )
+      .subscribe((value) => {
+        received = value;
+      });
+
+    expect(getBlobResponse).toHaveBeenCalledWith(
+      '/reports/inventory/export',
+      {
+        params: {
+          q: 'EXT-1',
+          typeId: undefined,
+          locationId: undefined,
+          includeDescendants: undefined,
+          logisticsStatus: undefined,
+          technicalCondition: undefined,
+          includeRetired: undefined,
+          sort: 'assetCode',
+          format: 'pdf',
+        },
+      },
+    );
+    expect(received?.filename).toBe('reporte-inventory-2026-12-01.pdf');
+    expect(received?.blob.size).toBeGreaterThan(0);
+  });
+
   it('usa un nombre de respaldo si falta Content-Disposition', () => {
     const { service } = setup(null);
     let filename = '';
@@ -249,19 +285,35 @@ describe('ReportsApi', () => {
 
     expect(filename).toBe('reporte-retired.csv');
   });
+
+  it('usa la extensión PDF en el nombre de respaldo', () => {
+    const { service } = setup(null);
+    let filename = '';
+
+    service
+      .exportRetired(defaultRetiredReportFilters(), 'pdf')
+      .subscribe((value) => {
+        filename = value.filename;
+      });
+
+    expect(filename).toBe('reporte-retired.pdf');
+  });
 });
 
-describe('csvFilename', () => {
+describe('attachmentFilename', () => {
   it('extrae el nombre entre comillas', () => {
     expect(
-      csvFilename('attachment; filename="reporte-bajas-2026-12-01.csv"', 'x'),
+      attachmentFilename(
+        'attachment; filename="reporte-bajas-2026-12-01.csv"',
+        'x',
+      ),
     ).toBe('reporte-bajas-2026-12-01.csv');
   });
 
   it('tolera nombres sin comillas y valores vacíos', () => {
-    expect(csvFilename('attachment; filename=reporte.csv', 'x')).toBe(
+    expect(attachmentFilename('attachment; filename=reporte.csv', 'x')).toBe(
       'reporte.csv',
     );
-    expect(csvFilename(null, 'x')).toBe('x');
+    expect(attachmentFilename(null, 'x')).toBe('x');
   });
 });

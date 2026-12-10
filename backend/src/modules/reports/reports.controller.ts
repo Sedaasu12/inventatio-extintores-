@@ -57,14 +57,16 @@ export class ReportsController {
 
   @Get(':type/export')
   @RequirePermissions('reports.export')
-  @ApiOperation({ summary: 'Exporta un reporte a CSV con los mismos filtros' })
+  @ApiOperation({
+    summary: 'Exporta un reporte a CSV o PDF con los mismos filtros',
+  })
   async export(
     @Param('type') type: string,
     @Query() query: ExportReportQueryDto,
     @Res() response: Response,
   ): Promise<void> {
     const result = await this.reportsService.export(type, query);
-    response.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    response.setHeader('Content-Type', result.contentType);
     response.setHeader(
       'Content-Disposition',
       `attachment; filename="${result.filename}"`,

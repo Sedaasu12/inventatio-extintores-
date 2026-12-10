@@ -314,8 +314,10 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-REP-01 | Integración | Inventario por ubicación/estado | Totales y filas consistentes; paginación. | RF-REP-01 |
 | T-REP-02 | Integración | Movimientos por periodo/tipo | Filtros y totales correctos. | RF-REP-02 |
 | T-REP-03 | Integración | Exportar CSV con permiso | Archivo válido; sin datos de más; sin permiso 403. | RF-REP-06 / D-19 |
-| T-REP-04 | Integración | Exportar CSV sin `reports.export` | 403; no se genera archivo. | RF-REP-06 / D-19 |
-| T-REP-05 | Integración | Solicitar PDF o Excel en el MVP | 404/501; solo CSV está disponible. | RF-REP-05 / D-19 |
+| T-REP-04 | Integración | Exportar sin `reports.export` | 403; no se genera archivo. | RF-REP-06 / D-19 |
+| T-REP-05 | Integración | Exportar PDF con permiso | 200; `application/pdf`; archivo `%PDF-`; mismos filtros; sin persistencia. | RF-REP-06 / D-19 |
+| T-REP-05b | Integración | Solicitar formato no soportado o tipo desconocido | `xlsx` u otro formato → 422 `VALIDATION_ERROR`; `pdf/export` y `excel/export` → 404. | RF-REP-05 / D-19 |
+| T-REP-05c | Unitaria | PDF por encima de 5 000 filas | `pdfRowLimitExceeded` detecta el borde; el servicio rechaza con `rows` y `limit` y sugiere CSV. | RF-REP-06 / D-19 |
 | T-AUD-01 | Integración | Alta/edición/movimiento | Auditoría con actor, entidad, antes/después, request ID. | RF-AUD-01..03 |
 | T-AUD-02 | Integración | Intentar editar/borrar auditoría | No existe endpoint; DB restringe; 404/405. | RF-AUD-04 |
 | T-AUD-03 | Integración | Revisar auditoría | No contiene contraseñas, tokens ni secretos. | BR-182 |

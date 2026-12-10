@@ -275,11 +275,14 @@ no envían correo ni WhatsApp en esta versión.
 - **Inicio** resume el inventario, los estados, las alertas y la actividad
   reciente. Los enlaces llevan al listado filtrado.
 - **Reportes** ofrece inventario, movimientos, mantenimiento, inspecciones y
-  bajas/ajustes. Aplique filtros y exporte a CSV cuando tenga `reports.export`.
+  bajas/ajustes. Aplique filtros y exporte a CSV o PDF cuando tenga
+  `reports.export`.
 - La exportación respeta los filtros aplicados y no incluye datos de otros
   usuarios ni secretos. El CSV se genera en UTF-8 con BOM (Excel reconoce
   acentos) y protege las celdas que empiezan por `=`, `+`, `-` o `@` prefijándolas
-  con `'` para evitar fórmulas. Aun así, revise el archivo antes de compartirlo.
+  con `'` para evitar fórmulas. El PDF se genera en A4 horizontal con título,
+  filtros, fecha y numeración, y admite hasta 5 000 filas; para volúmenes mayores
+  use CSV. Aun así, revise el archivo antes de compartirlo.
 
 ## 13. Operación sin conexión (PWA)
 

@@ -47,6 +47,7 @@ import {
   isTechnicalCondition,
 } from '../../extinguishers/extinguisher.models';
 import { ReportsApi } from '../reports.api';
+import type { ReportExportFormat } from '../reports.models';
 
 interface LocationGroup {
   sede: LocationNode;
@@ -183,7 +184,8 @@ export class InventoryReportPage {
   );
   readonly includeDescendants = signal(true);
   readonly loading = signal(true);
-  readonly exporting = signal(false);
+  readonly exportingFormat = signal<ReportExportFormat | null>(null);
+  readonly exporting = computed(() => this.exportingFormat() !== null);
   readonly items = signal<ExtinguisherSummary[]>([]);
   readonly meta = signal<ListMeta>({
     page: 1,
@@ -344,19 +346,19 @@ export class InventoryReportPage {
     this.loadFilterOptions();
   }
 
-  exportCsv(): void {
+  exportReport(format: ReportExportFormat): void {
     if (!this.canExport() || this.exporting()) {
       return;
     }
-    this.exporting.set(true);
+    this.exportingFormat.set(format);
     this.exportError.set(null);
 
     this.api
-      .exportInventory(this.filters(), this.includeDescendants())
+      .exportInventory(this.filters(), this.includeDescendants(), format)
       .subscribe({
         next: ({ blob, filename }) => {
           downloadBlob(blob, filename);
-          this.exporting.set(false);
+          this.exportingFormat.set(null);
         },
         error: (error: unknown) => {
           this.exportError.set(
@@ -364,7 +366,7 @@ export class InventoryReportPage {
               ? this.i18n.translateError(error)
               : this.i18n.translate('reports.exportError'),
           );
-          this.exporting.set(false);
+          this.exportingFormat.set(null);
         },
       });
   }

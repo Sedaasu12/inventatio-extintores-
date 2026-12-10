@@ -29,6 +29,7 @@ import type { ListMeta } from '../../extinguishers/extinguisher.models';
 import type { Movement } from '../../movements/movements.models';
 import { MOVEMENT_TYPE_LABEL_KEYS } from '../../movements/movements.models';
 import { ReportsApi } from '../reports.api';
+import type { ReportExportFormat } from '../reports.models';
 import {
   RETIRED_MOVEMENT_TYPES,
   RETIRED_REPORT_SORTS,
@@ -138,7 +139,8 @@ export class RetiredReportPage {
     defaultRetiredReportFilters(),
   );
   readonly loading = signal(true);
-  readonly exporting = signal(false);
+  readonly exportingFormat = signal<ReportExportFormat | null>(null);
+  readonly exporting = computed(() => this.exportingFormat() !== null);
   readonly items = signal<Movement[]>([]);
   readonly meta = signal<ListMeta>({
     page: 1,
@@ -264,17 +266,17 @@ export class RetiredReportPage {
     this.load(this.filters());
   }
 
-  exportCsv(): void {
+  exportReport(format: ReportExportFormat): void {
     if (!this.canExport() || this.exporting()) {
       return;
     }
-    this.exporting.set(true);
+    this.exportingFormat.set(format);
     this.exportError.set(null);
 
-    this.api.exportRetired(this.filters()).subscribe({
+    this.api.exportRetired(this.filters(), format).subscribe({
       next: ({ blob, filename }) => {
         downloadBlob(blob, filename);
-        this.exporting.set(false);
+        this.exportingFormat.set(null);
       },
       error: (error: unknown) => {
         this.exportError.set(
@@ -282,7 +284,7 @@ export class RetiredReportPage {
             ? this.i18n.translateError(error)
             : this.i18n.translate('reports.exportError'),
         );
-        this.exporting.set(false);
+        this.exportingFormat.set(null);
       },
     });
   }

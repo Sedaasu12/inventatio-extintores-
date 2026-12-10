@@ -35,7 +35,7 @@ interface Catalog {
   providerId: string;
 }
 
-describe('Reportes y exportación CSV (e2e)', () => {
+describe('Reportes y exportación CSV/PDF (e2e)', () => {
   let app: INestApplication;
   let server: Server;
   let fixtures: AuthFixtures;
@@ -377,15 +377,21 @@ describe('Reportes y exportación CSV (e2e)', () => {
       .expect(200);
   });
 
-  it('T-REP-05: PDF/Excel y reportes inexistentes responden 404', async () => {
+  it('T-REP-05: exporta PDF y rechaza formatos no soportados', async () => {
     const pdf = await getReport(seguridadToken, 'inventory/export', {
       format: 'pdf',
-    }).expect(404);
-    expect((pdf.body as ErrorBody).error.code).toBe('NOT_FOUND');
+    }).expect(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect(pdf.headers['content-disposition']).toContain('.pdf');
+    const pdfBody = Buffer.isBuffer(pdf.body)
+      ? pdf.body
+      : Buffer.from(pdf.text ?? '', 'latin1');
+    expect(pdfBody.subarray(0, 5).toString('latin1')).toBe('%PDF-');
 
-    await getReport(seguridadToken, 'inventory/export', {
+    const unsupported = await getReport(seguridadToken, 'inventory/export', {
       format: 'xlsx',
-    }).expect(404);
+    }).expect(422);
+    expect((unsupported.body as ErrorBody).error.code).toBe('VALIDATION_ERROR');
 
     await getReport(seguridadToken, 'pdf/export').expect(404);
     await getReport(seguridadToken, 'excel/export').expect(404);

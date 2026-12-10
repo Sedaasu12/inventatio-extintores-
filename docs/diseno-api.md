@@ -659,9 +659,9 @@ GET /api/v1/alerts?eventType=INSPECCION&status=POR_VENCER&page=1&pageSize=20
 | GET | `/reports/maintenance` | `reports.read` | Órdenes, servicios y retornos pendientes. |
 | GET | `/reports/inspections` | `reports.read` | Inspecciones y próximas fechas. |
 | GET | `/reports/retired` | `reports.read` | Bajas y ajustes con motivo. |
-| GET | `/reports/:type/export` | `reports.export` | CSV en el MVP; PDF/Excel en fase 2 (D-19). |
+| GET | `/reports/:type/export` | `reports.export` | CSV o PDF con los mismos filtros (D-19). |
 
-Todos los reportes usan filtros de servidor y paginación; los totales se calculan en SQL, no en el cliente. La consulta devuelve JSON y la exportación CSV usa los mismos filtros; no se generan ni almacenan archivos persistentes (D-19).
+Todos los reportes usan filtros de servidor y paginación; los totales se calculan en SQL, no en el cliente. La consulta devuelve JSON y la exportación (CSV o PDF) usa los mismos filtros; no se generan ni almacenan archivos persistentes (D-19).
 
 > **Sin reporte financiero (D-29):** `/reports/maintenance` puede mostrar el costo de cada servicio, pero el MVP no expone totales de gasto, comparativas por proveedor ni exportación financiera. El costo es un dato opcional de consulta.
 
@@ -669,8 +669,9 @@ Todos los reportes usan filtros de servidor y paginación; los totales se calcul
 >
 > - **JSON:** los reportes de inventario, movimientos e inspecciones reutilizan los filtros y la paginación de sus listados operativos (`reports.read`). El de mantenimiento devuelve cada orden con su arreglo `services` (incluido el costo por servicio, sin totales) y el de bajas devuelve movimientos `BAJA` y `AJUSTE` con motivo, autorización y movimiento corregido.
 > - **CSV:** `reports.export` con los mismos filtros; UTF-8 con BOM, separador coma, fin de línea CRLF, comillas cuando corresponde y prefijo `'` en valores que empiezan con `=`, `+`, `-`, `@`, tabulador o retorno de carro para evitar inyección de fórmulas. No se generan archivos persistentes.
-> - **Límites:** la exportación no pagina y admite hasta 100 000 filas por reporte, dentro del volumen D-22.
-> - **Formatos:** solo `csv`; `format` distinto de `csv`, un tipo de reporte desconocido o una ruta PDF/Excel responden `404`. No hay endpoints de PDF ni Excel (D-19).
+> - **PDF (fase 2A):** `format=pdf`; A4 horizontal con título, filtros aplicados, fecha de generación, cabecera de tabla repetida y numeración de páginas. Columna por reporte con las columnas operativas clave; se genera en memoria con `pdfkit` y no se persiste. Las fechas calendario no se desplazan y los instantes se muestran en la zona configurada.
+> - **Límites:** CSV hasta 100 000 filas; PDF hasta 5 000. Ninguno pagina. Un PDF que supera el límite responde `422 VALIDATION_ERROR` con `{ rows, limit }` y sugiere CSV.
+> - **Formatos:** `csv` (por defecto) y `pdf`. Excel queda para la fase 2B. Un `format` distinto responde `422 VALIDATION_ERROR`; un tipo de reporte desconocido responde `404`.
 
 ### 4.8 Auditoría y salud
 

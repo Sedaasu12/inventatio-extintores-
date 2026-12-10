@@ -234,11 +234,28 @@ describe('InventoryReportPage', () => {
       of({ blob: new Blob(['a,b']), filename: 'reporte.csv' }),
     );
 
-    page.exportCsv();
+    page.exportReport('csv');
 
     expect(api.exportInventory).toHaveBeenCalledWith(
       expect.objectContaining({ q: 'EXT' }),
       true,
+      'csv',
+    );
+    expect(page.exporting()).toBe(false);
+  });
+
+  it('exporta el PDF con los filtros aplicados', () => {
+    const { page, api } = setup({ q: 'EXT' });
+    api.exportInventory.mockReturnValue(
+      of({ blob: new Blob(['%PDF-']), filename: 'reporte.pdf' }),
+    );
+
+    page.exportReport('pdf');
+
+    expect(api.exportInventory).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'EXT' }),
+      true,
+      'pdf',
     );
     expect(page.exporting()).toBe(false);
   });

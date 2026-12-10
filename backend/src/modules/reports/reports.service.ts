@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ApiError } from '../../common/errors/api-error';
+import { ErrorCodes } from '../../common/errors/error-codes';
 import { dateInTimeZone } from '../../common/time/calendar';
 import { APP_ENV } from '../../config/config.module';
 import type { AppEnv } from '../../config/env';
@@ -18,6 +19,7 @@ import { ListMovementsQueryDto } from '../movements/dto/movements.dto';
 import { MOVEMENT_SELECT, toMovementView } from '../movements/movement-view';
 import { MovementsService } from '../movements/movements.service';
 import { buildCsv, CsvCell } from './csv';
+import { buildReportPdf, pdfRowLimitExceeded } from './pdf';
 import {
   ExportReportQueryDto,
   ListRetiredReportQueryDto,
@@ -32,6 +34,14 @@ const REPORT_TYPES = [
 ] as const;
 
 type ReportType = (typeof REPORT_TYPES)[number];
+
+const REPORT_TITLES: Record<ReportType, string> = {
+  inventory: 'Reporte de inventario',
+  movements: 'Reporte de movimientos',
+  maintenance: 'Reporte de mantenimiento',
+  inspections: 'Reporte de inspecciones',
+  retired: 'Reporte de bajas y ajustes',
+};
 
 const EXPORT_LIMIT = 100_000;
 
@@ -80,6 +90,56 @@ function pickSort(
   allowed: readonly string[],
 ): string | undefined {
   return value !== undefined && allowed.includes(value) ? value : undefined;
+}
+
+/**
+ * Describe los filtros legibles que se imprimen en el PDF. Los filtros por
+ * identificador (UUID) se resumen para no imprimir valores técnicos largos.
+ */
+function describeFilters(query: ExportReportQueryDto): string[] {
+  const parts: string[] = [];
+  const push = (label: string, value: string | undefined): void => {
+    if (value !== undefined && value !== '') {
+      parts.push(`${label}: ${value}`);
+    }
+  };
+
+  push('Búsqueda', query.q);
+  push('Código', query.assetCode);
+  push('Serie', query.serialNumber);
+  push('Tipo', query.type);
+  push('Estado logístico', query.logisticsStatus);
+  push('Condición', query.technicalCondition);
+  push('Desde', query.from);
+  push('Hasta', query.to);
+  push('Estado', query.status);
+  push('Retorno previsto desde', query.expectedReturnFrom);
+  push('Retorno previsto hasta', query.expectedReturnTo);
+  push('Resultado', query.result);
+  push('Inspeccionado desde', query.inspectedFrom);
+  push('Inspeccionado hasta', query.inspectedTo);
+  if (query.includeDescendants === true) {
+    parts.push('Incluye áreas dependientes');
+  }
+  if (query.includeRetired === true) {
+    parts.push('Incluye dados de baja');
+  }
+  push('Orden', query.sort);
+
+  const idFilters = [
+    query.typeId,
+    query.locationId,
+    query.extinguisherId,
+    query.providerId,
+    query.workshopLocationId,
+    query.createdById,
+  ].filter((value): value is string => value !== undefined);
+
+  if (idFilters.length > 0) {
+    parts.push(`${idFilters.length} filtro(s) por identificador`);
+  }
+
+  return parts;
 }
 
 function calendarBoundary(value: string, endOfDay = false): Date {
@@ -206,17 +266,45 @@ export class ReportsService {
   async export(
     typeValue: string,
     query: ExportReportQueryDto,
-  ): Promise<{ filename: string; content: string }> {
-    if (query.format !== undefined && query.format.toLowerCase() !== 'csv') {
-      throw ApiError.notFound('En el MVP solo se admite el formato CSV.');
-    }
+  ): Promise<{
+    filename: string;
+    contentType: string;
+    content: string | Buffer;
+  }> {
     const type = assertReportType(typeValue);
+    const format = query.format ?? 'csv';
     const { header, rows } = await this.buildExport(type, query);
-    const filename = `reporte-${type}-${dateInTimeZone(
-      new Date(),
-      this.env.timezone,
-    )}.csv`;
-    return { filename, content: buildCsv(header, rows) };
+    const date = dateInTimeZone(new Date(), this.env.timezone);
+
+    if (format === 'csv') {
+      return {
+        filename: `reporte-${type}-${date}.csv`,
+        contentType: 'text/csv; charset=utf-8',
+        content: buildCsv(header, rows),
+      };
+    }
+
+    const overflow = pdfRowLimitExceeded(rows.length);
+    if (overflow !== null) {
+      throw ApiError.unprocessable(
+        ErrorCodes.VALIDATION_ERROR,
+        `El PDF admite hasta ${overflow.limit} filas. Usa CSV o Excel para exportaciones más grandes.`,
+        overflow,
+      );
+    }
+
+    return {
+      filename: `reporte-${type}-${date}.pdf`,
+      contentType: 'application/pdf',
+      content: await buildReportPdf({
+        title: REPORT_TITLES[type],
+        filters: describeFilters(query),
+        header,
+        rows,
+        generatedAt: new Date(),
+        timeZone: this.env.timezone,
+      }),
+    };
   }
 
   private async buildExport(

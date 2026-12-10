@@ -12,11 +12,29 @@
       @if (canExport()) {
         <button
           type="button"
+          class="site-button site-button--secondary"
+          [disabled]="loading() || exporting()"
+          (click)="exportReport('csv')"
+        >
+          {{
+            (exportingFormat() === 'csv'
+              ? 'reports.exporting'
+              : 'reports.exportCsv'
+            ) | t
+          }}
+        </button>
+        <button
+          type="button"
           class="site-button"
           [disabled]="loading() || exporting()"
-          (click)="exportCsv()"
+          (click)="exportReport('pdf')"
         >
-          {{ (exporting() ? 'reports.exporting' : 'reports.export') | t }}
+          {{
+            (exportingFormat() === 'pdf'
+              ? 'reports.exporting'
+              : 'reports.exportPdf'
+            ) | t
+          }}
         </button>
       }
       <a class="site-button site-button--secondary" routerLink="/app/movimientos">

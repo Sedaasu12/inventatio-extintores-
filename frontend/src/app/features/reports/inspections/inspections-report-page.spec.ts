@@ -163,8 +163,25 @@ describe('InspectionsReportPage', () => {
       expect.objectContaining({ queryParams: { page: '2' } }),
     );
 
-    page.exportCsv();
-    expect(api.exportInspections).toHaveBeenCalled();
+    page.exportReport('csv');
+    expect(api.exportInspections).toHaveBeenCalledWith(
+      expect.anything(),
+      'csv',
+    );
+  });
+
+  it('exporta el PDF con los filtros aplicados', () => {
+    const { page, api } = setup({ page: '1' });
+    api.exportInspections.mockReturnValue(
+      of({ blob: new Blob(['%PDF-']), filename: 'inspecciones.pdf' }),
+    );
+
+    page.exportReport('pdf');
+
+    expect(api.exportInspections).toHaveBeenCalledWith(
+      expect.anything(),
+      'pdf',
+    );
   });
 
   it('oculta la exportación sin el permiso reports.export', () => {

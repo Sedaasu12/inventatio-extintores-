@@ -26,6 +26,11 @@ export const REPORT_TYPES = [
 
 export type ReportType = (typeof REPORT_TYPES)[number];
 
+/** Formatos de descarga admitidos por `GET /reports/:type/export`. */
+export const REPORT_EXPORT_FORMATS = ['csv', 'pdf'] as const;
+
+export type ReportExportFormat = (typeof REPORT_EXPORT_FORMATS)[number];
+
 /** Segmento de ruta y clave de traducción de cada reporte. */
 export const REPORT_TYPE_ROUTES: Record<ReportType, string> = {
   inventory: 'inventario',

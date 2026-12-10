@@ -43,7 +43,10 @@ import {
   isInspectionSort,
 } from '../../inspections/inspections.models';
 import { ReportsApi } from '../reports.api';
-import { INSPECTION_RESULT_OPTIONS } from '../reports.models';
+import {
+  INSPECTION_RESULT_OPTIONS,
+  type ReportExportFormat,
+} from '../reports.models';
 
 const RESULT_OPTIONS = INSPECTION_RESULT_OPTIONS.map((value) => ({
   value,
@@ -141,7 +144,8 @@ export class InspectionsReportPage {
 
   readonly filters = signal<InspectionFilters>(defaultInspectionFilters());
   readonly loading = signal(true);
-  readonly exporting = signal(false);
+  readonly exportingFormat = signal<ReportExportFormat | null>(null);
+  readonly exporting = computed(() => this.exportingFormat() !== null);
   readonly items = signal<InspectionView[]>([]);
   readonly meta = signal<ListMeta>({
     page: 1,
@@ -259,17 +263,17 @@ export class InspectionsReportPage {
     this.load(this.filters());
   }
 
-  exportCsv(): void {
+  exportReport(format: ReportExportFormat): void {
     if (!this.canExport() || this.exporting()) {
       return;
     }
-    this.exporting.set(true);
+    this.exportingFormat.set(format);
     this.exportError.set(null);
 
-    this.api.exportInspections(this.filters()).subscribe({
+    this.api.exportInspections(this.filters(), format).subscribe({
       next: ({ blob, filename }) => {
         downloadBlob(blob, filename);
-        this.exporting.set(false);
+        this.exportingFormat.set(null);
       },
       error: (error: unknown) => {
         this.exportError.set(
@@ -277,7 +281,7 @@ export class InspectionsReportPage {
             ? this.i18n.translateError(error)
             : this.i18n.translate('reports.exportError'),
         );
-        this.exporting.set(false);
+        this.exportingFormat.set(null);
       },
     });
   }

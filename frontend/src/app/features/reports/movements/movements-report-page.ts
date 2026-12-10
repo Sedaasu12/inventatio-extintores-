@@ -41,6 +41,7 @@ import {
   isMovementType,
 } from '../../movements/movements.models';
 import { ReportsApi } from '../reports.api';
+import type { ReportExportFormat } from '../reports.models';
 
 interface LocationGroup {
   sede: LocationNode;
@@ -151,7 +152,8 @@ export class MovementsReportPage {
 
   readonly filters = signal<MovementFilters>(defaultMovementFilters());
   readonly loading = signal(true);
-  readonly exporting = signal(false);
+  readonly exportingFormat = signal<ReportExportFormat | null>(null);
+  readonly exporting = computed(() => this.exportingFormat() !== null);
   readonly items = signal<Movement[]>([]);
   readonly meta = signal<ListMeta>({
     page: 1,
@@ -291,17 +293,17 @@ export class MovementsReportPage {
     this.loadFilterOptions();
   }
 
-  exportCsv(): void {
+  exportReport(format: ReportExportFormat): void {
     if (!this.canExport() || this.exporting()) {
       return;
     }
-    this.exporting.set(true);
+    this.exportingFormat.set(format);
     this.exportError.set(null);
 
-    this.api.exportMovements(this.filters()).subscribe({
+    this.api.exportMovements(this.filters(), format).subscribe({
       next: ({ blob, filename }) => {
         downloadBlob(blob, filename);
-        this.exporting.set(false);
+        this.exportingFormat.set(null);
       },
       error: (error: unknown) => {
         this.exportError.set(
@@ -309,7 +311,7 @@ export class MovementsReportPage {
             ? this.i18n.translateError(error)
             : this.i18n.translate('reports.exportError'),
         );
-        this.exporting.set(false);
+        this.exportingFormat.set(null);
       },
     });
   }

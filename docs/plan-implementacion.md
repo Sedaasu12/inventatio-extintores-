@@ -2150,3 +2150,80 @@ Cada elemento requiere su propio análisis de alcance, seguridad y pruebas; no s
 5. No se escribe código de módulos funcionales hasta cerrar las puertas H0/H1.
 
 **Lo que no se hará en esta sesión:** implementar backend/frontend, crear migraciones, generar datos de producción o declarar pruebas aprobadas. El repositorio sigue sin código de aplicación.
+
+---
+
+## 20. Segunda fase - exportación PDF de reportes (2A)
+
+### Objetivo
+
+Permitir la descarga de los cinco reportes existentes en PDF con los mismos
+filtros del listado y del CSV, sin persistir archivos ni duplicar consultas.
+D-19 aprueba PDF/Excel para fase 2; esta entrega cubre solo PDF. Excel queda
+para la subfase 2B.
+
+### Decisiones aplicadas
+
+- **Plantilla operativa aprobada (2026-12-09):** A4 horizontal, título, filtros
+  aplicados, fecha de generación, cabecera de tabla repetida y numeración. Sin
+  logo, firmas ni datos de sede; no se inventan campos ni reglas.
+- **Límite de seguridad:** 5 000 filas por PDF. Por encima se responde
+  `422 VALIDATION_ERROR` con `{ rows, limit }` y se sugiere CSV (100 000 filas).
+- **Formato por defecto:** `csv`; `format=pdf` es opcional y no altera el
+  contrato existente.
+- **Sin persistencia:** el PDF se construye en memoria con `pdfkit` y se envía
+  como `application/pdf`; no hay archivos temporales.
+
+### Implementación 2A
+
+- **Renderizador:** `backend/src/modules/reports/pdf.ts` genera el documento,
+  calcula anchos, repite cabecera, corta filas entre páginas y numera al pie.
+  Las fechas calendario (`YYYY-MM-DD`) no se desplazan; los instantes ISO se
+  convierten a la zona configurada.
+- **Servicio:** `ReportsService.export` despacha `csv|pdf`, reutiliza
+  `buildExport()` (mismos filtros y columnas) y devuelve `contentType` y nombre
+  con la extensión correcta. `describeFilters()` imprime los filtros legibles y
+  resume los filtros por UUID.
+- **Controlador:** `GET /reports/:type/export` envía el `Content-Type` del
+  formato y mantiene `reports.export` y `X-Content-Type-Options: nosniff`.
+- **DTO:** `format` se normaliza a minúsculas y se valida con `csv|pdf`; un
+  valor distinto responde `422 VALIDATION_ERROR`.
+- **Frontend:** cada página de reporte muestra dos acciones, «Exportar CSV» y
+  «Exportar PDF», con el mismo permiso. `ReportsApi` acepta el formato y usa el
+  nombre del servidor o un respaldo con la extensión correcta.
+- **Dependencia:** `pdfkit` (MIT, sin binarios nativos) y `@types/pdfkit`.
+
+### Archivos
+
+| Archivo | Cambio |
+|---|---|
+| `backend/src/modules/reports/pdf.ts` | Renderizador PDF y límite de filas. |
+| `backend/src/modules/reports/pdf.spec.ts` | 8 pruebas unitarias: fechas, acentos, PDF vacío, multipágina y límite. |
+| `backend/src/modules/reports/reports.service.ts` | Despacho por formato, filtros y error de límite. |
+| `backend/src/modules/reports/reports.controller.ts` | `Content-Type` y resumen de la operación. |
+| `backend/src/modules/reports/dto/reports.dto.ts` | Validación `csv|pdf`. |
+| `backend/test/reports.e2e-spec.ts` | T-REP-05 actualizada y PDF verificado. |
+| `frontend/src/app/features/reports/reports.api.ts` | `ReportDownload`, formato y nombre de respaldo. |
+| `frontend/src/app/features/reports/reports.models.ts` | `ReportExportFormat`. |
+| Páginas de reportes (HTML/TS/spec) | Acciones CSV/PDF y pruebas. |
+| `frontend/src/app/core/i18n/es-PE.ts` | Claves de exportación CSV/PDF. |
+
+### Pruebas
+
+- Unitarias del renderizador: formato de fecha calendario e instante, acentos,
+  PDF válido con y sin filas, varias páginas y borde del límite.
+- E2E de reportes: PDF 200 con `application/pdf` y `%PDF-`, mismos filtros,
+  `xlsx` → 422, tipos desconocidos → 404 y CSV sigue funcionando.
+- Frontend: API con formato `csv|pdf`, nombre de respaldo por extensión y una
+  prueba por página para cada formato.
+
+### Verificación
+
+`scripts/verify.ps1` ejecuta backend y frontend completos. El contrato OpenAPI
+se regenera con `npm run openapi:export` después de cambiar el DTO.
+
+### Pendiente
+
+- **2B Excel:** `format=xlsx` con `exceljs`, hoja con encabezados, autofiltro,
+  fechas y números tipados, límite de 100 000 filas y pruebas equivalentes.
+- No se añaden logo, firmas ni plantilla oficial sin una decisión del propietario.

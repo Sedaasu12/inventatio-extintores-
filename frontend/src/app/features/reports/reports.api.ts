@@ -12,30 +12,49 @@ import {
   type MaintenanceReportFilters,
   type MaintenanceReportResponse,
   type MovementsReportResponse,
+  type ReportExportFormat,
   type ReportType,
   type RetiredReportFilters,
   type RetiredReportResponse,
 } from './reports.models';
 
-/** Archivo CSV listo para descargar, con el nombre que envía el servidor. */
-export interface CsvDownload {
+/** Archivo generado por el servidor, listo para descargar. */
+export interface ReportDownload {
   blob: Blob;
   filename: string;
 }
 
-const FALLBACK_FILENAME: Record<ReportType, string> = {
-  inventory: 'reporte-inventory.csv',
-  movements: 'reporte-movements.csv',
-  maintenance: 'reporte-maintenance.csv',
-  inspections: 'reporte-inspections.csv',
-  retired: 'reporte-retired.csv',
+const FALLBACK_FILENAME: Record<
+  ReportType,
+  Record<ReportExportFormat, string>
+> = {
+  inventory: {
+    csv: 'reporte-inventory.csv',
+    pdf: 'reporte-inventory.pdf',
+  },
+  movements: {
+    csv: 'reporte-movements.csv',
+    pdf: 'reporte-movements.pdf',
+  },
+  maintenance: {
+    csv: 'reporte-maintenance.csv',
+    pdf: 'reporte-maintenance.pdf',
+  },
+  inspections: {
+    csv: 'reporte-inspections.csv',
+    pdf: 'reporte-inspections.pdf',
+  },
+  retired: {
+    csv: 'reporte-retired.csv',
+    pdf: 'reporte-retired.pdf',
+  },
 };
 
 /**
  * Extrae `filename` de `Content-Disposition`. El backend envía un nombre ASCII
- * (`reporte-<tipo>-<fecha>.csv`), pero se tolera la forma sin comillas.
+ * (`reporte-<tipo>-<fecha>.<ext>`), pero se tolera la forma sin comillas.
  */
-export function csvFilename(
+export function attachmentFilename(
   contentDisposition: string | null,
   fallback: string,
 ): string {
@@ -119,43 +138,74 @@ export class ReportsApi {
   exportInventory(
     filters: ExtinguisherFilters,
     includeDescendants: boolean,
-  ): Observable<CsvDownload> {
-    return this.exportCsv(
+    format: ReportExportFormat = 'csv',
+  ): Observable<ReportDownload> {
+    return this.exportReport(
       'inventory',
       this.inventoryParams(filters, includeDescendants),
+      format,
     );
   }
 
-  exportMovements(filters: MovementFilters): Observable<CsvDownload> {
-    return this.exportCsv('movements', this.movementsParams(filters));
+  exportMovements(
+    filters: MovementFilters,
+    format: ReportExportFormat = 'csv',
+  ): Observable<ReportDownload> {
+    return this.exportReport(
+      'movements',
+      this.movementsParams(filters),
+      format,
+    );
   }
 
-  exportMaintenance(filters: MaintenanceReportFilters): Observable<CsvDownload> {
-    return this.exportCsv('maintenance', this.maintenanceParams(filters));
+  exportMaintenance(
+    filters: MaintenanceReportFilters,
+    format: ReportExportFormat = 'csv',
+  ): Observable<ReportDownload> {
+    return this.exportReport(
+      'maintenance',
+      this.maintenanceParams(filters),
+      format,
+    );
   }
 
-  exportInspections(filters: InspectionFilters): Observable<CsvDownload> {
-    return this.exportCsv('inspections', this.inspectionsParams(filters));
+  exportInspections(
+    filters: InspectionFilters,
+    format: ReportExportFormat = 'csv',
+  ): Observable<ReportDownload> {
+    return this.exportReport(
+      'inspections',
+      this.inspectionsParams(filters),
+      format,
+    );
   }
 
-  exportRetired(filters: RetiredReportFilters): Observable<CsvDownload> {
-    return this.exportCsv('retired', this.retiredParams(filters));
+  exportRetired(
+    filters: RetiredReportFilters,
+    format: ReportExportFormat = 'csv',
+  ): Observable<ReportDownload> {
+    return this.exportReport('retired', this.retiredParams(filters), format);
   }
 
-  private exportCsv(
+  private exportReport(
     type: ReportType,
     params: Record<string, QueryValue>,
-  ): Observable<CsvDownload> {
+    format: ReportExportFormat,
+  ): Observable<ReportDownload> {
     return this.api
       .getBlobResponse(`/reports/${type}/export`, {
-        params: { ...params, format: 'csv' },
+        params: { ...params, format },
       })
       .pipe(
         map((response) => ({
-          blob: response.body ?? new Blob([], { type: 'text/csv' }),
-          filename: csvFilename(
+          blob:
+            response.body ??
+            new Blob([], {
+              type: format === 'pdf' ? 'application/pdf' : 'text/csv',
+            }),
+          filename: attachmentFilename(
             response.headers.get('Content-Disposition'),
-            FALLBACK_FILENAME[type],
+            FALLBACK_FILENAME[type][format],
           ),
         })),
       );

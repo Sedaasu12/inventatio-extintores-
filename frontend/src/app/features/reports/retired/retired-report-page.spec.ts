@@ -166,10 +166,26 @@ describe('RetiredReportPage', () => {
       of({ blob: new Blob(['a,b']), filename: 'bajas.csv' }),
     );
 
-    page.exportCsv();
+    page.exportReport('csv');
 
     expect(api.exportRetired).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'AJUSTE' }),
+      'csv',
+    );
+    expect(page.exporting()).toBe(false);
+  });
+
+  it('exporta el PDF con los filtros aplicados', () => {
+    const { page, api } = setup({ type: 'AJUSTE' });
+    api.exportRetired.mockReturnValue(
+      of({ blob: new Blob(['%PDF-']), filename: 'bajas.pdf' }),
+    );
+
+    page.exportReport('pdf');
+
+    expect(api.exportRetired).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'AJUSTE' }),
+      'pdf',
     );
     expect(page.exporting()).toBe(false);
   });

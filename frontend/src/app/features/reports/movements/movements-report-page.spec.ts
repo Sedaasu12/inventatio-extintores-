@@ -193,10 +193,25 @@ describe('MovementsReportPage', () => {
       of({ blob: new Blob(['a,b']), filename: 'movimientos.csv' }),
     );
 
-    page.exportCsv();
+    page.exportReport('csv');
 
     expect(api.exportMovements).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'SALIDA' }),
+      'csv',
+    );
+  });
+
+  it('exporta el PDF con los filtros aplicados', () => {
+    const { page, api } = setup({ type: 'SALIDA' });
+    api.exportMovements.mockReturnValue(
+      of({ blob: new Blob(['%PDF-']), filename: 'movimientos.pdf' }),
+    );
+
+    page.exportReport('pdf');
+
+    expect(api.exportMovements).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'SALIDA' }),
+      'pdf',
     );
   });
 

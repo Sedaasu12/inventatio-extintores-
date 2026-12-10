@@ -405,11 +405,12 @@ export const ES_PE = {
   'reports.filters.sort': 'Orden',
   'reports.filters.includeRetired': 'Incluir dados de baja',
   'reports.filters.includeDescendants': 'Incluir áreas y almacenes dependientes',
-  'reports.export': 'Exportar CSV',
-  'reports.exporting': 'Generando CSV…',
-  'reports.exportError': 'No se pudo generar el archivo CSV.',
+  'reports.exportCsv': 'Exportar CSV',
+  'reports.exportPdf': 'Exportar PDF',
+  'reports.exporting': 'Generando archivo…',
+  'reports.exportError': 'No se pudo generar el archivo.',
   'reports.exportLimit':
-    'El CSV incluye hasta 100 000 filas con los filtros aplicados; no se pagina.',
+    'El CSV incluye hasta 100 000 filas y el PDF hasta 5 000, con los filtros aplicados; no se pagina.',
   'reports.loading': 'Cargando el reporte…',
   'reports.results': 'Mostrando {count} de {total} registros.',
   'reports.empty.filtered':

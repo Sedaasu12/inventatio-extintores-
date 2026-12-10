@@ -265,10 +265,25 @@ describe('MaintenanceReportPage', () => {
       of({ blob: new Blob(['a,b']), filename: 'mantenimiento.csv' }),
     );
 
-    page.exportCsv();
+    page.exportReport('csv');
 
     expect(api.exportMaintenance).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'EN_PROVEEDOR' }),
+      'csv',
+    );
+  });
+
+  it('exporta el PDF con los filtros aplicados', () => {
+    const { page, api } = setup({ status: 'EN_PROVEEDOR' });
+    api.exportMaintenance.mockReturnValue(
+      of({ blob: new Blob(['%PDF-']), filename: 'mantenimiento.pdf' }),
+    );
+
+    page.exportReport('pdf');
+
+    expect(api.exportMaintenance).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'EN_PROVEEDOR' }),
+      'pdf',
     );
   });
 
