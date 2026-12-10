@@ -20,6 +20,7 @@ import { MOVEMENT_SELECT, toMovementView } from '../movements/movement-view';
 import { MovementsService } from '../movements/movements.service';
 import { buildCsv, CsvCell } from './csv';
 import { buildReportPdf, pdfRowLimitExceeded } from './pdf';
+import { buildReportXlsx, XlsxColumnType, xlsxRowLimitExceeded } from './xlsx';
 import {
   ExportReportQueryDto,
   ListRetiredReportQueryDto,
@@ -233,6 +234,93 @@ const RETIRED_HEADER = [
   'Registrado por',
 ];
 
+/**
+ * Tipo de dato de cada columna exportada a Excel. El CSV y el PDF siguen
+ * imprimiendo texto; solo el XLSX convierte fechas y números.
+ */
+const REPORT_COLUMNS: Record<ReportType, readonly XlsxColumnType[]> = {
+  inventory: [
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'number',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'datetime',
+    'date',
+    'date',
+    'datetime',
+  ],
+  movements: [
+    'text',
+    'number',
+    'text',
+    'datetime',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+  ],
+  maintenance: [
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'datetime',
+    'date',
+    'datetime',
+    'text',
+    'text',
+    'date',
+    'text',
+    'text',
+    'date',
+    'date',
+    'number',
+    'text',
+    'text',
+  ],
+  inspections: [
+    'text',
+    'datetime',
+    'date',
+    'text',
+    'text',
+    'date',
+    'text',
+    'text',
+  ],
+  retired: [
+    'text',
+    'text',
+    'datetime',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+    'text',
+  ],
+};
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -281,6 +369,32 @@ export class ReportsService {
         filename: `reporte-${type}-${date}.csv`,
         contentType: 'text/csv; charset=utf-8',
         content: buildCsv(header, rows),
+      };
+    }
+
+    if (format === 'xlsx') {
+      const overflow = xlsxRowLimitExceeded(rows.length);
+      if (overflow !== null) {
+        throw ApiError.unprocessable(
+          ErrorCodes.VALIDATION_ERROR,
+          `El Excel admite hasta ${overflow.limit} filas. Acota los filtros para exportaciones más grandes.`,
+          overflow,
+        );
+      }
+
+      return {
+        filename: `reporte-${type}-${date}.xlsx`,
+        contentType:
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        content: await buildReportXlsx({
+          title: REPORT_TITLES[type],
+          filters: describeFilters(query),
+          header,
+          rows,
+          generatedAt: new Date(),
+          timeZone: this.env.timezone,
+          columns: REPORT_COLUMNS[type],
+        }),
       };
     }
 

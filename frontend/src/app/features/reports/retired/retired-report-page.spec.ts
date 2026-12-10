@@ -190,6 +190,21 @@ describe('RetiredReportPage', () => {
     expect(page.exporting()).toBe(false);
   });
 
+  it('exporta el Excel con los filtros aplicados', () => {
+    const { page, api } = setup({ type: 'AJUSTE' });
+    api.exportRetired.mockReturnValue(
+      of({ blob: new Blob(['PK']), filename: 'bajas.xlsx' }),
+    );
+
+    page.exportReport('xlsx');
+
+    expect(api.exportRetired).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'AJUSTE' }),
+      'xlsx',
+    );
+    expect(page.exporting()).toBe(false);
+  });
+
   it('oculta la exportación sin el permiso reports.export', () => {
     const { fixture } = setup({}, []);
     const labels = Array.from(

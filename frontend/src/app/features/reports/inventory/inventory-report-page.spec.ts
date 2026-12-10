@@ -260,6 +260,22 @@ describe('InventoryReportPage', () => {
     expect(page.exporting()).toBe(false);
   });
 
+  it('exporta el Excel con los filtros aplicados', () => {
+    const { page, api } = setup({ q: 'EXT' });
+    api.exportInventory.mockReturnValue(
+      of({ blob: new Blob(['PK']), filename: 'reporte.xlsx' }),
+    );
+
+    page.exportReport('xlsx');
+
+    expect(api.exportInventory).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'EXT' }),
+      true,
+      'xlsx',
+    );
+    expect(page.exporting()).toBe(false);
+  });
+
   it('oculta la exportación sin el permiso reports.export', () => {
     const { fixture } = setup({}, ['locations.read']);
     const host = fixture.nativeElement as HTMLElement;

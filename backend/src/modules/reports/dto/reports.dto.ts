@@ -82,8 +82,8 @@ export class ExportReportQueryDto {
   @Transform(({ value }: { value: unknown }): unknown =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
-  @IsIn(['csv', 'pdf'])
-  format?: 'csv' | 'pdf';
+  @IsIn(['csv', 'pdf', 'xlsx'])
+  format?: 'csv' | 'pdf' | 'xlsx';
 
   @IsOptional()
   @Transform(trim)

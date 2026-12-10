@@ -215,6 +215,20 @@ describe('MovementsReportPage', () => {
     );
   });
 
+  it('exporta el Excel con los filtros aplicados', () => {
+    const { page, api } = setup({ type: 'SALIDA' });
+    api.exportMovements.mockReturnValue(
+      of({ blob: new Blob(['PK']), filename: 'movimientos.xlsx' }),
+    );
+
+    page.exportReport('xlsx');
+
+    expect(api.exportMovements).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'SALIDA' }),
+      'xlsx',
+    );
+  });
+
   it('oculta la exportación sin el permiso reports.export', () => {
     const { fixture } = setup({}, []);
     const labels = Array.from(

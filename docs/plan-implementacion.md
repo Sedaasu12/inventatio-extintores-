@@ -2153,14 +2153,14 @@ Cada elemento requiere su propio análisis de alcance, seguridad y pruebas; no s
 
 ---
 
-## 20. Segunda fase - exportación PDF de reportes (2A)
+## 20. Segunda fase - exportación PDF y Excel de reportes (2A y 2B)
 
 ### Objetivo
 
-Permitir la descarga de los cinco reportes existentes en PDF con los mismos
-filtros del listado y del CSV, sin persistir archivos ni duplicar consultas.
-D-19 aprueba PDF/Excel para fase 2; esta entrega cubre solo PDF. Excel queda
-para la subfase 2B.
+Permitir la descarga de los cinco reportes existentes en PDF y Excel con los
+mismos filtros del listado y del CSV, sin persistir archivos ni duplicar
+consultas. D-19 aprueba PDF/Excel para fase 2; la subfase 2A entrega PDF y la
+2B entrega Excel.
 
 ### Decisiones aplicadas
 
@@ -2174,7 +2174,7 @@ para la subfase 2B.
 - **Sin persistencia:** el PDF se construye en memoria con `pdfkit` y se envía
   como `application/pdf`; no hay archivos temporales.
 
-### Implementación 2A
+### Implementación 2A - PDF
 
 - **Renderizador:** `backend/src/modules/reports/pdf.ts` genera el documento,
   calcula anchos, repite cabecera, corta filas entre páginas y numera al pie.
@@ -2193,7 +2193,7 @@ para la subfase 2B.
   nombre del servidor o un respaldo con la extensión correcta.
 - **Dependencia:** `pdfkit` (MIT, sin binarios nativos) y `@types/pdfkit`.
 
-### Archivos
+### Archivos 2A
 
 | Archivo | Cambio |
 |---|---|
@@ -2208,14 +2208,51 @@ para la subfase 2B.
 | Páginas de reportes (HTML/TS/spec) | Acciones CSV/PDF y pruebas. |
 | `frontend/src/app/core/i18n/es-PE.ts` | Claves de exportación CSV/PDF. |
 
-### Pruebas
+### Implementación 2B - Excel
 
-- Unitarias del renderizador: formato de fecha calendario e instante, acentos,
-  PDF válido con y sin filas, varias páginas y borde del límite.
-- E2E de reportes: PDF 200 con `application/pdf` y `%PDF-`, mismos filtros,
-  `xlsx` → 422, tipos desconocidos → 404 y CSV sigue funcionando.
-- Frontend: API con formato `csv|pdf`, nombre de respaldo por extensión y una
-  prueba por página para cada formato.
+- **Renderizador:** `backend/src/modules/reports/xlsx.ts` crea el libro en
+  memoria con una hoja «Reporte»: título, filtros, fecha de generación, cabecera
+  fija con autofiltro, panel inmovilizado y anchos de columna calculados.
+- **Tipos:** cada reporte declara el tipo de sus columnas. Las fechas calendario
+  y los instantes se escriben como celdas de fecha (`yyyy-mm-dd` y
+  `yyyy-mm-dd hh:mm` en la zona configurada); capacidad, secuencia y costo se
+  escriben como números. Los textos que parecen fórmulas se conservan como texto.
+- **Servicio:** despacha `xlsx` con `buildExport()` y `describeFilters()`,
+  devuelve el `Content-Type` de Excel y comprueba el límite de 100 000 filas
+  antes de generar el libro.
+- **DTO:** `format` se valida con `csv|pdf|xlsx`; `docx` u otro valor responde
+  `422 VALIDATION_ERROR`.
+- **Frontend:** cada página de reporte muestra una tercera acción, «Exportar
+  Excel», con el mismo permiso; `ReportsApi` usa el nombre del servidor o un
+  respaldo con extensión `.xlsx`.
+- **Dependencia:** `exceljs`, con overrides de `unzipper` y `uuid` para excluir
+  las vulnerabilidades altas de sus dependencias transitivas. La escritura usa
+  `jszip`; `archiver` solo interviene en el modo de streaming, que no se emplea.
+
+### Archivos 2B
+
+| Archivo | Cambio |
+|---|---|
+| `backend/src/modules/reports/xlsx.ts` | Libro XLSX, tipos de columna y límite de filas. |
+| `backend/src/modules/reports/xlsx.spec.ts` | 8 pruebas: fechas, tipos, acentos, fórmulas, límite y libro vacío. |
+| `backend/src/modules/reports/reports.service.ts` | Mapa de tipos por reporte y despacho `xlsx`. |
+| `backend/src/modules/reports/dto/reports.dto.ts` | Validación `csv|pdf|xlsx`. |
+| `backend/test/reports.e2e-spec.ts` | T-REP-05 ampliada con Excel y formato no soportado. |
+| `frontend/src/app/features/reports/*` | Acción Excel, formato y nombres de respaldo. |
+| `frontend/src/app/core/i18n/es-PE.ts` | Clave «Exportar Excel» y nota de límites. |
+
+### Pruebas 2A y 2B
+
+- Unitarias de PDF: formato de fecha calendario e instante, acentos, PDF válido
+  con y sin filas, varias páginas y borde del límite.
+- Unitarias de Excel: fechas de calendario e instante, tipos de celda, acentos,
+  fórmulas como texto, libro sin filas y borde de 100 000 filas.
+- E2E de reportes: PDF 200 con `application/pdf` y `%PDF-`; Excel 200 con el
+  `Content-Type` de hoja de cálculo, archivo `PK`, hoja con cabecera, autofiltro
+  y fechas tipadas para los cinco reportes; `docx` → 422; tipos desconocidos →
+  404; CSV sigue funcionando.
+- Frontend: API con formatos `csv|pdf|xlsx`, nombre de respaldo por extensión y
+  una prueba por página para cada formato.
 
 ### Verificación
 
@@ -2224,6 +2261,4 @@ se regenera con `npm run openapi:export` después de cambiar el DTO.
 
 ### Pendiente
 
-- **2B Excel:** `format=xlsx` con `exceljs`, hoja con encabezados, autofiltro,
-  fechas y números tipados, límite de 100 000 filas y pruebas equivalentes.
 - No se añaden logo, firmas ni plantilla oficial sin una decisión del propietario.

@@ -1265,7 +1265,7 @@ paths:
           description: ''
       security:
         - bearer: []
-      summary: Exporta un reporte a CSV o PDF con los mismos filtros
+      summary: Exporta un reporte a CSV, PDF o Excel con los mismos filtros
       tags:
         - reports
   /api/v1/health:

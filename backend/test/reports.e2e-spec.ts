@@ -1,7 +1,9 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
+import { Workbook } from 'exceljs';
 import request from 'supertest';
+import type { Response as SuperAgentResponse } from 'superagent';
 import { createTestApp } from './e2e-app';
 import { AuthFixtures, TEST_PASSWORD, seedAuthFixtures } from './e2e-fixtures';
 import { prisma, resetDatabase } from './integration/test-db';
@@ -35,7 +37,7 @@ interface Catalog {
   providerId: string;
 }
 
-describe('Reportes y exportación CSV/PDF (e2e)', () => {
+describe('Reportes y exportación CSV/PDF/Excel (e2e)', () => {
   let app: INestApplication;
   let server: Server;
   let fixtures: AuthFixtures;
@@ -137,6 +139,15 @@ describe('Reportes y exportación CSV/PDF (e2e)', () => {
       .get(`/api/v1/reports/${path}`)
       .query(query)
       .set('Authorization', `Bearer ${token}`);
+
+  const binaryParser = (
+    response: SuperAgentResponse,
+    callback: (error: Error | null, body: Buffer) => void,
+  ): void => {
+    const chunks: Buffer[] = [];
+    response.on('data', (chunk: Buffer) => chunks.push(chunk));
+    response.on('end', () => callback(null, Buffer.concat(chunks)));
+  };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -377,7 +388,9 @@ describe('Reportes y exportación CSV/PDF (e2e)', () => {
       .expect(200);
   });
 
-  it('T-REP-05: exporta PDF y rechaza formatos no soportados', async () => {
+  it('T-REP-05: exporta PDF y Excel y rechaza formatos no soportados', async () => {
+    const created = await createExtinguisher();
+
     const pdf = await getReport(seguridadToken, 'inventory/export', {
       format: 'pdf',
     }).expect(200);
@@ -388,8 +401,46 @@ describe('Reportes y exportación CSV/PDF (e2e)', () => {
       : Buffer.from(pdf.text ?? '', 'latin1');
     expect(pdfBody.subarray(0, 5).toString('latin1')).toBe('%PDF-');
 
-    const unsupported = await getReport(seguridadToken, 'inventory/export', {
+    const xlsx = await getReport(seguridadToken, 'inventory/export', {
       format: 'xlsx',
+    })
+      .buffer(true)
+      .parse(binaryParser)
+      .expect(200);
+    expect(xlsx.headers['content-type']).toContain(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(xlsx.headers['content-disposition']).toContain('.xlsx');
+    const xlsxBody = Buffer.isBuffer(xlsx.body)
+      ? xlsx.body
+      : Buffer.from(xlsx.text ?? '', 'binary');
+    expect(xlsxBody.subarray(0, 2).toString('latin1')).toBe('PK');
+
+    const workbook = new Workbook();
+    await workbook.xlsx.load(xlsxBody as never);
+    const sheet = workbook.worksheets[0];
+    expect(sheet.getCell('A5').value).toBe('Código de activo');
+    expect(sheet.getCell('A6').value).toBe(created.assetCode);
+    expect(sheet.getCell('O6').value).toEqual(
+      new Date('2020-01-01T00:00:00.000Z'),
+    );
+    expect(sheet.autoFilter).toBe('A5:Q6');
+
+    for (const type of ['movements', 'maintenance', 'inspections', 'retired']) {
+      const response = await getReport(seguridadToken, `${type}/export`, {
+        format: 'xlsx',
+      })
+        .buffer(true)
+        .parse(binaryParser)
+        .expect(200);
+      const body = Buffer.isBuffer(response.body)
+        ? response.body
+        : Buffer.from(response.text ?? '', 'binary');
+      expect(body.subarray(0, 2).toString('latin1')).toBe('PK');
+    }
+
+    const unsupported = await getReport(seguridadToken, 'inventory/export', {
+      format: 'docx',
     }).expect(422);
     expect((unsupported.body as ErrorBody).error.code).toBe('VALIDATION_ERROR');
 

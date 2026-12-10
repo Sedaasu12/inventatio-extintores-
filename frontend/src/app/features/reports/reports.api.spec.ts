@@ -273,6 +273,42 @@ describe('ReportsApi', () => {
     expect(received?.blob.size).toBeGreaterThan(0);
   });
 
+  it('exporta el Excel con el formato y el nombre del servidor', () => {
+    const { service, getBlobResponse } = setup(
+      'attachment; filename="reporte-inventory-2026-12-01.xlsx"',
+    );
+    let received: { blob: Blob; filename: string } | undefined;
+
+    service
+      .exportInventory(
+        { ...defaultExtinguisherFilters(), q: 'EXT-1' },
+        false,
+        'xlsx',
+      )
+      .subscribe((value) => {
+        received = value;
+      });
+
+    expect(getBlobResponse).toHaveBeenCalledWith(
+      '/reports/inventory/export',
+      {
+        params: {
+          q: 'EXT-1',
+          typeId: undefined,
+          locationId: undefined,
+          includeDescendants: undefined,
+          logisticsStatus: undefined,
+          technicalCondition: undefined,
+          includeRetired: undefined,
+          sort: 'assetCode',
+          format: 'xlsx',
+        },
+      },
+    );
+    expect(received?.filename).toBe('reporte-inventory-2026-12-01.xlsx');
+    expect(received?.blob.size).toBeGreaterThan(0);
+  });
+
   it('usa un nombre de respaldo si falta Content-Disposition', () => {
     const { service } = setup(null);
     let filename = '';
@@ -297,6 +333,19 @@ describe('ReportsApi', () => {
       });
 
     expect(filename).toBe('reporte-retired.pdf');
+  });
+
+  it('usa la extensión XLSX en el nombre de respaldo', () => {
+    const { service } = setup(null);
+    let filename = '';
+
+    service
+      .exportRetired(defaultRetiredReportFilters(), 'xlsx')
+      .subscribe((value) => {
+        filename = value.filename;
+      });
+
+    expect(filename).toBe('reporte-retired.xlsx');
   });
 });
 

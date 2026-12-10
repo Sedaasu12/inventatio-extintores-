@@ -10,7 +10,7 @@ de datos, autenticación y auditoría, ubicaciones y catálogos, alta transaccio
 extintores con QR y etiqueta, carga inicial CSV/JSON con dry-run, motor de
 movimientos con baja e historial, ciclo de mantenimiento con servicios y
 proyección de vencimientos, inspecciones con fecha objetivo, alertas y umbrales,
-dashboard operativo y reportes con exportación CSV y PDF. El frontend incluye inicio de
+dashboard operativo y reportes con exportación CSV, PDF y Excel. El frontend incluye inicio de
 sesión, renovación y cierre de sesión, cambio obligatorio de contraseña, armazón
 responsive con menú por permisos, el listado de inventario con filtros y
 paginación de servidor (fase 9A), la ficha del activo, el alta, la edición técnica
@@ -23,7 +23,7 @@ desde la interfaz: listado, detalle, envío, servicios y retorno (fase 10D), y l
 inspecciones: listado, detalle y registro con checklist libre y próxima fecha
 (fase 10E), y las alertas calculadas con su resumen y la configuración de
 umbrales (fase 10F), los reportes de inventario, movimientos, mantenimiento,
-inspecciones y bajas con exportación CSV y PDF (fases 10G y 2A) y la administración de
+inspecciones y bajas con exportación CSV, PDF y Excel (fases 10G, 2A y 2B) y la administración de
 usuarios y roles con protección de autobloqueo (fase 10H-1), de ubicaciones
 (fase 10H-2), de catálogos de tipos de extintor y contrapartes externas
 (fase 10H-3) y la consulta de solo lectura de la auditoría con filtros de
@@ -428,7 +428,7 @@ Reglas aplicadas por el servidor:
 | `PUT /api/v1/alert-settings/:eventType` | Configura `daysBefore` y `enabled`; solo `ADMIN`. |
 | `GET /api/v1/dashboard/summary` | Totales operativos, ubicación, mantenimiento y alertas. |
 | `GET /api/v1/reports/:type` | Inventario, movimientos, mantenimiento, inspecciones y bajas. |
-| `GET /api/v1/reports/:type/export` | CSV o PDF con los mismos filtros; exige `reports.export`. |
+| `GET /api/v1/reports/:type/export` | CSV, PDF o Excel con los mismos filtros; exige `reports.export`. |
 
 Reglas aplicadas por el servidor:
 
@@ -443,9 +443,10 @@ Reglas aplicadas por el servidor:
 - El dashboard excluye bajas de los conteos operativos y cuenta los retornos
   previstos vencidos de órdenes abiertas.
 - Se exporta CSV (UTF-8 con BOM, coma, CRLF, comillas y protección contra
-  inyección de fórmulas) o PDF (A4 horizontal, cabecera, filtros, fecha y
-  numeración). El CSV admite hasta 100 000 filas y el PDF hasta 5 000; no existen
-  archivos persistentes.
+  inyección de fórmulas), PDF (A4 horizontal, cabecera, filtros, fecha y
+  numeración) o Excel (hoja con cabecera fija, autofiltro y fechas y números
+  tipados). CSV y Excel admiten hasta 100 000 filas y el PDF hasta 5 000; no
+  existen archivos persistentes.
 - El reporte de mantenimiento muestra el costo por servicio, sin totales
   financieros (D-29).
 

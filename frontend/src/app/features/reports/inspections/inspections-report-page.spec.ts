@@ -184,6 +184,20 @@ describe('InspectionsReportPage', () => {
     );
   });
 
+  it('exporta el Excel con los filtros aplicados', () => {
+    const { page, api } = setup({ page: '1' });
+    api.exportInspections.mockReturnValue(
+      of({ blob: new Blob(['PK']), filename: 'inspecciones.xlsx' }),
+    );
+
+    page.exportReport('xlsx');
+
+    expect(api.exportInspections).toHaveBeenCalledWith(
+      expect.anything(),
+      'xlsx',
+    );
+  });
+
   it('oculta la exportación sin el permiso reports.export', () => {
     const { fixture } = setup({}, []);
     const labels = Array.from(

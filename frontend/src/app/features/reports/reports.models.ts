@@ -27,7 +27,7 @@ export const REPORT_TYPES = [
 export type ReportType = (typeof REPORT_TYPES)[number];
 
 /** Formatos de descarga admitidos por `GET /reports/:type/export`. */
-export const REPORT_EXPORT_FORMATS = ['csv', 'pdf'] as const;
+export const REPORT_EXPORT_FORMATS = ['csv', 'pdf', 'xlsx'] as const;
 
 export type ReportExportFormat = (typeof REPORT_EXPORT_FORMATS)[number];
 

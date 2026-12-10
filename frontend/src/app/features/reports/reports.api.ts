@@ -31,23 +31,34 @@ const FALLBACK_FILENAME: Record<
   inventory: {
     csv: 'reporte-inventory.csv',
     pdf: 'reporte-inventory.pdf',
+    xlsx: 'reporte-inventory.xlsx',
   },
   movements: {
     csv: 'reporte-movements.csv',
     pdf: 'reporte-movements.pdf',
+    xlsx: 'reporte-movements.xlsx',
   },
   maintenance: {
     csv: 'reporte-maintenance.csv',
     pdf: 'reporte-maintenance.pdf',
+    xlsx: 'reporte-maintenance.xlsx',
   },
   inspections: {
     csv: 'reporte-inspections.csv',
     pdf: 'reporte-inspections.pdf',
+    xlsx: 'reporte-inspections.xlsx',
   },
   retired: {
     csv: 'reporte-retired.csv',
     pdf: 'reporte-retired.pdf',
+    xlsx: 'reporte-retired.xlsx',
   },
+};
+
+const FALLBACK_CONTENT_TYPE: Record<ReportExportFormat, string> = {
+  csv: 'text/csv',
+  pdf: 'application/pdf',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 
 /**
@@ -200,9 +211,7 @@ export class ReportsApi {
         map((response) => ({
           blob:
             response.body ??
-            new Blob([], {
-              type: format === 'pdf' ? 'application/pdf' : 'text/csv',
-            }),
+            new Blob([], { type: FALLBACK_CONTENT_TYPE[format] }),
           filename: attachmentFilename(
             response.headers.get('Content-Disposition'),
             FALLBACK_FILENAME[type][format],

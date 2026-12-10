@@ -36,6 +36,19 @@
             ) | t
           }}
         </button>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          [disabled]="loading() || exporting()"
+          (click)="exportReport('xlsx')"
+        >
+          {{
+            (exportingFormat() === 'xlsx'
+              ? 'reports.exporting'
+              : 'reports.exportXlsx'
+            ) | t
+          }}
+        </button>
       }
       <a class="site-button site-button--secondary" routerLink="/app/extintores">
         {{ 'nav.inventory' | t }}

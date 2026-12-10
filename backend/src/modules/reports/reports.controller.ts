@@ -58,7 +58,7 @@ export class ReportsController {
   @Get(':type/export')
   @RequirePermissions('reports.export')
   @ApiOperation({
-    summary: 'Exporta un reporte a CSV o PDF con los mismos filtros',
+    summary: 'Exporta un reporte a CSV, PDF o Excel con los mismos filtros',
   })
   async export(
     @Param('type') type: string,

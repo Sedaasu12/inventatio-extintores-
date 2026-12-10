@@ -287,6 +287,20 @@ describe('MaintenanceReportPage', () => {
     );
   });
 
+  it('exporta el Excel con los filtros aplicados', () => {
+    const { page, api } = setup({ status: 'EN_PROVEEDOR' });
+    api.exportMaintenance.mockReturnValue(
+      of({ blob: new Blob(['PK']), filename: 'mantenimiento.xlsx' }),
+    );
+
+    page.exportReport('xlsx');
+
+    expect(api.exportMaintenance).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'EN_PROVEEDOR' }),
+      'xlsx',
+    );
+  });
+
   it('oculta la exportación sin el permiso reports.export', () => {
     const { fixture } = setup({}, ['locations.read']);
     const labels = Array.from(
