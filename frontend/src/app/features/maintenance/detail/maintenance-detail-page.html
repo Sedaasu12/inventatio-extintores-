@@ -228,7 +228,14 @@
     <ng-template #serviceRow let-service>
       @let row = $any(service);
       <tr>
-        <td>{{ serviceTypeKey(row.serviceType) | t }}</td>
+        <td>
+          {{ serviceTypeKey(row.serviceType) | t }}
+          @if (row.correctsId !== null) {
+            <span class="order__muted">
+              · {{ 'maintenance.order.isCorrection' | t }}
+            </span>
+          }
+        </td>
         <td>{{ row.performedAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
         <td>
           <app-status-chip
@@ -265,6 +272,28 @@
             <span class="order__notes-cell">{{ row.notes }}</span>
           }
           @if (row.documentRef === null && row.notes === null) {
+            —
+          }
+        </td>
+        <td>
+          @if (canCorrectService(row)) {
+            <a
+              class="order__link"
+              [routerLink]="[
+                '/app/mantenimiento',
+                item.id,
+                'servicios',
+                row.id,
+                'correccion',
+              ]"
+            >
+              {{ 'maintenance.order.correctService' | t }}
+            </a>
+          } @else if (row.correctionId !== null) {
+            <span class="order__muted">
+              {{ 'maintenance.order.correctedService' | t }}
+            </span>
+          } @else {
             —
           }
         </td>

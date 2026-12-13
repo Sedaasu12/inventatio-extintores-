@@ -36,6 +36,22 @@ export function eventTypeForService(
   }
 }
 
+/** Tipos de servicio que alimentan una categoría de fecha objetivo. */
+export function serviceTypesForEventType(
+  eventType: DueDateEventType,
+): ServiceType[] {
+  switch (eventType) {
+    case 'MANTENIMIENTO':
+      return ['MANTENIMIENTO', 'REPARACION'];
+    case 'RECARGA':
+      return ['RECARGA'];
+    case 'PRUEBA_HIDROSTATICA':
+      return ['PRUEBA_HIDROSTATICA'];
+    default:
+      return [];
+  }
+}
+
 export interface ExistingProjection {
   sourceEventAt: Date | null;
 }
@@ -124,6 +140,68 @@ export async function applyDueDateProjection(
       sourceType: input.sourceType,
       sourceId: input.sourceId,
       sourceEventAt: input.sourceEventAt,
+    },
+  });
+
+  return 'UPSERTED';
+}
+
+export interface LatestProjectionEvent {
+  sourceId: string;
+  sourceEventAt: Date;
+  dueDate: Date | null;
+}
+
+export interface ReplaceProjectionInput {
+  extinguisherId: string;
+  eventType: DueDateEventType;
+  sourceType: DueDateSourceType;
+  /** Último hecho no corregido de la categoría; `null` si no queda ninguno. */
+  latest: LatestProjectionEvent | null;
+}
+
+/**
+ * Reemplaza la proyección con el último hecho vigente de la categoría.
+ *
+ * Se usa al corregir: la corrección puede ser retroactiva o cambiar el tipo de
+ * servicio, así que no basta comparar contra la proyección anterior. El
+ * llamador debe excluir los hechos que ya tienen una corrección.
+ */
+export async function replaceProjectionFromLatest(
+  client: ProjectionClient,
+  input: ReplaceProjectionInput,
+): Promise<DueDateProjectionResult> {
+  if (input.latest === null || input.latest.dueDate === null) {
+    await client.dueDate.deleteMany({
+      where: {
+        extinguisherId: input.extinguisherId,
+        eventType: input.eventType,
+      },
+    });
+    return 'DELETED';
+  }
+
+  await client.dueDate.upsert({
+    where: {
+      extinguisherId_eventType: {
+        extinguisherId: input.extinguisherId,
+        eventType: input.eventType,
+      },
+    },
+    create: {
+      id: randomUUID(),
+      extinguisherId: input.extinguisherId,
+      eventType: input.eventType,
+      dueDate: input.latest.dueDate,
+      sourceType: input.sourceType,
+      sourceId: input.latest.sourceId,
+      sourceEventAt: input.latest.sourceEventAt,
+    },
+    update: {
+      dueDate: input.latest.dueDate,
+      sourceType: input.sourceType,
+      sourceId: input.latest.sourceId,
+      sourceEventAt: input.latest.sourceEventAt,
     },
   });
 

@@ -250,6 +250,19 @@ export const routes: Routes = [
           ).then((m) => m.MaintenanceReturnPage),
       },
       {
+        path: 'mantenimiento/:id/servicios/:serviceId/correccion',
+        title: 'page.title.maintenanceServiceCorrection',
+        canActivate: [permissionGuard],
+        data: {
+          permission: ['maintenance.read', 'maintenance.manage'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/maintenance/service-correction/maintenance-service-correction-page'
+          ).then((m) => m.MaintenanceServiceCorrectionPage),
+      },
+      {
         path: 'mantenimiento/:id',
         title: 'page.title.maintenanceOrder',
         canActivate: [permissionGuard],
@@ -268,6 +281,19 @@ export const routes: Routes = [
           import(
             './features/inspections/list/inspection-list-page'
           ).then((m) => m.InspectionListPage),
+      },
+      {
+        path: 'inspecciones/:id/correccion',
+        title: 'page.title.inspectionCorrection',
+        canActivate: [permissionGuard],
+        data: {
+          permission: ['inspections.read', 'inspections.create'],
+          permissionMode: 'all',
+        },
+        loadComponent: () =>
+          import(
+            './features/inspections/correct/inspection-correction-page'
+          ).then((m) => m.InspectionCorrectionPage),
       },
       {
         path: 'inspecciones/:id',

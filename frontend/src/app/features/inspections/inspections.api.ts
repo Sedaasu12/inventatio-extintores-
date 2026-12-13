@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import type { QueryValue } from '../../core/api/api-client';
 import type {
+  CorrectInspectionPayload,
   CreateInspectionPayload,
   InspectionFilters,
   InspectionListResponse,
@@ -41,6 +42,18 @@ export class InspectionsApi {
   ): Observable<InspectionOperationResponse> {
     return this.api.post<InspectionOperationResponse>(
       `/extinguishers/${encodeURIComponent(extinguisherId)}/inspections`,
+      payload,
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  }
+
+  correct(
+    inspectionId: string,
+    payload: CorrectInspectionPayload,
+    idempotencyKey: string,
+  ): Observable<InspectionOperationResponse> {
+    return this.api.post<InspectionOperationResponse>(
+      `/inspections/${encodeURIComponent(inspectionId)}/corrections`,
       payload,
       { headers: { 'Idempotency-Key': idempotencyKey } },
     );

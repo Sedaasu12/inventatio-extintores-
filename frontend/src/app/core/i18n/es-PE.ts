@@ -1219,6 +1219,26 @@ export const ES_PE = {
   'maintenance.service.submit': 'Registrar servicio',
   'maintenance.service.submitting': 'Registrando servicio…',
   'maintenance.service.reload': 'Recargar orden',
+  'maintenance.serviceCorrect.back': 'Volver a la orden',
+  'maintenance.serviceCorrect.title': 'Corregir servicio de mantenimiento',
+  'maintenance.serviceCorrect.subtitle':
+    'La corrección se registra como un servicio nuevo y conserva el original intacto, junto con la orden, el proveedor y el ejecutor. Indica el motivo; quedará en la auditoría.',
+  'maintenance.serviceCorrect.loading': 'Cargando el servicio…',
+  'maintenance.serviceCorrect.sections.original': 'Servicio original',
+  'maintenance.serviceCorrect.sections.reason': 'Motivo de la corrección',
+  'maintenance.serviceCorrect.fields.reason': 'Motivo',
+  'maintenance.serviceCorrect.hintReason':
+    'Describe por qué se corrige el registro (entre 5 y 500 caracteres).',
+  'maintenance.serviceCorrect.conserved':
+    'La orden, el proveedor y el ejecutor se conservan del registro original.',
+  'maintenance.serviceCorrect.forbidden':
+    'No tienes permiso para corregir servicios de mantenimiento.',
+  'maintenance.serviceCorrect.isCorrection':
+    'Este registro ya es una corrección y no puede corregirse de nuevo.',
+  'maintenance.serviceCorrect.alreadyCorrected':
+    'Este servicio ya tiene una corrección registrada.',
+  'maintenance.serviceCorrect.submit': 'Registrar corrección',
+  'maintenance.serviceCorrect.submitting': 'Registrando corrección…',
   'maintenance.return.title': 'Registrar retorno de mantenimiento',
   'maintenance.return.subtitle':
     'El retorno cierra la orden y devuelve el extintor a un almacén o área. El origen se toma de la ubicación actual del activo.',
@@ -1309,7 +1329,14 @@ export const ES_PE = {
   'maintenance.order.serviceColumns.certificate': 'Certificado',
   'maintenance.order.serviceColumns.cost': 'Costo',
   'maintenance.order.serviceColumns.notes': 'Documento y observaciones',
+  'maintenance.order.serviceColumns.actions': 'Acciones',
   'maintenance.order.servicesCaption': 'Servicios de la orden de mantenimiento',
+  'maintenance.order.serviceCorrected':
+    'Corrección del servicio registrada; el original se conserva.',
+  'maintenance.order.correctService': 'Corregir',
+  'maintenance.order.correctedService': 'Corregido',
+  'maintenance.order.isCorrection': 'Corrección',
+  'maintenance.order.viewCorrection': 'Ver corrección',
 
   'inspections.title': 'Inspecciones',
   'inspections.subtitle':
@@ -1349,6 +1376,14 @@ export const ES_PE = {
   'inspections.detail.invalid': 'La inspección solicitada no es válida.',
   'inspections.detail.title': 'Detalle de la inspección',
   'inspections.detail.created': 'Inspección registrada.',
+  'inspections.detail.corrected': 'Corrección de la inspección registrada.',
+  'inspections.detail.correct': 'Corregir inspección',
+  'inspections.detail.correctedNotice':
+    'Esta inspección tiene una corrección registrada.',
+  'inspections.detail.isCorrection':
+    'Este registro es una corrección; no puede corregirse de nuevo.',
+  'inspections.detail.viewCorrection': 'Ver corrección',
+  'inspections.detail.viewCorrected': 'Ver inspección corregida',
   'inspections.detail.viewAsset': 'Ver ficha del activo',
   'inspections.detail.sections.summary': 'Resumen de la inspección',
   'inspections.detail.sections.audit': 'Auditoría',
@@ -1415,6 +1450,23 @@ export const ES_PE = {
     'Cada punto del checklist debe tener un nombre distinto.',
   'inspections.create.checklist.tooLarge':
     'El checklist supera el tamaño máximo permitido.',
+
+  'inspections.correct.back': 'Volver a la inspección',
+  'inspections.correct.title': 'Corregir inspección',
+  'inspections.correct.subtitle':
+    'La corrección se registra como una inspección nueva y conserva el original intacto. Indica el motivo; quedará en la auditoría.',
+  'inspections.correct.loading': 'Cargando la inspección…',
+  'inspections.correct.sections.original': 'Inspección original',
+  'inspections.correct.sections.reason': 'Motivo de la corrección',
+  'inspections.correct.fields.reason': 'Motivo',
+  'inspections.correct.hintReason':
+    'Describe por qué se corrige el registro (entre 5 y 500 caracteres).',
+  'inspections.correct.isCorrection':
+    'Este registro ya es una corrección y no puede corregirse de nuevo.',
+  'inspections.correct.alreadyCorrected':
+    'Esta inspección ya tiene una corrección registrada.',
+  'inspections.correct.submit': 'Registrar corrección',
+  'inspections.correct.submitting': 'Registrando corrección…',
 
   'movement.title': 'Historial de movimientos',
   'movement.subtitle':
@@ -1758,10 +1810,13 @@ export const ES_PE = {
   'page.title.maintenanceOrder': 'Orden de mantenimiento',
   'page.title.maintenanceSend': 'Enviar a mantenimiento',
   'page.title.maintenanceService': 'Registrar servicio de mantenimiento',
+  'page.title.maintenanceServiceCorrection':
+    'Corregir servicio de mantenimiento',
   'page.title.maintenanceReturn': 'Registrar retorno de mantenimiento',
   'page.title.inspections': 'Inspecciones',
   'page.title.inspection': 'Inspección',
   'page.title.inspectionCreate': 'Registrar inspección',
+  'page.title.inspectionCorrection': 'Corregir inspección',
   'page.title.alerts': 'Alertas',
   'page.title.alertSettings': 'Umbrales de alerta',
   'page.title.sync': 'Sincronización sin conexión',
@@ -1844,6 +1899,14 @@ export const ES_PE = {
   'errors.codes.PRESCRIPTION_INVALID':
     'La próxima fecha debe ser posterior a la fecha del hecho.',
   'errors.codes.INSPECTION_NOT_FOUND': 'La inspección no existe.',
+  'errors.codes.MAINTENANCE_SERVICE_NOT_FOUND':
+    'El servicio de mantenimiento no existe.',
+  'errors.codes.CORRECTION_ALREADY_EXISTS':
+    'El registro ya tiene una corrección vigente. No puede corregirse dos veces.',
+  'errors.codes.IMPORT_FILE_INVALID':
+    'El archivo no es válido. Revisa el formato, las columnas y el tamaño.',
+  'errors.codes.IMPORT_DRY_RUN_INVALID':
+    'La previsualización venció o no coincide con el archivo. Vuelve a previsualizar.',
 } as const;
 
 export type TranslationKey = keyof typeof ES_PE;

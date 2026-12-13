@@ -28,6 +28,7 @@ const INSPECTION: InspectionView = {
   notes: null,
   documentRef: 'INS-1',
   correctsId: null,
+  correctionId: null,
   createdBy: { id: 'user-1', fullName: 'Ana Admin' },
   createdAt: '2026-11-21T15:05:00.000Z',
 };

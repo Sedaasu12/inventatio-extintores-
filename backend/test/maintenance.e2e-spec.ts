@@ -67,6 +67,8 @@ interface ServiceView {
   currency: string | null;
   provider: { id: string } | null;
   performedByUser: { id: string } | null;
+  correctsId: string | null;
+  correctionId: string | null;
 }
 
 interface Catalog {
@@ -238,6 +240,34 @@ describe('Mantenimiento (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .set('Idempotency-Key', key)
       .send(payload);
+
+  const postServiceCorrection = (
+    token: string,
+    serviceId: string,
+    payload: Record<string, unknown>,
+    key: string = randomUUID(),
+  ): request.Test =>
+    request(server)
+      .post(`/api/v1/maintenance-services/${serviceId}/corrections`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', key)
+      .send(payload);
+
+  const correctionPayload = (
+    created: AltaBody,
+    overrides: Record<string, unknown> = {},
+  ): Record<string, unknown> => ({
+    serviceType: 'MANTENIMIENTO',
+    performedAt: at(created, 60),
+    result: 'APROBADO_CON_OBSERVACIONES',
+    certificateNo: 'CERT-2026-779',
+    certificateDate: '2026-11-19',
+    nextDueDate: '2027-12-19',
+    notes: 'Se corrige la evidencia del servicio.',
+    documentRef: 'CERT-2026-779',
+    reason: 'Se corrigió el certificado adjunto',
+    ...overrides,
+  });
 
   const sendToMaintenance = async (
     token: string,
@@ -814,6 +844,209 @@ describe('Mantenimiento (e2e)', () => {
         where: { maintenanceOrderId: sent.maintenanceOrder.id },
       }),
     ).toBe(0);
+  });
+
+  it('T-MAN-21: corrige un servicio con una fila nueva y conserva orden, proveedor y ejecutor', async () => {
+    const created = await createExtinguisher();
+    const sent = await sendToMaintenance(almacenToken, created);
+    const originalResponse = await postOrderService(
+      almacenToken,
+      sent.maintenanceOrder.id,
+      servicePayload(created, {
+        performedAt: at(created, 60),
+        performedByUserId: fixtures.admin.id,
+        nextDueDate: '2027-11-19',
+      }),
+    ).expect(201);
+    const original = originalResponse.body as ServiceView;
+
+    const response = await postServiceCorrection(
+      almacenToken,
+      original.id,
+      correctionPayload(created, { nextDueDate: '2027-12-19' }),
+    ).expect(201);
+    const correction = response.body as ServiceView;
+
+    expect(correction.id).not.toBe(original.id);
+    expect(correction.correctsId).toBe(original.id);
+    expect(correction.maintenanceOrderId).toBe(original.maintenanceOrderId);
+    expect(correction.provider?.id).toBe(original.provider?.id);
+    expect(correction.performedByUser?.id).toBe(original.performedByUser?.id);
+    expect(correction.result).toBe('APROBADO_CON_OBSERVACIONES');
+
+    const storedOriginal = await prisma.maintenanceService.findUniqueOrThrow({
+      where: { id: original.id },
+    });
+    expect(storedOriginal.result).toBe('APROBADO');
+    expect(storedOriginal.nextDueDate?.toISOString().slice(0, 10)).toBe(
+      '2027-11-19',
+    );
+    expect(storedOriginal.correctsId).toBeNull();
+
+    const dueDates = await dueDatesOf(created.id);
+    const maintenance = dueDates.find(
+      (due) => due.eventType === 'MANTENIMIENTO',
+    );
+    expect(maintenance?.dueDate.toISOString().slice(0, 10)).toBe('2027-12-19');
+    expect(maintenance?.sourceId).toBe(correction.id);
+
+    const originalDetail = await request(server)
+      .get(`/api/v1/maintenance-orders/${sent.maintenanceOrder.id}`)
+      .set('Authorization', `Bearer ${consultaToken}`)
+      .expect(200);
+    const services = (originalDetail.body as { services: ServiceView[] })
+      .services;
+    const originalView = services.find((row) => row.id === original.id);
+    expect(originalView?.correctionId).toBe(correction.id);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: {
+        action: 'MAINTENANCE_SERVICE_CORRECTED',
+        entityId: correction.id,
+      },
+    });
+    expect(audit).not.toBeNull();
+    expect(audit?.afterData).toMatchObject({
+      reason: 'Se corrigió el certificado adjunto',
+    });
+  });
+
+  it('T-MAN-22: rechaza una segunda corrección y respeta la idempotencia', async () => {
+    const created = await createExtinguisher();
+    const sent = await sendToMaintenance(almacenToken, created);
+    const originalResponse = await postOrderService(
+      almacenToken,
+      sent.maintenanceOrder.id,
+      servicePayload(created),
+    ).expect(201);
+    const original = originalResponse.body as ServiceView;
+    const key = randomUUID();
+    const payload = correctionPayload(created);
+
+    const first = await postServiceCorrection(
+      almacenToken,
+      original.id,
+      payload,
+      key,
+    ).expect(201);
+    const replay = await postServiceCorrection(
+      almacenToken,
+      original.id,
+      payload,
+      key,
+    ).expect(200);
+
+    expect(replay.headers['idempotent-replay']).toBe('true');
+    expect((replay.body as ServiceView).id).toBe(
+      (first.body as ServiceView).id,
+    );
+
+    const duplicate = await postServiceCorrection(
+      almacenToken,
+      original.id,
+      correctionPayload(created, { nextDueDate: '2028-03-01' }),
+    ).expect(409);
+    expect((duplicate.body as ErrorBody).error.code).toBe(
+      'CORRECTION_ALREADY_EXISTS',
+    );
+    expect(
+      await prisma.maintenanceService.count({
+        where: { maintenanceOrderId: sent.maintenanceOrder.id },
+      }),
+    ).toBe(2);
+  });
+
+  it('T-MAN-23: cambiar el tipo de servicio recalcula la categoría anterior y la nueva', async () => {
+    const created = await createExtinguisher();
+    const sent = await sendToMaintenance(almacenToken, created);
+    const originalResponse = await postOrderService(
+      almacenToken,
+      sent.maintenanceOrder.id,
+      servicePayload(created, {
+        serviceType: 'MANTENIMIENTO',
+        nextDueDate: '2027-11-19',
+      }),
+    ).expect(201);
+    const original = originalResponse.body as ServiceView;
+
+    await postServiceCorrection(
+      almacenToken,
+      original.id,
+      correctionPayload(created, {
+        serviceType: 'RECARGA',
+        nextDueDate: '2028-02-20',
+      }),
+    ).expect(201);
+
+    const dueDates = await dueDatesOf(created.id);
+    expect(dueDates.some((due) => due.eventType === 'MANTENIMIENTO')).toBe(
+      false,
+    );
+    const recarga = dueDates.find((due) => due.eventType === 'RECARGA');
+    expect(recarga?.dueDate.toISOString().slice(0, 10)).toBe('2028-02-20');
+  });
+
+  it('T-MAN-24: permite corregir un servicio de una orden ya cerrada', async () => {
+    const created = await createExtinguisher();
+    const sent = await sendToMaintenance(almacenToken, created);
+    const originalResponse = await postOrderService(
+      almacenToken,
+      sent.maintenanceOrder.id,
+      servicePayload(created, { nextDueDate: '2027-11-19' }),
+    ).expect(201);
+    const original = originalResponse.body as ServiceView;
+
+    await postReturn(
+      almacenToken,
+      sent.maintenanceOrder.id,
+      returnPayload(created, sent.extinguisher.rowVersion),
+    ).expect(201);
+
+    const response = await postServiceCorrection(
+      almacenToken,
+      original.id,
+      correctionPayload(created, { nextDueDate: '2027-12-19' }),
+    ).expect(201);
+
+    expect((response.body as ServiceView).correctsId).toBe(original.id);
+    const dueDates = await dueDatesOf(created.id);
+    const maintenance = dueDates.find(
+      (due) => due.eventType === 'MANTENIMIENTO',
+    );
+    expect(maintenance?.dueDate.toISOString().slice(0, 10)).toBe('2027-12-19');
+  });
+
+  it('T-MAN-25: valida el motivo y devuelve 404 si el servicio no existe', async () => {
+    const created = await createExtinguisher();
+    const sent = await sendToMaintenance(almacenToken, created);
+    const originalResponse = await postOrderService(
+      almacenToken,
+      sent.maintenanceOrder.id,
+      servicePayload(created),
+    ).expect(201);
+    const original = originalResponse.body as ServiceView;
+
+    const shortReason = await postServiceCorrection(
+      almacenToken,
+      original.id,
+      correctionPayload(created, { reason: 'mal' }),
+    ).expect(422);
+    expect((shortReason.body as ErrorBody).error.code).toBe('VALIDATION_ERROR');
+
+    const missing = await postServiceCorrection(
+      almacenToken,
+      randomUUID(),
+      correctionPayload(created),
+    ).expect(404);
+    expect((missing.body as ErrorBody).error.code).toBe(
+      'MAINTENANCE_SERVICE_NOT_FOUND',
+    );
+
+    expect(
+      await prisma.maintenanceService.count({
+        where: { maintenanceOrderId: sent.maintenanceOrder.id },
+      }),
+    ).toBe(1);
   });
 
   it('T-CON-02: dos envíos simultáneos dejan una sola orden activa', async () => {

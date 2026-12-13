@@ -124,6 +124,10 @@ export class MaintenanceDetailPage {
       key: 'notes',
       header: this.i18n.translate('maintenance.order.serviceColumns.notes'),
     },
+    {
+      key: 'actions',
+      header: this.i18n.translate('maintenance.order.serviceColumns.actions'),
+    },
   ]);
 
   readonly servicesCaption = computed(() =>
@@ -137,6 +141,8 @@ export class MaintenanceDetailPage {
       successKey = 'maintenance.order.created';
     } else if (params.get('serviceCreated') === 'true') {
       successKey = 'maintenance.order.serviceCreated';
+    } else if (params.get('serviceCorrected') === 'true') {
+      successKey = 'maintenance.order.serviceCorrected';
     } else if (params.get('returned') === 'true') {
       successKey = 'maintenance.order.returned';
     }
@@ -192,6 +198,14 @@ export class MaintenanceDetailPage {
       return `${service.provider.name} (${service.provider.code})`;
     }
     return service.performedByUser?.fullName ?? '—';
+  }
+
+  canCorrectService(service: MaintenanceService): boolean {
+    return (
+      this.canManage() &&
+      service.correctsId === null &&
+      service.correctionId === null
+    );
   }
 
   certificateLabel(service: MaintenanceService): string {

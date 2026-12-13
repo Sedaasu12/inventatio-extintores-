@@ -49,7 +49,33 @@
       >
         {{ 'inspections.detail.viewAsset' | t }}
       </a>
+      @if (canCorrect()) {
+        <a
+          class="site-button"
+          [routerLink]="['/app/inspecciones', item.id, 'correccion']"
+        >
+          {{ 'inspections.detail.correct' | t }}
+        </a>
+      }
     </div>
+
+    @if (item.correctionId !== null) {
+      <div class="site-alert" role="status">
+        <p>{{ 'inspections.detail.correctedNotice' | t }}</p>
+        <a
+          class="site-button site-button--secondary"
+          [routerLink]="['/app/inspecciones', item.correctionId]"
+        >
+          {{ 'inspections.detail.viewCorrection' | t }}
+        </a>
+      </div>
+    }
+
+    @if (correctedByMe()) {
+      <div class="site-alert" role="status">
+        <p>{{ 'inspections.detail.isCorrection' | t }}</p>
+      </div>
+    }
 
     <div class="inspection__grid">
       <section
@@ -106,7 +132,14 @@
           @if (item.correctsId !== null) {
             <div>
               <dt>{{ 'inspections.detail.fields.corrects' | t }}</dt>
-              <dd class="inspection__mono">{{ item.correctsId }}</dd>
+              <dd>
+                <a
+                  class="inspection__link"
+                  [routerLink]="['/app/inspecciones', item.correctsId]"
+                >
+                  {{ 'inspections.detail.viewCorrected' | t }}
+                </a>
+              </dd>
             </div>
           }
         </dl>

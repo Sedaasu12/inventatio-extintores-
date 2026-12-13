@@ -171,6 +171,7 @@ export interface MaintenanceService {
   notes: string | null;
   documentRef: string | null;
   correctsId: string | null;
+  correctionId: string | null;
   createdBy: MaintenanceUserReference | null;
   createdAt: string;
 }
@@ -244,6 +245,24 @@ export interface ReturnFromMaintenancePayload {
   documentRef?: string;
   notes?: string;
   rowVersion: number;
+}
+
+/**
+ * Corrección de un servicio. No incluye proveedor, ejecutor ni orden: el
+ * servidor conserva los del registro original.
+ */
+export interface CorrectServicePayload {
+  serviceType: MaintenanceServiceType;
+  performedAt: string;
+  result: MaintenanceServiceResult;
+  certificateNo?: string;
+  certificateDate?: string;
+  nextDueDate?: string;
+  cost?: number;
+  currency?: string;
+  notes?: string;
+  documentRef?: string;
+  reason: string;
 }
 
 export interface MaintenanceOperationResponse {

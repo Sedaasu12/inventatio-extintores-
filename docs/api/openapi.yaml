@@ -982,6 +982,29 @@ paths:
       summary: Registra un servicio interno sin orden
       tags:
         - maintenance
+  /api/v1/maintenance-services/{id}/corrections:
+    post:
+      operationId: MaintenanceController_correctService
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectServiceDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Corrige un servicio con una fila nueva y recalcula las fechas objetivo
+      tags:
+        - maintenance
   /api/v1/maintenance-orders/{id}/return:
     post:
       operationId: MaintenanceController_returnFromMaintenance
@@ -1055,6 +1078,29 @@ paths:
       security:
         - bearer: []
       summary: Registra una inspección y actualiza la fecha objetivo
+      tags:
+        - inspections
+  /api/v1/inspections/{id}/corrections:
+    post:
+      operationId: InspectionsController_correct
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectInspectionDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Corrige una inspección con un registro nuevo y recalcula la fecha objetivo
       tags:
         - inspections
   /api/v1/dashboard/summary:
@@ -1381,10 +1427,16 @@ components:
     CreateServiceDto:
       type: object
       properties: {}
+    CorrectServiceDto:
+      type: object
+      properties: {}
     ReturnFromMaintenanceDto:
       type: object
       properties: {}
     CreateInspectionDto:
+      type: object
+      properties: {}
+    CorrectInspectionDto:
       type: object
       properties: {}
     CreateDeviceDto:

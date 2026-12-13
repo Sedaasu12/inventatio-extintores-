@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import type { QueryValue } from '../../core/api/api-client';
 import type {
+  CorrectServicePayload,
   CreateServicePayload,
   MaintenanceOperationResponse,
   MaintenanceOrderDetail,
@@ -68,6 +69,18 @@ export class MaintenanceApi {
   ): Observable<MaintenanceOperationResponse> {
     return this.api.post<MaintenanceOperationResponse>(
       `/maintenance-orders/${encodeURIComponent(orderId)}/return`,
+      payload,
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  }
+
+  correctService(
+    serviceId: string,
+    payload: CorrectServicePayload,
+    idempotencyKey: string,
+  ): Observable<MaintenanceService> {
+    return this.api.post<MaintenanceService>(
+      `/maintenance-services/${encodeURIComponent(serviceId)}/corrections`,
       payload,
       { headers: { 'Idempotency-Key': idempotencyKey } },
     );

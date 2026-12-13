@@ -136,6 +136,61 @@ export class CreateServiceDto {
   documentRef?: string;
 }
 
+export class CorrectServiceDto {
+  @IsEnum(ServiceType)
+  serviceType!: ServiceType;
+
+  @Matches(INSTANT_PATTERN)
+  performedAt!: string;
+
+  @IsEnum(ServiceResult)
+  result!: ServiceResult;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  certificateNo?: string;
+
+  @IsOptional()
+  @Matches(CALENDAR_DATE)
+  certificateDate?: string;
+
+  @IsOptional()
+  @Matches(CALENDAR_DATE)
+  nextDueDate?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  cost?: number;
+
+  @IsOptional()
+  @Transform(trim)
+  @Matches(CURRENCY)
+  currency?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(2000)
+  notes?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  documentRef?: string;
+
+  /** Motivo de la corrección; se conserva en auditoría. */
+  @Transform(trim)
+  @IsString()
+  @MinLength(5)
+  @MaxLength(500)
+  reason!: string;
+}
+
 export class ReturnFromMaintenanceDto {
   @IsUUID()
   destinationLocationId!: string;

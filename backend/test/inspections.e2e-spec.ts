@@ -43,6 +43,8 @@ interface InspectionView {
   result: string;
   checklist: unknown;
   nextDueDate: string | null;
+  correctsId: string | null;
+  correctionId: string | null;
 }
 
 interface OperationBody {
@@ -141,6 +143,18 @@ describe('Inspecciones (e2e)', () => {
   ): request.Test =>
     request(server)
       .post(`/api/v1/extinguishers/${extinguisherId}/inspections`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', key)
+      .send(payload);
+
+  const postCorrection = (
+    token: string,
+    inspectionId: string,
+    payload: Record<string, unknown>,
+    key: string = randomUUID(),
+  ): request.Test =>
+    request(server)
+      .post(`/api/v1/inspections/${inspectionId}/corrections`)
       .set('Authorization', `Bearer ${token}`)
       .set('Idempotency-Key', key)
       .send(payload);
@@ -392,6 +406,200 @@ describe('Inspecciones (e2e)', () => {
       .expect(200);
     const body = detail.body as ExtinguisherBody;
     expect(body.lastInspection?.result).toBe('RECHAZADO');
+  });
+
+  it('T-INS-07: corrige con una fila nueva y conserva el original', async () => {
+    const created = await createExtinguisher();
+    const originalResponse = await postInspection(
+      seguridadToken,
+      created.id,
+      inspectionPayload(created, {
+        inspectedAt: at(created, 30),
+        nextDueDate: '2027-05-10',
+        result: 'APROBADO',
+      }),
+    ).expect(201);
+    const original = (originalResponse.body as OperationBody).inspection;
+
+    const response = await postCorrection(
+      seguridadToken,
+      original.id,
+      inspectionPayload(created, {
+        inspectedAt: at(created, 30),
+        nextDueDate: '2027-06-10',
+        result: 'APROBADO_CON_OBSERVACIONES',
+        notes: 'Se corrige el resultado tras revisar el checklist.',
+        reason: 'Error de digitación en el resultado',
+      }),
+    ).expect(201);
+    const correction = (response.body as OperationBody).inspection;
+
+    expect(correction.id).not.toBe(original.id);
+    expect(correction.correctsId).toBe(original.id);
+    expect(correction.result).toBe('APROBADO_CON_OBSERVACIONES');
+    expect(await inspectionDueDate(created.id)).toBe('2027-06-10');
+
+    const due = (await dueDatesOf(created.id)).find(
+      (row) => row.eventType === 'INSPECCION',
+    );
+    expect(due?.sourceId).toBe(correction.id);
+
+    const storedOriginal = await prisma.inspection.findUniqueOrThrow({
+      where: { id: original.id },
+    });
+    expect(storedOriginal.result).toBe('APROBADO');
+    expect(storedOriginal.nextDueDate?.toISOString().slice(0, 10)).toBe(
+      '2027-05-10',
+    );
+    expect(storedOriginal.correctsId).toBeNull();
+
+    const originalDetail = await request(server)
+      .get(`/api/v1/inspections/${original.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect((originalDetail.body as InspectionView).correctionId).toBe(
+      correction.id,
+    );
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'INSPECTION_CORRECTED', entityId: correction.id },
+    });
+    expect(audit).not.toBeNull();
+    expect(audit?.afterData).toMatchObject({
+      reason: 'Error de digitación en el resultado',
+    });
+  });
+
+  it('T-INS-10: rechaza una segunda corrección del mismo registro', async () => {
+    const created = await createExtinguisher();
+    const originalResponse = await postInspection(
+      seguridadToken,
+      created.id,
+      inspectionPayload(created),
+    ).expect(201);
+    const original = (originalResponse.body as OperationBody).inspection;
+    const key = randomUUID();
+    const payload = inspectionPayload(created, {
+      inspectedAt: at(created, 30),
+      nextDueDate: '2027-07-10',
+      reason: 'Corrección de la fecha indicada',
+    });
+
+    const first = await postCorrection(
+      seguridadToken,
+      original.id,
+      payload,
+      key,
+    ).expect(201);
+    const replay = await postCorrection(
+      seguridadToken,
+      original.id,
+      payload,
+      key,
+    ).expect(200);
+
+    expect(replay.headers['idempotent-replay']).toBe('true');
+    expect((replay.body as OperationBody).inspection.id).toBe(
+      (first.body as OperationBody).inspection.id,
+    );
+
+    const duplicate = await postCorrection(
+      seguridadToken,
+      original.id,
+      inspectionPayload(created, {
+        inspectedAt: at(created, 30),
+        nextDueDate: '2027-08-10',
+        reason: 'Otra corrección distinta',
+      }),
+    ).expect(409);
+
+    expect((duplicate.body as ErrorBody).error.code).toBe(
+      'CORRECTION_ALREADY_EXISTS',
+    );
+    expect(
+      await prisma.inspection.count({ where: { extinguisherId: created.id } }),
+    ).toBe(2);
+  });
+
+  it('T-INS-11: exige un motivo de corrección válido', async () => {
+    const created = await createExtinguisher();
+    const originalResponse = await postInspection(
+      seguridadToken,
+      created.id,
+      inspectionPayload(created),
+    ).expect(201);
+    const original = (originalResponse.body as OperationBody).inspection;
+
+    const response = await postCorrection(
+      seguridadToken,
+      original.id,
+      inspectionPayload(created, {
+        inspectedAt: at(created, 30),
+        nextDueDate: '2027-05-10',
+        reason: 'mal',
+      }),
+    ).expect(422);
+
+    expect((response.body as ErrorBody).error.code).toBe('VALIDATION_ERROR');
+    expect(
+      await prisma.inspection.count({ where: { extinguisherId: created.id } }),
+    ).toBe(1);
+  });
+
+  it('T-INS-12: corregir un registro anterior no pisa la fecha vigente', async () => {
+    const created = await createExtinguisher();
+    const olderResponse = await postInspection(
+      seguridadToken,
+      created.id,
+      inspectionPayload(created, {
+        inspectedAt: at(created, 30),
+        nextDueDate: '2027-05-10',
+      }),
+    ).expect(201);
+    const older = (olderResponse.body as OperationBody).inspection;
+    const newerResponse = await postInspection(
+      seguridadToken,
+      created.id,
+      inspectionPayload(created, {
+        inspectedAt: at(created, 60),
+        nextDueDate: '2028-01-15',
+      }),
+    ).expect(201);
+    const newer = (newerResponse.body as OperationBody).inspection;
+
+    await postCorrection(
+      seguridadToken,
+      older.id,
+      inspectionPayload(created, {
+        inspectedAt: at(created, 30),
+        nextDueDate: '2027-06-10',
+        reason: 'Se corrige la fecha de la inspección anterior',
+      }),
+    ).expect(201);
+
+    expect(await inspectionDueDate(created.id)).toBe('2028-01-15');
+    const due = (await dueDatesOf(created.id)).find(
+      (row) => row.eventType === 'INSPECCION',
+    );
+    expect(due?.sourceId).toBe(newer.id);
+  });
+
+  it('T-INS-13: una corrección de una inspección inexistente responde 404', async () => {
+    const created = await createExtinguisher();
+
+    const response = await postCorrection(
+      seguridadToken,
+      randomUUID(),
+      inspectionPayload(created, {
+        inspectedAt: at(created, 30),
+        nextDueDate: '2027-05-10',
+        reason: 'Corrección de prueba',
+      }),
+    ).expect(404);
+
+    expect((response.body as ErrorBody).error.code).toBe(
+      'INSPECTION_NOT_FOUND',
+    );
   });
 
   it('T-CON-04: dos inspecciones simultáneas se registran y la proyección usa la posterior', async () => {

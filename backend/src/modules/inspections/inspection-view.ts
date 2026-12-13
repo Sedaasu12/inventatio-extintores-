@@ -14,6 +14,7 @@ export const INSPECTION_SELECT = {
   notes: true,
   documentRef: true,
   correctsId: true,
+  corrections: { select: { id: true }, take: 1 },
   createdById: true,
   createdAt: true,
   extinguisher: { select: { id: true, assetCode: true } },
@@ -39,6 +40,7 @@ export function toInspectionView(row: InspectionRow) {
     notes: row.notes,
     documentRef: row.documentRef,
     correctsId: row.correctsId,
+    correctionId: row.corrections[0]?.id ?? null,
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
   };

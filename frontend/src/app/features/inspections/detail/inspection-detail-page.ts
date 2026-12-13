@@ -5,6 +5,7 @@ import { TranslationKey } from '../../../core/i18n/es-PE';
 import { AppDatePipe } from '../../../core/i18n/date.pipe';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { PermissionService } from '../../../core/permissions/permission.service';
 import {
   DataTableColumn,
   DataTableComponent,
@@ -23,8 +24,8 @@ import {
 } from '../inspections.models';
 
 /**
- * Detalle inmutable de una inspección. No ofrece edición ni borrado: una
- * corrección se registra como un nuevo hecho en una fase posterior.
+ * Detalle inmutable de una inspección. Una corrección se registra como un
+ * hecho nuevo enlazado; el registro original se conserva.
  */
 @Component({
   selector: 'app-inspection-detail-page',
@@ -40,6 +41,7 @@ import {
 })
 export class InspectionDetailPage {
   private readonly api = inject(InspectionsApi);
+  private readonly permissions = inject(PermissionService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -72,11 +74,35 @@ export class InspectionDetailPage {
     this.i18n.translate('inspections.detail.checklistCaption'),
   );
 
+  readonly canCorrect = computed(() => {
+    const item = this.inspection();
+    return (
+      this.permissions.has('inspections.create') &&
+      item !== null &&
+      item.correctsId === null &&
+      item.correctionId === null
+    );
+  });
+
+  readonly correctedByMe = computed(() => {
+    const item = this.inspection();
+    return item !== null && item.correctsId !== null;
+  });
+
   constructor() {
     const params = this.route.snapshot.queryParamMap;
     if (params.get('created') === 'true') {
       this.successMessage.set(
         this.i18n.translate('inspections.detail.created'),
+      );
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
+    } else if (params.get('corrected') === 'true') {
+      this.successMessage.set(
+        this.i18n.translate('inspections.detail.corrected'),
       );
       void this.router.navigate([], {
         relativeTo: this.route,

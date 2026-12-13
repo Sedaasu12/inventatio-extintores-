@@ -201,6 +201,7 @@ stateDiagram-v2
 | BR-083 | El retorno cierra la orden y actualiza la colocación en una transacción. | Servicio de retorno. |
 | BR-084 | El retorno exige al menos un servicio con resultado. | Validación; 422. |
 | BR-085 | Los servicios son inmutables; una corrección es un nuevo servicio con referencia. | Sin update/delete; `corrects_id`. |
+| BR-085A | La corrección de un servicio conserva la orden, el proveedor y el ejecutor originales, exige un motivo auditado y no corrige dos veces el mismo hecho; se admite aunque la orden esté cerrada, salvo que el activo esté dado de baja. | Sin update/delete; `corrects_id`; auditoría `MAINTENANCE_SERVICE_CORRECTED`; `409 CORRECTION_ALREADY_EXISTS`. |
 | BR-086 | La próxima fecha de cada servicio es la indicada por el proveedor/política, no calculada por el sistema. | Campo `next_due_date`; sin fórmulas automáticas. |
 | BR-087 | Un servicio de tipo `MANTENIMIENTO` solo actualiza la fecha objetivo de mantenimiento; no actualiza recarga ni prueba. | Proyección por `service_type`. |
 | BR-088 | Un servicio sin `next_due_date` deja la categoría sin fecha configurada. | Proyección se elimina/actualiza; no se conserva una fecha vieja. |
@@ -227,6 +228,7 @@ stateDiagram-v2
 | BR-103A | La ficha y los reportes muestran el resultado de la última inspección, para que un equipo rechazado siga visible aunque su condición no haya cambiado. | Consulta de última inspección; columna en ficha. |
 | BR-104 | La última inspección por fecha de evento define la fecha objetivo de inspección. | Proyección; desempate por `created_at`. |
 | BR-105 | Una inspección sin próxima fecha deja la categoría `SIN_FECHA_CONFIGURADA`. | Proyección se elimina. |
+| BR-105A | La corrección de una inspección se registra como una inspección nueva con `corrects_id`; conserva el original, exige un motivo auditado y no corrige dos veces el mismo hecho. | Sin update/delete; `corrects_id`; auditoría `INSPECTION_CORRECTED`; `409 CORRECTION_ALREADY_EXISTS`. |
 | BR-106 | Las fechas de equipo, inspección, mantenimiento, recarga y prueba son independientes. | `due_dates` por `event_type`. |
 | BR-107 | La fecha de vencimiento del equipo combina la fecha documentada del fabricante y la vida útil calculada (D-12 aprobada). | `manufacturer_expiry_date` opcional + cálculo desde `manufacture_date` y `useful_life_years`. |
 | BR-107A | La vida útil se configura por tipo de extintor en `extinguisher_types.useful_life_years` (entero opcional, sin valor por defecto). No se fija un periodo en código ni en la migración. | Catálogo de tipos; validación de entero positivo. |
@@ -431,6 +433,8 @@ stateDiagram-v2
 | `MAINTENANCE_ORDER_NOT_FOUND` | 404 | Orden inexistente. |
 | `MAINTENANCE_ORDER_CLOSED` | 409 | Operación sobre orden cerrada/cancelada. |
 | `MAINTENANCE_SERVICE_REQUIRED` | 422 | Retorno sin servicio. |
+| `MAINTENANCE_SERVICE_NOT_FOUND` | 404 | Servicio de mantenimiento inexistente. |
+| `CORRECTION_ALREADY_EXISTS` | 409 | El registro ya fue corregido o es una corrección. |
 | `CONCURRENCY_CONFLICT` | 409 | `row_version` desactualizada o bloqueo. |
 | `IDEMPOTENCY_CONFLICT` | 409 | Misma clave, payload distinto. |
 | `DATE_IN_FUTURE` | 422 | Fecha del hecho supera la tolerancia. |

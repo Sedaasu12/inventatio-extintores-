@@ -19,6 +19,7 @@ import { ApiError } from '../../common/errors/api-error';
 import { ErrorCodes } from '../../common/errors/error-codes';
 import type { RequestContext } from '../auth/auth.service';
 import {
+  CorrectServiceDto,
   CreateServiceDto,
   ListMaintenanceOrdersQueryDto,
   ReturnFromMaintenanceDto,
@@ -107,6 +108,31 @@ export class MaintenanceController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const result = await this.maintenanceService.registerStandaloneService(
+      id,
+      dto,
+      actor,
+      this.requireIdempotencyKey(idempotencyKey),
+      this.context(request),
+    );
+    return this.respond(result.replayed, result.service, response);
+  }
+
+  @Post('maintenance-services/:id/corrections')
+  @HttpCode(201)
+  @RequirePermissions('maintenance.manage')
+  @ApiOperation({
+    summary:
+      'Corrige un servicio con una fila nueva y recalcula las fechas objetivo',
+  })
+  async correctService(
+    @Param('id') id: string,
+    @Body() dto: CorrectServiceDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Req() request: RequestWithId,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.maintenanceService.correctService(
       id,
       dto,
       actor,

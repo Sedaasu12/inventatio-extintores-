@@ -74,6 +74,7 @@ const SERVICE: MaintenanceService = {
   notes: null,
   documentRef: null,
   correctsId: null,
+  correctionId: null,
   createdBy: null,
   createdAt: '2026-11-26T15:05:00.000Z',
 };

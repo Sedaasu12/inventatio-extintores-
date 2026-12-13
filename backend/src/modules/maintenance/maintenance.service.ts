@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { MaintenanceOrderStatus, Prisma } from '@prisma/client';
+import {
+  DueDateEventType,
+  MaintenanceOrderStatus,
+  Prisma,
+} from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user';
 import { ApiError } from '../../common/errors/api-error';
@@ -18,6 +22,8 @@ import type { RequestContext } from '../auth/auth.service';
 import {
   applyDueDateProjection,
   eventTypeForService,
+  replaceProjectionFromLatest,
+  serviceTypesForEventType,
 } from '../due-dates/due-date-projection';
 import {
   EXTINGUISHER_DETAIL_SELECT,
@@ -38,6 +44,7 @@ import {
 import { validateMovedAt } from '../movements/movement-policy';
 import { MOVEMENT_SELECT, toMovementView } from '../movements/movement-view';
 import {
+  CorrectServiceDto,
   CreateServiceDto,
   ListMaintenanceOrdersQueryDto,
   ReturnFromMaintenanceDto,
@@ -115,6 +122,14 @@ function orderClosed(): ApiError {
   );
 }
 
+function serviceNotFound(): ApiError {
+  return new ApiError(
+    404,
+    ErrorCodes.MAINTENANCE_SERVICE_NOT_FOUND,
+    'El servicio de mantenimiento no existe.',
+  );
+}
+
 function orderActive(): ApiError {
   return new ApiError(
     409,
@@ -188,6 +203,27 @@ function hashService(
     currency: dto.currency ?? null,
     notes: dto.notes ?? null,
     documentRef: dto.documentRef ?? null,
+  });
+}
+
+export function hashServiceCorrection(
+  serviceId: string,
+  dto: CorrectServiceDto,
+): string {
+  return hashPayload({
+    action: 'MAINTENANCE_SERVICE_CORRECT',
+    serviceId,
+    serviceType: dto.serviceType,
+    performedAt: dto.performedAt,
+    result: dto.result,
+    certificateNo: dto.certificateNo ?? null,
+    certificateDate: dto.certificateDate ?? null,
+    nextDueDate: dto.nextDueDate ?? null,
+    cost: dto.cost ?? null,
+    currency: dto.currency ?? null,
+    notes: dto.notes ?? null,
+    documentRef: dto.documentRef ?? null,
+    reason: dto.reason,
   });
 }
 
@@ -595,6 +631,201 @@ export class MaintenanceService {
     };
   }
 
+  /**
+   * Corrige un servicio creando una fila nueva con `corrects_id`. Conserva la
+   * orden, el proveedor y el ejecutor originales; solo permite corregir la
+   * evidencia técnica. La proyección de fechas se recalcula desde el último
+   * hecho vigente para las categorías afectadas (tipo anterior y nuevo).
+   */
+  async correctService(
+    serviceId: string,
+    dto: CorrectServiceDto,
+    actor: AuthenticatedUser,
+    idempotencyKey: string,
+    context: RequestContext,
+  ): Promise<ServiceOperationResult> {
+    const outcome = await this.idempotency.run(
+      {
+        actorId: actor.id,
+        key: idempotencyKey,
+        requestHash: hashServiceCorrection(serviceId, dto),
+        path: `/api/v1/maintenance-services/${serviceId}/corrections`,
+        resourceType: 'MAINTENANCE_SERVICE',
+      },
+      async (tx) => {
+        const original = await tx.maintenanceService.findUnique({
+          where: { id: serviceId },
+          select: {
+            id: true,
+            extinguisherId: true,
+            maintenanceOrderId: true,
+            providerId: true,
+            performedByUserId: true,
+            serviceType: true,
+            performedAt: true,
+            performedOn: true,
+            result: true,
+            certificateNo: true,
+            certificateDate: true,
+            nextDueDate: true,
+            cost: true,
+            currency: true,
+            notes: true,
+            documentRef: true,
+            correctsId: true,
+          },
+        });
+        if (original === null) {
+          throw serviceNotFound();
+        }
+        if (original.correctsId !== null) {
+          throw new ApiError(
+            409,
+            ErrorCodes.CORRECTION_ALREADY_EXISTS,
+            'Una corrección no puede corregirse a su vez; registra otro servicio.',
+          );
+        }
+
+        // El bloqueo del activo serializa las correcciones concurrentes: la
+        // comprobación de una corrección existente se hace después de tomarlo,
+        // de modo que la segunda transacción ve el commit de la primera.
+        const asset = await lockAsset(tx, original.extinguisherId);
+        assertNotRetired(asset);
+
+        const existing = await tx.maintenanceService.findFirst({
+          where: { correctsId: serviceId },
+          select: { id: true },
+        });
+        if (existing !== null) {
+          throw new ApiError(
+            409,
+            ErrorCodes.CORRECTION_ALREADY_EXISTS,
+            'El servicio ya tiene una corrección registrada.',
+          );
+        }
+
+        let orderOpenedAt: Date | null = null;
+        if (original.maintenanceOrderId !== null) {
+          const order = await tx.maintenanceOrder.findUnique({
+            where: { id: original.maintenanceOrderId },
+            select: { openedAt: true },
+          });
+          if (order === null) {
+            throw orderNotFound();
+          }
+          orderOpenedAt = order.openedAt;
+        }
+
+        const performedAt = parseEventInstant(dto.performedAt, 'performedAt');
+        validateEventInstant(performedAt, {
+          assetCreatedAt: asset.createdAt,
+          orderOpenedAt,
+          field: 'performedAt',
+        });
+        const performedOn = calendarDateOf(performedAt, this.env.timezone);
+        const nextDueDate = parseOptionalCalendarDate(
+          dto.nextDueDate,
+          'nextDueDate',
+        );
+        validateNextDueDate(nextDueDate, performedOn);
+        const certificateDate = parseOptionalCalendarDate(
+          dto.certificateDate,
+          'certificateDate',
+        );
+        const cost = normalizeCostCurrency(dto.cost, dto.currency);
+
+        const correctionId = randomUUID();
+        await tx.maintenanceService.create({
+          data: {
+            id: correctionId,
+            extinguisherId: original.extinguisherId,
+            maintenanceOrderId: original.maintenanceOrderId,
+            serviceType: dto.serviceType,
+            performedAt,
+            performedOn,
+            performedByUserId: original.performedByUserId,
+            providerId: original.providerId,
+            result: dto.result,
+            certificateNo: normalizeOptionalText(dto.certificateNo),
+            certificateDate,
+            nextDueDate,
+            cost: cost.cost,
+            currency: cost.currency,
+            notes: normalizeOptionalText(dto.notes),
+            documentRef: normalizeOptionalText(dto.documentRef),
+            correctsId: serviceId,
+            createdById: actor.id,
+          },
+        });
+
+        await this.refreshServiceProjection(tx, original.extinguisherId, [
+          eventTypeForService(original.serviceType),
+          eventTypeForService(dto.serviceType),
+        ]);
+
+        await this.audit.record(
+          {
+            actorUserId: actor.id,
+            actorLabel: actor.fullName,
+            action: 'MAINTENANCE_SERVICE_CORRECTED',
+            entityType: 'MAINTENANCE_SERVICE',
+            entityId: correctionId,
+            beforeData: {
+              extinguisherId: original.extinguisherId,
+              assetCode: asset.assetCode,
+              correctedServiceId: original.id,
+              maintenanceOrderId: original.maintenanceOrderId,
+              serviceType: original.serviceType,
+              performedAt: original.performedAt.toISOString(),
+              performedOn: original.performedOn.toISOString().slice(0, 10),
+              result: original.result,
+              certificateNo: original.certificateNo,
+              nextDueDate:
+                original.nextDueDate === null
+                  ? null
+                  : original.nextDueDate.toISOString().slice(0, 10),
+              cost: original.cost === null ? null : original.cost.toFixed(2),
+              currency: original.currency,
+              notes: original.notes,
+              documentRef: original.documentRef,
+            },
+            afterData: {
+              extinguisherId: original.extinguisherId,
+              assetCode: asset.assetCode,
+              correctedServiceId: original.id,
+              maintenanceOrderId: original.maintenanceOrderId,
+              serviceType: dto.serviceType,
+              performedAt: performedAt.toISOString(),
+              performedOn: performedOn.toISOString().slice(0, 10),
+              result: dto.result,
+              certificateNo: normalizeOptionalText(dto.certificateNo),
+              nextDueDate:
+                nextDueDate === null
+                  ? null
+                  : nextDueDate.toISOString().slice(0, 10),
+              cost: cost.cost,
+              currency: cost.currency,
+              notes: normalizeOptionalText(dto.notes),
+              documentRef: normalizeOptionalText(dto.documentRef),
+              reason: dto.reason.trim(),
+            },
+            ip: context.ip ?? null,
+            userAgent: context.userAgent ?? null,
+            requestId: context.requestId ?? null,
+          },
+          tx,
+        );
+
+        return { resourceId: correctionId, responseStatus: 201 };
+      },
+    );
+
+    return {
+      replayed: outcome.replayed,
+      service: await this.buildServiceBody(outcome.resourceId),
+    };
+  }
+
   async returnFromMaintenance(
     orderId: string,
     dto: ReturnFromMaintenanceDto,
@@ -831,6 +1062,42 @@ export class MaintenanceService {
       return { [value.slice(1)]: 'desc' };
     }
     return { [value]: 'asc' };
+  }
+
+  private async refreshServiceProjection(
+    tx: Tx,
+    extinguisherId: string,
+    eventTypes: DueDateEventType[],
+  ): Promise<void> {
+    for (const eventType of new Set(eventTypes)) {
+      const serviceTypes = serviceTypesForEventType(eventType);
+      if (serviceTypes.length === 0) {
+        continue;
+      }
+      const latest = await tx.maintenanceService.findFirst({
+        where: {
+          extinguisherId,
+          serviceType: { in: serviceTypes },
+          corrections: { none: {} },
+        },
+        orderBy: [{ performedAt: 'desc' }, { createdAt: 'desc' }],
+        select: { id: true, performedAt: true, nextDueDate: true },
+      });
+
+      await replaceProjectionFromLatest(tx, {
+        extinguisherId,
+        eventType,
+        sourceType: 'MAINTENANCE_SERVICE',
+        latest:
+          latest === null
+            ? null
+            : {
+                sourceId: latest.id,
+                sourceEventAt: latest.performedAt,
+                dueDate: latest.nextDueDate,
+              },
+      });
+    }
   }
 
   private async resolveSendParty(

@@ -23,6 +23,7 @@ const INSPECTION: InspectionView = {
   notes: 'Inspección visual conforme.',
   documentRef: 'INS-2026-0456',
   correctsId: null,
+  correctionId: null,
   createdBy: { id: 'user-1', fullName: 'Ana Admin' },
   createdAt: '2026-11-21T15:05:00.000Z',
 };

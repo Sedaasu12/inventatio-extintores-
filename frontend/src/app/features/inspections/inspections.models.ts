@@ -75,6 +75,7 @@ export interface InspectionView {
   notes: string | null;
   documentRef: string | null;
   correctsId: string | null;
+  correctionId: string | null;
   createdBy: { id: string; fullName: string } | null;
   createdAt: string;
 }
@@ -117,6 +118,11 @@ export interface CreateInspectionPayload {
   nextDueDate?: string;
   notes?: string;
   documentRef?: string;
+}
+
+export interface CorrectInspectionPayload extends CreateInspectionPayload {
+  /** Motivo de la corrección; el servidor lo conserva en auditoría. */
+  reason: string;
 }
 
 /** Clave ordenada de un checklist para mostrarlo de forma estable. */

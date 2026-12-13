@@ -20,6 +20,7 @@ import { ErrorCodes } from '../../common/errors/error-codes';
 import type { RequestContext } from '../auth/auth.service';
 import {
   CreateInspectionDto,
+  CorrectInspectionDto,
   ListInspectionsQueryDto,
 } from './dto/inspection.dto';
 import { InspectionsService } from './inspections.service';
@@ -61,6 +62,35 @@ export class InspectionsController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const result = await this.inspectionsService.create(
+      id,
+      dto,
+      actor,
+      this.requireIdempotencyKey(idempotencyKey),
+      this.context(request),
+    );
+    if (result.replayed) {
+      response.setHeader('Idempotent-Replay', 'true');
+      response.status(200);
+    }
+    return result.body;
+  }
+
+  @Post('inspections/:id/corrections')
+  @HttpCode(201)
+  @RequirePermissions('inspections.create')
+  @ApiOperation({
+    summary:
+      'Corrige una inspección con un registro nuevo y recalcula la fecha objetivo',
+  })
+  async correct(
+    @Param('id') id: string,
+    @Body() dto: CorrectInspectionDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Req() request: RequestWithId,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.inspectionsService.correct(
       id,
       dto,
       actor,

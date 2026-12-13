@@ -369,6 +369,7 @@ Un comprobante ausente, vencido, alterado, de otro usuario o asociado a otro arc
 | POST | `/maintenance-orders/:id/services` | `maintenance.manage` | Registra servicio dentro de una orden. Requiere `Idempotency-Key`. |
 | POST | `/extinguishers/:id/services` | `maintenance.manage` | Servicio interno sin orden (no cambia colocación ni estado). Requiere `Idempotency-Key`. |
 | POST | `/maintenance-orders/:id/return` | `maintenance.manage` | `RETORNO_MANTENIMIENTO` + cierre de orden. Requiere `Idempotency-Key`. |
+| POST | `/maintenance-services/:id/corrections` | `maintenance.manage` | Corrige un servicio con una fila nueva (`corrects_id`); conserva orden, proveedor y ejecutor. Requiere `Idempotency-Key`. |
 | GET | `/maintenance-orders` | `maintenance.read` | Órdenes; filtros por estado/proveedor/retorno previsto. |
 | GET | `/maintenance-orders/:id` | `maintenance.read` | Orden, servicios y movimientos. |
 
@@ -517,7 +518,8 @@ Idempotency-Key: 7b8c...
 > - **Fechas:** `performedAt` es un instante ISO 8601 con zona horaria, se guarda en UTC y no puede superar los 5 minutos de tolerancia ni ser anterior al alta del extintor; dentro de una orden tampoco puede ser anterior a `openedAt`. `performedOn` se deriva en `America/Lima`. `nextDueDate` debe ser posterior a `performedOn` (`422 PRESCRIPTION_INVALID`).
 > - **Proyección de vencimientos:** cada servicio reemplaza únicamente su categoría (`MANTENIMIENTO`, `RECARGA` o `PRUEBA_HIDROSTATICA`) y solo si su `performedAt` es posterior al evento que originó la fecha vigente; un servicio retroactivo no pisa una fecha más reciente. Sin `nextDueDate`, la categoría queda sin fecha. `REPARACION` actualiza la categoría `MANTENIMIENTO` (supuesto de fase 6A). El resultado del servicio (`APROBADO`/`RECHAZADO`/`CON_OBSERVACIONES`) es evidencia y no cambia la condición técnica ni la colocación (D-10, D-28).
 > - **Costo y moneda:** ambos nulos o ambos informados; `cost ≥ 0` y `currency` ISO 4217 de tres letras. No se asume moneda por defecto. Los servicios y las inspecciones no incrementan `rowVersion`.
-> - **Diferido:** correcciones de servicios, cancelación de órdenes y `checklist` quedan para una fase posterior.
+> - **Correcciones (fase 2D):** `POST /maintenance-services/:id/corrections` crea una fila nueva con `correctsId`; el original no se modifica ni se elimina. El DTO solo admite los campos de evidencia y `serviceType`; la orden, el proveedor y el ejecutor se copian del original, y `forbidNonWhitelisted` rechaza cualquier intento de enviarlos. Exige `reason` (5–500 caracteres) que se guarda solo en la auditoría (`MAINTENANCE_SERVICE_CORRECTED`). Un original ya corregido, o una corrección, responde `409 CORRECTION_ALREADY_EXISTS`; un servicio inexistente responde `404 MAINTENANCE_SERVICE_NOT_FOUND`. Tras corregir se recalcula la proyección desde el último hecho no corregido de las categorías afectadas (tipo anterior y nuevo), y se permite aunque la orden esté cerrada, siempre que el activo no esté dado de baja.
+> - **Diferido:** cancelación de órdenes y `checklist` de servicios quedan para una fase posterior.
 
 ### 4.5 Inspecciones
 
@@ -557,7 +559,7 @@ Respuesta `201` con inspección y fecha objetivo actualizada; no cambia la condi
 > - **Proyección:** cada inspección reemplaza únicamente la categoría `INSPECCION` y solo si su `inspectedAt` es posterior al evento vigente; sin `nextDueDate`, la categoría queda sin fecha. La proyección y la auditoría (`INSPECTION_CREATED`) se confirman en la misma transacción `Serializable` que bloquea el extintor.
 > - **Checklist:** objeto JSON libre de hasta 20 KB; no se impone un catálogo reglamentario. El resultado (`APROBADO`, `APROBADO_CON_OBSERVACIONES`, `RECHAZADO`) es evidencia y **no** cambia la condición técnica (D-28). La inspección no incrementa `rowVersion` ni modifica la colocación.
 > - **Ficha:** `GET /extinguishers/:id` incluye `lastInspection` (última inspección) y `openMaintenanceOrder` (orden activa, si existe).
-> - **Diferido:** `POST /inspections/:id/corrections` queda para una fase posterior (T-INS-07).
+> - **Correcciones (fase 2D):** `POST /inspections/:id/corrections` crea una inspección nueva con `correctsId`; el original se conserva intacto. Reutiliza las validaciones de alta (`inspectedAt`, `inspectedOn`, `nextDueDate`, checklist e inspector) y exige `reason` (5–500 caracteres), que solo se guarda en la auditoría (`INSPECTION_CORRECTED`). El original debe existir, no estar ya corregido y el activo no debe estar dado de baja; una segunda corrección responde `409 CORRECTION_ALREADY_EXISTS` y una corrección de otra corrección también. Tras corregir se recalcula la categoría `INSPECCION` desde el último hecho no corregido, de modo que una corrección retroactiva no pisa una fecha más reciente. Las vistas `GET /inspections/:id` y `GET /inspections` exponen `correctsId` y `correctionId`.
 
 ### 4.6 Alertas y configuración
 
@@ -859,6 +861,8 @@ Al cambiar `usefulLifeYears`, el servidor recalcula la fecha objetivo `EQUIPO` d
 > **Implementación (fase 4A):** el alta usa `request_hash` SHA-256 de un payload canónico. Si la clave existe dentro de la ventana de 24 h con el mismo hash, se devuelve el recurso original con `200` y `Idempotent-Replay: true`; si el hash difiere, `409 IDEMPOTENCY_CONFLICT`; si el registro está en `PROCESSING`, `409 CONCURRENCY_CONFLICT`. El registro de idempotencia, la ficha, el `INGRESO`, la fecha `EQUIPO` y la auditoría se confirman en una única transacción `Serializable`; si cualquier paso falla, no queda ninguno de ellos y la clave puede reutilizarse.
 
 > **Implementación (fase 6A):** el módulo `common/idempotency` reutiliza el mismo contrato para el envío, el retorno y los servicios de mantenimiento. La clave es única por usuario y operación; el `request_hash` incluye el ámbito (`orderId` o `extinguisherId`) y el payload canónico. El recurso, la proyección de vencimientos y la auditoría se confirman en la misma transacción `Serializable` que el bloqueo del extintor y de la orden.
+>
+> **Implementación (fase 2D):** las correcciones de inspección y de servicio usan el mismo contrato; el `request_hash` incluye el identificador del registro original y el motivo, de modo que un reintento idéntico devuelve la corrección ya creada y un payload distinto responde `409 IDEMPOTENCY_CONFLICT`.
 
 ### 6.1A Idempotencia de borradores offline
 

@@ -60,6 +60,15 @@ export class CreateInspectionDto {
   documentRef?: string;
 }
 
+export class CorrectInspectionDto extends CreateInspectionDto {
+  /** Motivo de la corrección; se conserva en auditoría. */
+  @Transform(trim)
+  @IsString()
+  @MinLength(5)
+  @MaxLength(500)
+  reason!: string;
+}
+
 export class ListInspectionsQueryDto {
   @IsOptional()
   @Transform(({ value }) => Number(value))

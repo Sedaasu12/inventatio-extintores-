@@ -1,6 +1,8 @@
 import {
   applyDueDateProjection,
   eventTypeForService,
+  replaceProjectionFromLatest,
+  serviceTypesForEventType,
   shouldReplaceProjection,
 } from './due-date-projection';
 
@@ -15,6 +17,24 @@ describe('eventTypeForService', () => {
 
   it('registra REPARACION en la categoría MANTENIMIENTO', () => {
     expect(eventTypeForService('REPARACION')).toBe('MANTENIMIENTO');
+  });
+});
+
+describe('serviceTypesForEventType', () => {
+  it('devuelve los tipos que alimentan cada categoría', () => {
+    expect(serviceTypesForEventType('MANTENIMIENTO')).toEqual([
+      'MANTENIMIENTO',
+      'REPARACION',
+    ]);
+    expect(serviceTypesForEventType('RECARGA')).toEqual(['RECARGA']);
+    expect(serviceTypesForEventType('PRUEBA_HIDROSTATICA')).toEqual([
+      'PRUEBA_HIDROSTATICA',
+    ]);
+  });
+
+  it('no alimenta categorías ajenas a los servicios', () => {
+    expect(serviceTypesForEventType('EQUIPO')).toEqual([]);
+    expect(serviceTypesForEventType('INSPECCION')).toEqual([]);
   });
 });
 
@@ -152,6 +172,82 @@ describe('applyDueDateProjection', () => {
     }) as unknown;
     expect(upsert).toHaveBeenCalledWith(
       expect.objectContaining({ update: expectedUpdate }),
+    );
+  });
+});
+
+describe('replaceProjectionFromLatest', () => {
+  const buildClient = () => {
+    const deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+    const upsert = jest.fn().mockResolvedValue({});
+    return {
+      client: { dueDate: { deleteMany, upsert } },
+      deleteMany,
+      upsert,
+    };
+  };
+
+  it('elimina la proyección cuando no queda ningún hecho vigente', async () => {
+    const { client, deleteMany, upsert } = buildClient();
+
+    const result = await replaceProjectionFromLatest(client as never, {
+      extinguisherId: 'ext-1',
+      eventType: 'MANTENIMIENTO',
+      sourceType: 'MAINTENANCE_SERVICE',
+      latest: null,
+    });
+
+    expect(result).toBe('DELETED');
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { extinguisherId: 'ext-1', eventType: 'MANTENIMIENTO' },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('elimina la proyección cuando el último hecho no indica fecha', async () => {
+    const { client, deleteMany } = buildClient();
+
+    await replaceProjectionFromLatest(client as never, {
+      extinguisherId: 'ext-1',
+      eventType: 'INSPECCION',
+      sourceType: 'INSPECTION',
+      latest: {
+        sourceId: 'ins-1',
+        sourceEventAt: new Date('2026-11-10T15:00:00.000Z'),
+        dueDate: null,
+      },
+    });
+
+    expect(deleteMany).toHaveBeenCalled();
+  });
+
+  it('reemplaza con el último hecho vigente aunque la fecha sea anterior', async () => {
+    const { client, upsert } = buildClient();
+    const sourceEventAt = new Date('2026-10-01T15:00:00.000Z');
+    const dueDate = new Date('2027-10-01T00:00:00.000Z');
+
+    const result = await replaceProjectionFromLatest(client as never, {
+      extinguisherId: 'ext-1',
+      eventType: 'RECARGA',
+      sourceType: 'MAINTENANCE_SERVICE',
+      latest: { sourceId: 'svc-2', sourceEventAt, dueDate },
+    });
+
+    expect(result).toBe('UPSERTED');
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          extinguisherId_eventType: {
+            extinguisherId: 'ext-1',
+            eventType: 'RECARGA',
+          },
+        },
+        update: expect.objectContaining({
+          dueDate,
+          sourceId: 'svc-2',
+          sourceEventAt,
+        }) as unknown,
+      }),
     );
   });
 });
