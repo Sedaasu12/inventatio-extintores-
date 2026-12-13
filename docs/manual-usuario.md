@@ -143,6 +143,31 @@ Requiere `extinguishers.create` (`ADMIN` o `ALMACEN`).
 Si el guardado falla por falta de red, no se crea nada. Revise los campos
 indicados; el formulario no inventa códigos ni ubicaciones.
 
+### 6.1 Carga inicial desde archivo
+
+Requiere `extinguishers.create` (`ADMIN` o `ALMACEN`). Se usa para incorporar un
+inventario existente en CSV o JSON sin registrar los extintores uno por uno.
+
+1. En **Inventario**, pulse **Importar carga inicial**.
+2. Pulse **Descargar plantilla CSV** y complete una fila por extintor. Las
+   columnas y los formatos aceptados son los de la plantilla; una cabecera
+   desconocida rechaza el archivo.
+3. Elija el **formato** (`CSV` o `JSON`) y adjunte el archivo (máximo 5 MB).
+4. Complete **Recibido por**, **Referencia documental** y **Motivo**. Estos datos
+   se copian al movimiento de ingreso y quedan en la auditoría.
+5. Pulse **Previsualizar**. El servidor valida el archivo y devuelve un reporte
+   por fila, con totales por sede y ubicación, errores y advertencias. En esta
+   etapa **no se escribe nada**.
+6. Revise las filas inválidas y, si corresponde, corrija el archivo y vuelva a
+   previsualizar. Las advertencias por serial duplicado no bloquean la carga.
+7. Pulse **Confirmar carga**. Cada fila válida se registra con su código de
+   activo y su movimiento de ingreso (`CARGA_INICIAL`); las inválidas se omiten
+   y se informan en el resultado.
+
+Cambiar el archivo o cualquier dato del formulario invalida la previsualización:
+debe previsualizar de nuevo antes de confirmar. La confirmación usa el mismo
+archivo y el comprobante del servidor; repetirla no duplica extintores.
+
 ## 7. Escanear y etiquetas
 
 ### 7.1 Cámara
@@ -238,6 +263,10 @@ operar según la matriz).
 3. **Retorno:** registre la fecha, el destino (almacén o área activa) y la
    referencia documental si el proveedor es externo. La orden se cierra y el
    activo vuelve a la ubicación indicada.
+4. **Corregir un servicio:** abra la orden, use **Corregir** en el servicio
+   equivocado y complete los datos correctos con el motivo. Se crea un servicio
+   nuevo enlazado; el original permanece visible y la orden, el proveedor y el
+   ejecutor no cambian. No se puede corregir dos veces el mismo servicio.
 
 Las fechas de mantenimiento y recarga son independientes de la fecha del equipo y
 de la inspección. No las mezcle en un solo campo.
@@ -250,6 +279,9 @@ Requiere `inspections.create` (`ADMIN` o `SEGURIDAD`).
 2. Complete la fecha, el resultado, el inspector y las observaciones.
 3. Guarde. La inspección queda en el historial y alimenta las alertas según la
    fecha objetivo configurada.
+4. **Corregir una inspección:** abra el detalle, elija **Corregir inspección** y
+   complete los datos correctos con el motivo. Se crea una inspección nueva
+   enlazada; la original se conserva y no puede corregirse dos veces.
 
 Una inspección no cambia automáticamente la condición técnica: si corresponde un
 cambio, regístrelo por separado con su motivo. El sistema no deduce resultados ni
@@ -342,6 +374,8 @@ Solo para `ADMIN` (y auditoría para `CONSULTA` según la matriz).
 | `DATE_IN_FUTURE` / `DATE_BEFORE_EVENT` | Fecha futura o anterior al último hecho. | Corrija la fecha según el movimiento real. |
 | `CONCURRENCY_CONFLICT` | Otro usuario actualizó el registro. | Recargue y repita con los datos actuales. |
 | `MAINTENANCE_ORDER_ACTIVE` | Hay una orden abierta o en proveedor. | Cierre o retorne la orden antes de la baja. |
+| `CORRECTION_ALREADY_EXISTS` | El registro ya tiene una corrección o es una corrección. | Abra la corrección vigente; no corrija dos veces el mismo hecho. |
+| `MAINTENANCE_SERVICE_NOT_FOUND` | El servicio no existe en la orden. | Recargue la orden y verifique el servicio. |
 | `CONDITION_NOT_ASSIGNABLE` | Un activo en área no puede quedar no operativo. | Use un almacén o revise la condición. |
 | `IDEMPOTENCY_CONFLICT` | Se reutilizó una clave con otros datos. | Recargue y registre de nuevo; no reenvíe el formulario viejo. |
 | «Error de red» | No se pudo contactar al servidor. | Verifique la conexión; si estaba guardando, confirme si el borrador quedó local. |

@@ -1,0 +1,43 @@
+
+> frontend@0.0.0 build
+> ng build
+
+[33m❯[39m Building...
+[32m✔[39m Building...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m                              [2m | [22m [1mRaw size[22m[2m | [22m[1mEstimated transfer size[22m
+[32mchunk-JDKAAQH2.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m[36m291.24 kB[39m[2m | [22m               [36m73.79 kB[39m
+[32mchunk-CKRNS5QR.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m [36m89.44 kB[39m[2m | [22m               [36m22.61 kB[39m
+[32mmain-QJ7GQJT4.js[39m   [2m | [22m[2mmain[22m                               [2m | [22m [36m21.15 kB[39m[2m | [22m                [36m4.84 kB[39m
+[32mstyles-2G5E4ZAF.css[39m[2m | [22m[2mstyles[22m                             [2m | [22m  [36m2.83 kB[39m[2m | [22m              [36m918 bytes[39m
+[32mchunk-NDFGWISS.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m  [36m2.66 kB[39m[2m | [22m              [36m913 bytes[39m
+[32mchunk-4GLA5ARC.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m  [36m2.03 kB[39m[2m | [22m              [36m881 bytes[39m
+[32mchunk-JX5MNOIZ.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m  [36m1.70 kB[39m[2m | [22m              [36m726 bytes[39m
+[32mchunk-JWQEXOZI.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m  [36m1.29 kB[39m[2m | [22m              [36m501 bytes[39m
+[32mchunk-IS5ERN5Y.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m[36m526 bytes[39m[2m | [22m              [36m526 bytes[39m
+[32mchunk-2NFLSA4Y.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m[36m449 bytes[39m[2m | [22m              [36m449 bytes[39m
+[32mchunk-C4UIOPYE.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m[36m192 bytes[39m[2m | [22m              [36m192 bytes[39m
+
+[1m [22m                  [2m | [22m[1mInitial total[22m                      [2m | [22m[1m413.50 kB[22m[2m | [22m              [1m106.35 kB[22m
+
+[1mLazy chunk files[22m   [2m | [22m[1mNames[22m                              [2m | [22m [1mRaw size[22m[2m | [22m[1mEstimated transfer size[22m
+[32mchunk-L4OH2EA6.js[39m  [2m | [22m[2mindex[22m                              [2m | [22m[36m442.44 kB[39m[2m | [22m               [36m87.26 kB[39m
+[32mchunk-PJWILDLE.js[39m  [2m | [22m[2m-[22m                                  [2m | [22m [36m44.88 kB[39m[2m | [22m                [36m9.18 kB[39m
+[32mchunk-LLVG4T4M.js[39m  [2m | [22m[2mextinguisher-form-page[22m             [2m | [22m [36m27.44 kB[39m[2m | [22m                [36m6.20 kB[39m
+[32mchunk-PA74EBSK.js[39m  [2m | [22m[2mextinguisher-import-page[22m           [2m | [22m [36m27.17 kB[39m[2m | [22m                [36m6.52 kB[39m
+[32mchunk-CJAKE6MX.js[39m  [2m | [22m[2msync-page[22m                          [2m | [22m [36m25.98 kB[39m[2m | [22m                [36m6.33 kB[39m
+[32mchunk-CPXT7OGU.js[39m  [2m | [22m[2mmaintenance-send-page[22m              [2m | [22m [36m25.80 kB[39m[2m | [22m                [36m6.30 kB[39m
+[32mchunk-ISUCFRM3.js[39m  [2m | [22m[2mbulk-movement-page[22m                 [2m | [22m [36m24.29 kB[39m[2m | [22m                [36m6.08 kB[39m
+[32mchunk-P6T4LAWQ.js[39m  [2m | [22m[2madjustment-page[22m                    [2m | [22m [36m22.74 kB[39m[2m | [22m                [36m5.73 kB[39m
+[32mchunk-4JNKMSN6.js[39m  [2m | [22m[2mmaintenance-return-page[22m            [2m | [22m [36m22.23 kB[39m[2m | [22m                [36m5.64 kB[39m
+[32mchunk-5CNK5RKJ.js[39m  [2m | [22m[2minspection-create-page[22m             [2m | [22m [36m21.85 kB[39m[2m | [22m                [36m5.47 kB[39m
+[32mchunk-DIEXCAY2.js[39m  [2m | [22m[2mmovement-wizard-page[22m               [2m | [22m [36m21.33 kB[39m[2m | [22m                [36m5.26 kB[39m
+[32mchunk-VSB5CT2P.js[39m  [2m | [22m[2maudit-page[22m                         [2m | [22m [36m20.77 kB[39m[2m | [22m                [36m5.22 kB[39m
+[32mchunk-UIR6VROH.js[39m  [2m | [22m[2mmaintenance-service-correction-page[22m[2m | [22m [36m20.77 kB[39m[2m | [22m                [36m5.11 kB[39m
+[32mchunk-H4DXD4KX.js[39m  [2m | [22m[2minspection-correction-page[22m         [2m | [22m [36m20.65 kB[39m[2m | [22m                [36m5.10 kB[39m
+[32mchunk-DAOUWUMX.js[39m  [2m | [22m[2mextinguisher-detail-page[22m           [2m | [22m [36m19.83 kB[39m[2m | [22m                [36m4.72 kB[39m
+[2m...and 66 more lazy chunks files. Use "--verbose" to show all the files.[22m
+
+Application bundle generation complete. [10.020 seconds] - 2026-12-13T03:15:46.479Z
+
+Output location: C:\Users\Sergio\Documents\inventario-extintores\frontend\dist\frontend
+

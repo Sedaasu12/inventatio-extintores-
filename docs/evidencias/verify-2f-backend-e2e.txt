@@ -1,0 +1,23 @@
+
+> backend@0.0.1 test:e2e
+> jest --config ./test/jest-e2e.json
+
+[31m[Nest] 15072  - [39m12/12/2026, 10:02:22 p. m. [31m  ERROR[39m [38;5;3m[ApiExceptionFilter] [39m[31mUnhandled error on POST /api/v1/extinguishers/2abfaeb7-8e20-483f-98b8-adbdccbe40e6/movements (requestId=40fedc9f-2937-4f85-ba55-1e225598f6f9)[39m
+Error: fallo simulado
+    at Object.<anonymous> (C:\Users\Sergio\Documents\inventario-extintores\backend\test\movements.e2e-spec.ts:627:30)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+[31m[Nest] 15072  - [39m12/12/2026, 10:12:46 p. m. [31m  ERROR[39m [38;5;3m[ApiExceptionFilter] [39m[31mUnhandled error on POST /api/v1/extinguishers (requestId=b3e80575-2247-4f0d-a8a6-a0961160b042)[39m
+Error: fallo simulado de auditoría
+    at Object.record (C:\Users\Sergio\Documents\inventario-extintores\backend\test\extinguishers-rollback.e2e-spec.ts:34:19)
+    at ExtinguishersService.createInTransaction (C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.service.ts:726:22)
+    at Proxy._transactionWithCallback (C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:722:18)
+    at ExtinguishersService.create (C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.service.ts:198:19)
+    at ExtinguishersController.create (C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.controller.ts:66:20)
+    at C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@nestjs\core\router\router-execution-context.js:81:62
+    at C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@nestjs\core\router\router-proxy.js:9:17
+
+Test Suites: 18 passed, 18 total
+Tests:       224 passed, 224 total
+Snapshots:   0 total
+Time:        691.044 s, estimated 748 s
+Ran all test suites.

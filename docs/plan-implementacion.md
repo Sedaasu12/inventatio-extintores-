@@ -2127,7 +2127,7 @@ Cada puerta requiere evidencia de pruebas y revisión de los documentos actualiz
 - Adjuntos, fotos, firmas y actas.
 - Exportación PDF/Excel.
 - Notificaciones por correo.
-- Importación masiva y conciliación.
+- Importación masiva y conciliación (interfaz entregada en la fase 2E).
 - Cabecera de lote con documento único (la selección múltiple ya está en el MVP con movimientos individuales, D-25).
 - Catálogo administrable de condiciones.
 - Corrección de inspecciones/servicios desde UI.
@@ -2365,3 +2365,314 @@ una fecha nueva.
 
 - No se añade notificación por correo ni otro canal externo: las alertas siguen
   consultándose solo en la aplicación (D-20).
+
+---
+
+## 22. Segunda fase - corrección de inspecciones y servicios (2D)
+
+### Objetivo
+
+Permitir corregir una inspección o un servicio de mantenimiento desde la
+interfaz sin editar ni borrar el registro original. Cada corrección es un hecho
+nuevo enlazado con `corrects_id`, con motivo obligatorio conservado en la
+auditoría.
+
+### Decisiones aplicadas
+
+- **Inmutabilidad:** el original nunca se actualiza ni se elimina; la corrección
+  es una fila nueva con `corrects_id`. Una corrección no puede corregirse a su
+  vez (BR-085A, BR-105A).
+- **Una sola corrección:** si el original ya tiene una corrección, un nuevo
+  intento responde `409 CORRECTION_ALREADY_EXISTS`. Un reintento con la misma
+  `Idempotency-Key` y el mismo payload devuelve `200` con la corrección creada.
+- **Motivo:** `reason` es obligatorio (5–500 caracteres) y se guarda solo en la
+  auditoría (`INSPECTION_CORRECTED` / `MAINTENANCE_SERVICE_CORRECTED`); no añade
+  una columna nueva.
+- **Servicios:** se conservan `maintenanceOrderId`, `providerId` y
+  `performedByUserId` del original. El DTO no los admite y
+  `forbidNonWhitelisted` rechaza cualquier intento de cambiarlos. Se permite
+  corregir aunque la orden esté cerrada; solo se exige que el activo no esté
+  dado de baja.
+- **Proyección de fechas:** después de corregir se recalcula la categoría
+  afectada desde el último hecho **no corregido** (`corrections: { none: {} }`).
+  Si cambia `serviceType`, se recalculan la categoría anterior y la nueva, de
+  modo que una corrección retroactiva o un cambio de tipo no dejan fechas
+  obsoletas.
+- **Sin reglas nuevas:** la corrección reutiliza las validaciones de fecha,
+  checklist, inspector, costo y moneda ya aprobadas.
+
+### Implementación
+
+- **Backend:** `CorrectInspectionDto` extiende el alta y añade `reason`;
+  `InspectionsService.correct` bloquea el activo, valida el original y crea la
+  fila en la misma transacción `Serializable` que la proyección y la auditoría.
+  `CorrectServiceDto` y `MaintenanceService.correctService` replican el patrón
+  conservando orden, proveedor y ejecutor. Los helpers
+  `serviceTypesForEventType` y `replaceProjectionFromLatest` centralizan el
+  recálculo.
+- **Contrato:** `POST /inspections/:id/corrections` y
+  `POST /maintenance-services/:id/corrections`, ambos con `Idempotency-Key`.
+  Las vistas exponen `correctsId` y `correctionId` para que la interfaz muestre
+  la corrección vigente.
+- **Frontend:** páginas `inspections/correct` y
+  `maintenance/service-correction`, rutas
+  `inspecciones/:id/correccion` y
+  `mantenimiento/:id/servicios/:serviceId/correccion`, acciones «Corregir» en
+  ambos detalles y avisos de «ya corregido» / «es una corrección». Todo el texto
+  usa claves `es-PE`.
+
+### Archivos
+
+| Archivo | Cambio |
+|---|---|
+| `backend/src/common/errors/error-codes.ts` | `MAINTENANCE_SERVICE_NOT_FOUND`, `CORRECTION_ALREADY_EXISTS`. |
+| `backend/src/modules/due-dates/due-date-projection.ts` | `serviceTypesForEventType` y `replaceProjectionFromLatest`. |
+| `backend/src/modules/due-dates/due-date-projection.spec.ts` | Pruebas de tipos por categoría y reemplazo/borrado. |
+| `backend/src/modules/inspections/dto/inspection.dto.ts` | `CorrectInspectionDto` con `reason`. |
+| `backend/src/modules/inspections/inspection-view.ts` | `correctionId`. |
+| `backend/src/modules/inspections/inspections.service.ts` | `correct`, hash de corrección y recálculo de `INSPECCION`. |
+| `backend/src/modules/inspections/inspections.controller.ts` | `POST /inspections/:id/corrections`. |
+| `backend/src/modules/maintenance/dto/maintenance.dto.ts` | `CorrectServiceDto` sin orden, proveedor ni ejecutor. |
+| `backend/src/modules/maintenance/maintenance.service.ts` | `correctService`, `refreshServiceProjection` y auditoría. |
+| `backend/src/modules/maintenance/maintenance.controller.ts` | `POST /maintenance-services/:id/corrections`. |
+| `backend/src/modules/maintenance/maintenance-view.ts` | `correctionId` en la vista de servicios. |
+| `backend/test/inspections.e2e-spec.ts` | T-INS-07 y T-INS-10 a T-INS-13. |
+| `backend/test/maintenance.e2e-spec.ts` | T-MAN-21 a T-MAN-25. |
+| `docs/api/openapi.yaml` | Regenerado (63 rutas). |
+| `frontend/src/app/features/inspections/correct/*` | Página de corrección de inspección. |
+| `frontend/src/app/features/maintenance/service-correction/*` | Página de corrección de servicio. |
+| `frontend/src/app/features/inspections/detail/*` | Acción y avisos de corrección. |
+| `frontend/src/app/features/maintenance/detail/*` | Columna de acciones por servicio. |
+| `frontend/src/app/app.routes.ts` | Rutas de corrección. |
+| `frontend/src/app/core/i18n/es-PE.ts` | Textos y códigos nuevos. |
+
+### Pruebas
+
+- **Unitarias:** `due-date-projection.spec.ts` verifica los tipos que alimentan
+  cada categoría y el reemplazo/borrado de la proyección.
+- **E2E:** la corrección crea una fila nueva y conserva el original; el reintento
+  idéntico responde `200` y la segunda corrección `409`; el motivo inválido
+  responde `422`; una corrección retroactiva no pisa la fecha vigente; un
+  servicio inexistente responde `404`; cambiar el tipo recalcula ambas
+  categorías; se corrige un servicio de una orden cerrada.
+- **Frontend:** las páginas envían el motivo, bloquean registros ya corregidos o
+  correcciones y la página de servicio no envía orden, proveedor ni ejecutor.
+
+### Verificación
+
+`./scripts/verify.ps1` ejecutado el 2026-12-11 (salida completa en
+`docs/evidencias/fase-2d.md`):
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` (backend) | Sin errores. |
+| `npm run typecheck` (backend) | Sin errores. |
+| `npm test` (backend) | 20 suites, 172 pruebas aprobadas. |
+| `npx jest --config ./test/jest-e2e.json test/inspections.e2e-spec.ts test/maintenance.e2e-spec.ts test/openapi.e2e-spec.ts` | 3 suites, 43 pruebas aprobadas. |
+| `npm run test:e2e` (backend) | 18 suites, 224 pruebas aprobadas. |
+| `npm run test:integration` (backend) | 1 suite, 33 pruebas aprobadas. |
+| `npm run build` (backend) | `nest build` sin errores. |
+| `npm run prisma:validate` (backend) | Esquema válido. |
+| `npm run openapi:export` (backend) | OpenAPI regenerado (63 rutas). |
+| `npm run lint` (frontend) | «All files pass linting». |
+| `npm run typecheck` (frontend) | Sin errores. |
+| `npm run test:ci` (frontend) | 78 archivos, 436 pruebas aprobadas. |
+| `npm run build` (frontend) | Producción generada (409.12 kB inicial). |
+| `npm run check:pwa` (frontend) | Service worker, manifiesto e iconos presentes. |
+
+### Pendiente
+
+- No se añade adjunto de archivos; la evidencia sigue siendo textual
+  (`documentRef`) en el MVP.
+- No se corrige desde la lista; la corrección se inicia desde el detalle y
+  requiere permiso de creación/gestión.
+
+## 23. Segunda fase - interfaz de carga inicial (2E)
+
+### Objetivo
+
+Incorporar desde la interfaz la carga inicial de extintores (D-24), reutilizando
+los endpoints de dry-run y confirmación implementados en la fase 4B. La pantalla
+permite descargar la plantilla, previsualizar un archivo CSV o JSON, revisar el
+reporte por fila y confirmar la carga con el comprobante del dry-run.
+
+### Decisiones aplicadas
+
+- **Sin reglas nuevas:** columnas, límites, conciliación de tipo/sede/ubicación,
+  fechas y condición siguen validándose en el backend. La interfaz solo presenta
+  el reporte y no reinterpreta filas.
+- **Dry-run como requisito:** la previsualización no escribe datos; la
+  confirmación exige el `dryRunToken` devuelto y vence a las 24 h.
+- **Snapshot exacto:** la confirmación reutiliza el mismo `File` y los mismos
+  campos enviados al dry-run. Cambiar el archivo o cualquier campo del formulario
+  invalida el reporte y obliga a previsualizar de nuevo.
+- **Límite local de archivo:** se rechazan archivos de más de 5 MB antes de la
+  llamada; el backend conserva el mismo límite de 5 MB y 10 000 filas.
+- **Reporte acotado:** la página dibuja hasta 200 filas de cada reporte
+  (`IMPORT_VISIBLE_ROWS`) y avisa cuántas quedan en el reporte completo.
+- **Plantilla estable:** se descarga un CSV con las columnas camelCase de
+  `IMPORT_COLUMNS`; una cabecera desconocida la rechaza el servidor.
+- **Permiso:** ruta y botón usan `extinguishers.create` (`ADMIN` o `ALMACEN`).
+  Sin permiso no se muestra el formulario.
+
+### Implementación
+
+- **Modelos:** `import.models.ts` define formatos, columnas, límites, tipos del
+  dry-run y la confirmación, y las claves de etiqueta.
+- **API:** `ExtinguishersApi.importDryRun` y `confirmImport` envían
+  `multipart/form-data`; los campos comunes se añaden siempre y `dryRunToken`
+  solo al confirmar.
+- **Página:** `ExtinguisherImportPage` usa formulario reactivo, valida el archivo
+  antes de llamar a la API, conserva un snapshot del archivo y la petición,
+  invalida la previsualización ante cambios y genera la plantilla. El resultado
+  muestra importadas, ya existentes, omitidas, fallidas y advertencias, con enlace
+  a la ficha de cada activo importado.
+- **Navegación:** ruta `extintores/importar` con `permissionGuard`; botón
+  «Importar carga inicial» en el encabezado del inventario.
+- **Textos:** claves `imports.*` en `es-PE`, título de página y códigos
+  `IMPORT_FILE_INVALID` e `IMPORT_DRY_RUN_INVALID`.
+
+### Archivos
+
+| Archivo | Cambio |
+|---|---|
+| `frontend/src/app/features/extinguishers/imports/import.models.ts` | Tipos, límites y claves. |
+| `frontend/src/app/features/extinguishers/imports/extinguisher-import-page.ts` | Lógica de la página. |
+| `frontend/src/app/features/extinguishers/imports/extinguisher-import-page.html` | Plantilla. |
+| `frontend/src/app/features/extinguishers/imports/extinguisher-import-page.scss` | Estilos. |
+| `frontend/src/app/features/extinguishers/imports/extinguisher-import-page.spec.ts` | Pruebas de la página. |
+| `frontend/src/app/features/extinguishers/extinguishers.api.ts` | Dry-run y confirmación multipart. |
+| `frontend/src/app/features/extinguishers/extinguishers.api.spec.ts` | Pruebas de `FormData`. |
+| `frontend/src/app/features/extinguishers/list/*` | Botón y prueba del enlace de importación. |
+| `frontend/src/app/app.routes.ts` | Ruta de la carga inicial. |
+| `frontend/src/app/core/i18n/es-PE.ts` | Textos y códigos de error. |
+| `frontend/e2e/imports.spec.ts` | Flujo de carga inicial contra la API real y rechazo de cabecera inválida. |
+
+### Pruebas
+
+- **Página:** previsualiza y confirma con el mismo archivo y comprobante; exige
+  archivo; rechaza más de 5 MB; invalida el reporte al cambiar datos; oculta el
+  formulario sin permiso; genera la plantilla con las columnas estables.
+- **API:** el dry-run envía archivo, formato, receptor, referencia y motivo sin
+  `dryRunToken`; la confirmación añade el token.
+- **E2E de navegador:** `frontend/e2e/imports.spec.ts` descarga la plantilla,
+  comprueba que el dry-run no crea activos, invalida la previsualización al
+  cambiar un campo, confirma la carga y verifica el activo creado por su serial;
+  además, rechaza una cabecera desconocida sin escribir datos.
+- **Backend:** sin cambios; se conservan T-IMP-01 a T-IMP-13 de la fase 4B.
+
+### Verificación
+
+`./scripts/verify.ps1` ejecutado el 2026-12-13 (UTC; salida completa en
+`docs/evidencias/verify-2e.log.txt` y resumen en
+`docs/evidencias/fase-2e.md`):
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` (backend) | Sin errores. |
+| `npm run typecheck` (backend) | Sin errores. |
+| `npm test` (backend) | 20 suites, 172 pruebas aprobadas. |
+| `npm run test:e2e` (backend) | 18 suites, 224 pruebas aprobadas. |
+| `npm run test:integration` (backend) | 1 suite, 33 pruebas aprobadas. |
+| `npm run build` (backend) | `nest build` sin errores. |
+| `npm run prisma:validate` (backend) | Esquema válido. |
+| `npm run lint` (frontend) | «All files pass linting». |
+| `npm run typecheck` (frontend) | Sin errores. |
+| `npm run test:ci` (frontend) | 79 archivos, 444 pruebas aprobadas. |
+| `npm run build` (frontend) | Producción generada (413.50 kB inicial). |
+| `npm run check:pwa` (frontend) | Service worker, manifiesto e iconos presentes. |
+
+Ejecución dirigida previa: 3 archivos y 23 pruebas de frontend
+(`extinguisher-import-page.spec.ts`, `extinguishers.api.spec.ts` y
+`extinguisher-list-page.spec.ts`).
+
+E2E de navegador: `npx playwright test e2e/imports.spec.ts` el 2026-12-13,
+2 pruebas aprobadas contra la API real (salida en
+`docs/evidencias/playwright-imports-2e.log.txt`).
+
+### Pendiente
+
+- No hay arrastrar y soltar ni previsualización local del contenido: el reporte
+  autoritativo es el del servidor.
+- La plantilla es CSV; no se añade una plantilla Excel.
+- La carga es una operación en línea y no forma parte de la cola offline.
+
+---
+
+## 24. Segunda fase - endurecimiento E2E de correcciones (2F)
+
+**Objetivo:** cubrir en un navegador real los dos flujos de corrección de la fase
+2D, sin añadir reglas de negocio ni cambiar la API. La prueba comprueba el
+contrato visible: la corrección crea un registro nuevo, el original se conserva,
+la ficha enlaza ambos registros y una segunda corrección se bloquea.
+
+### Implementación
+
+- **Datos de partida:** `frontend/e2e/corrections.spec.ts` prepara los escenarios
+  por API con la sesión de administrador: tipo de extintor, almacén y taller
+  internos, alta de dos activos, inspección aprobada y orden de mantenimiento con
+  un servicio aprobado. Así la prueba de interfaz se concentra en el flujo de
+  corrección y no repite el alta completa.
+- **Inspección:** abre el detalle, entra a «Corregir inspección», comprueba que
+  el formulario llega precargado, exige el motivo, cambia el resultado y las
+  observaciones, y confirma. Verifica el aviso de éxito, que el nuevo registro se
+  identifica como corrección, que el original muestra el aviso de corrección y
+  que no se ofrece una segunda corrección.
+- **Servicio:** abre la orden, entra a «Corregir», exige el motivo, cambia el
+  resultado y el certificado, y confirma. Verifica el aviso de éxito, la fila
+  nueva marcada como «Corrección», la fila original como «Corregido» y la
+  ausencia del enlace «Corregir».
+- **Contrato de API:** tras cada flujo consulta `GET /inspections/:id` y
+  `GET /maintenance-orders/:id` para confirmar que el original mantiene sus
+  valores, que `correctionId`/`correctsId` se enlazan y que el proveedor y el
+  ejecutor del servicio se conservan.
+- **Accesibilidad:** cada página de corrección se analiza con axe (WCAG 2.1/2.2
+  AA) antes de confirmar.
+
+### Archivos
+
+| Archivo | Cambio |
+|---|---|
+| `frontend/e2e/corrections.spec.ts` | 2 pruebas de navegador contra la API real para inspecciones y servicios. |
+| `README.md`, `docs/plan-de-pruebas.md`, `docs/plan-implementacion.md` | Descripción de la suite, cobertura y fase. |
+| `docs/evidencias/fase-2f.md`, `playwright-corrections-2f.log.txt`, `playwright-full-2f.log.txt`, `verify-2f-backend-*.txt` y `verify-2f-frontend-*.txt` | Evidencia, ejecución dirigida, suite completa y verificación por pasos. |
+
+### Pruebas
+
+- **Inspección:** precarga, motivo obligatorio, cambio de resultado y
+  observaciones, aviso de éxito, enlace al original, bloqueo de una segunda
+  corrección y conservación de los datos originales por API.
+- **Servicio:** precarga, motivo obligatorio, cambio de resultado y certificado,
+  aviso de éxito, filas original y de corrección, bloqueo de una segunda
+  corrección y conservación de proveedor/ejecutor por API.
+- **Estabilidad:** la prueba se ejecutó dos veces seguidas; ambas terminaron con
+  2 pruebas aprobadas.
+
+### Verificación
+
+| Comando | Directorio | Resultado |
+|---|---|---|
+| `npm run typecheck` | `frontend/` | Sin errores. |
+| `npm run lint` | `frontend/` | «All files pass linting». |
+| `npm run test:ci` | `frontend/` | 79 archivos, 444 pruebas aprobadas. |
+| `npm run build` | `frontend/` | Producción generada (413.50 kB inicial). |
+| `npx playwright test e2e/corrections.spec.ts` | `frontend/` | 2 pruebas aprobadas (log en `docs/evidencias/playwright-corrections-2f.log.txt`). |
+| `npm run e2e` | `frontend/` | Suite completa: **55/55** pruebas aprobadas en 3.1 min (log en `docs/evidencias/playwright-full-2f.log.txt`). |
+| `npm run lint` / `typecheck` / `build` / `check:pwa` | `frontend/` | Sin errores; PWA presente (logs `docs/evidencias/verify-2f-frontend-*.txt`). |
+| `npm run lint` / `typecheck` / `build` / `prisma:validate` | `backend/` | Sin errores; esquema válido (logs `docs/evidencias/verify-2f-backend-*.txt`). |
+| `npm test` / `npm run test:integration` | `backend/` | 172 unitarias y 33 de integración aprobadas. |
+| `npm run test:e2e` | `backend/` | 18 suites, 224 pruebas aprobadas en 691.0 s (log en `docs/evidencias/verify-2f-backend-e2e.txt`). |
+
+La verificación se ejecutó por pasos porque `./scripts/verify.ps1` superó el
+tiempo máximo de la herramienta durante la suite E2E del backend. Todos los pasos
+se ejecutaron por separado con log persistente y terminaron en verde, incluida la
+suite completa de Playwright y el backend E2E completo. El backend no cambió en
+esta fase; las pruebas de las fases 2D y 2E siguen siendo la referencia para las
+reglas de corrección y de importación.
+
+### Pendiente
+
+- La cobertura de navegador se limita a los dos flujos de corrección; el resto de
+  módulos conserva su cobertura E2E existente.
+- No se añaden reglas nuevas ni se modifican las páginas: la fase es únicamente
+  de verificación.

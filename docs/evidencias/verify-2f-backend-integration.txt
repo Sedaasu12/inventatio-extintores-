@@ -1,0 +1,9 @@
+
+> backend@0.0.1 test:integration
+> jest --config ./test/jest-integration.json --runInBand
+
+Test Suites: 1 passed, 1 total
+Tests:       33 passed, 33 total
+Snapshots:   0 total
+Time:        33.442 s, estimated 35 s
+Ran all test suites.

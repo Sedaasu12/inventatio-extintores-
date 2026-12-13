@@ -53,6 +53,18 @@ propietario.
 La evidencia completa, con los comandos y su salida real, está en
 `docs/evidencias/` y en `docs/plan-implementacion.md`.
 
+La fase 2D incorpora la corrección de inspecciones y servicios desde la
+interfaz: cada corrección es un registro nuevo con `correctsId`, el original se
+conserva, el motivo queda en la auditoría y las fechas objetivo se recalculan
+desde el último hecho vigente.
+
+La fase 2E incorpora la interfaz de carga inicial en
+`/app/extintores/importar`: descarga de plantilla CSV, previsualización con
+reporte por fila, conciliación por sede y ubicación, y confirmación con el
+comprobante del dry-run. Cambiar el archivo o los datos invalida la
+previsualización; la página no interpreta reglas de negocio, solo muestra el
+reporte del servidor.
+
 | Componente | Tecnología |
 |---|---|
 | Frontend | Angular 21 + TypeScript |
@@ -225,7 +237,10 @@ técnicos, cambio de condición con motivo, registro de una salida con su
 confirmación y consulta del historial filtrado por código, resolución de un código
 escrito o leído por USB, etiqueta imprimible con el QR del activo, baja del
 extintor con confirmación y estado retirado, reactivación mediante un ajuste de
-colocación, movimiento de varios extintores seleccionados, administración de
+colocación, movimiento de varios extintores seleccionados, importación de carga
+inicial con plantilla, dry-run, invalidación de la previsualización y
+confirmación, corrección de una inspección y de un servicio de mantenimiento
+conservando el original y bloqueando una segunda corrección, administración de
 usuarios con clave temporal y desactivación, matriz de permisos con advertencia
 de autobloqueo, alta, edición y desactivación de ubicaciones, uso a 360 px y
 navegación por teclado con foco visible. La fase 12A agrega tres suites de
@@ -233,7 +248,10 @@ aceptación: `acceptance.spec.ts` recorre el ciclo completo con usuarios reales 
 `ALMACEN`, `SEGURIDAD`, `CONSULTA` y `ADMIN`; `resilience.spec.ts` cubre cámara
 denegada, código inexistente, origen incorrecto, doble envío, pérdida de red y
 refresh inválido; `permissions.spec.ts` valida la matriz de permisos y el usuario
-inactivo. Son 51 pruebas. axe valida WCAG 2.1/2.2 AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
+inactivo; `imports.spec.ts` cubre la carga inicial CSV contra la API real,
+comprueba que el dry-run no escribe y que un archivo inválido se rechaza;
+`corrections.spec.ts` corrige una inspección y un servicio, comprueba que el
+original se conserva y que una segunda corrección se bloquea. Son 55 pruebas. axe valida WCAG 2.1/2.2 AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
 backend, instala Chromium y ejecuta la suite; si falla, publica el reporte HTML
 como artefacto.
 
@@ -322,6 +340,11 @@ fila válida se importa en su propia transacción como `CARGA_INICIAL`; las fila
 inválidas se omiten y se reportan. Repetir la confirmación no duplica activos.
 El detalle de columnas y reglas está en `docs/diseno-api.md` §4.3.
 
+La misma operación está disponible en la interfaz, en **Inventario → Importar
+carga inicial** (permiso `extinguishers.create`). La página permite descargar la
+plantilla, previsualizar el archivo y confirmar la carga; los controles se
+describen en el manual de usuario (§6.1).
+
 ### Movimientos
 
 `POST /api/v1/extinguishers/:id/movements` acepta `SALIDA`, `TRASLADO` y
@@ -372,6 +395,7 @@ devuelve `200` con `Idempotent-Replay: true`.
 | `POST /api/v1/maintenance-orders/:id/services` | Registra un servicio dentro de la orden. |
 | `POST /api/v1/extinguishers/:id/services` | Servicio interno sin orden; no cambia colocación ni estado. |
 | `POST /api/v1/maintenance-orders/:id/return` | `RETORNO_MANTENIMIENTO` y cierre de la orden. |
+| `POST /api/v1/maintenance-services/:id/corrections` | Corrige un servicio con una fila nueva; conserva orden, proveedor y ejecutor (fase 2D). |
 | `GET /api/v1/maintenance-orders` | Lista con filtros por estado, proveedor, taller, activo y retorno previsto. |
 | `GET /api/v1/maintenance-orders/:id` | Orden con sus servicios. |
 
@@ -394,6 +418,9 @@ Reglas aplicadas por el servidor:
   condición técnica ni la ubicación.
 - Costo y moneda son opcionales y coherentes entre sí; no se asume moneda por
   defecto.
+- La corrección crea un servicio nuevo con `correctsId`, exige `reason` (solo en
+  auditoría), no corrige dos veces el mismo hecho (`409 CORRECTION_ALREADY_EXISTS`)
+  y se admite aunque la orden esté cerrada si el activo no está dado de baja.
 
 ### Inspecciones (fase 6B)
 
@@ -402,6 +429,7 @@ Reglas aplicadas por el servidor:
 | `POST /api/v1/extinguishers/:id/inspections` | Registra la inspección y actualiza la fecha objetivo `INSPECCION`. |
 | `GET /api/v1/inspections` | Lista con filtros por extintor, código, resultado y rango de fecha. |
 | `GET /api/v1/inspections/:id` | Detalle de la inspección. |
+| `POST /api/v1/inspections/:id/corrections` | Corrige la inspección con un registro nuevo (fase 2D). |
 
 Reglas aplicadas por el servidor:
 
@@ -416,6 +444,9 @@ Reglas aplicadas por el servidor:
   logístico, la colocación ni `rowVersion`.
 - Cada inspección reemplaza solo la categoría `INSPECCION` y no reemplaza una
   fecha más reciente.
+- La corrección (fase 2D) crea una inspección nueva con `correctsId`, exige
+  `reason` (5–500 caracteres, solo en auditoría) y no permite corregir dos veces
+  el mismo hecho ni corregir una corrección.
 - La ficha del extintor incluye `lastInspection` y `openMaintenanceOrder`.
 
 ### Alertas, dashboard y reportes (fase 7)

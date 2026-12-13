@@ -1,0 +1,10 @@
+
+> backend@0.0.1 test
+> jest
+
+
+Test Suites: 20 passed, 20 total
+Tests:       172 passed, 172 total
+Snapshots:   0 total
+Time:        2.233 s
+Ran all test suites.

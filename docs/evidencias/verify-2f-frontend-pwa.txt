@@ -1,0 +1,5 @@
+
+> frontend@0.0.0 check:pwa
+> node scripts/check-pwa.mjs
+
+PWA: service worker, manifiesto e iconos presentes.

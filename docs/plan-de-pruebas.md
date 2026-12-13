@@ -173,6 +173,8 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-IMP-12 | Unitario | Comprobante de dry-run vencido, alterado o de otro secreto | Se rechaza; el mismo archivo y campos conservan la huella. | D-24 |
 | T-IMP-13 | Unitario | Conciliación de tipo, sede y ubicación | `TYPE_NOT_FOUND`, `SEDE_INVALID_TYPE`, `LOCATION_NOT_IN_SEDE`, `CONDITION_NOT_ASSIGNABLE` y fechas inválidas se reportan por fila. | D-24 / D-26b |
 
+> **Implementación (fase 2E):** T-IMP-01 a T-IMP-13 están cubiertos por `backend/test/extinguishers-import.e2e-spec.ts`, las pruebas unitarias de `import-file.spec.ts`, `import-token.spec.ts` e `import-validation.spec.ts`, y la interfaz de `/app/extintores/importar`: `extinguisher-import-page.spec.ts` (archivo obligatorio, límite de 5 MB, invalidación al cambiar datos, confirmación con el mismo comprobante, permiso y plantilla) y `extinguishers.api.spec.ts` (multipart de dry-run y confirmación). Además, `frontend/e2e/imports.spec.ts` recorre el flujo contra la API real: descarga la plantilla, previsualiza sin escribir datos, invalida la previsualización al cambiar un campo, confirma la carga y rechaza una cabecera desconocida.
+
 ### 4.4 QR y escaneo
 
 | ID | Nivel | Acción | Resultado esperado | Requisito |
@@ -261,10 +263,17 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-MAN-18 | Integración | Servicio con costo negativo o moneda de 2 letras | 422; no se crea el servicio | D-29 / BR-095 |
 | T-MAN-19 | Integración | Servicio sin costo pero con moneda, o con costo y sin moneda | 422; costo y moneda son coherentes o ambos nulos | D-29 / BR-096 |
 | T-MAN-20 | Integración | Consultar `/reports/maintenance` con costos registrados | Muestra el costo por servicio; no existe endpoint de totales ni exportación financiera | D-29 / BR-097 |
+| T-MAN-21 | Integración | Corregir un servicio de una orden | 201; fila nueva con `corrects_id`; el original se conserva; orden, proveedor y ejecutor idénticos; auditoría con motivo | RF-MAN-09 / BR-085A |
+| T-MAN-22 | Integración | Segunda corrección del mismo servicio / reintento idéntico | `409 CORRECTION_ALREADY_EXISTS` con otra clave; `200` con `Idempotent-Replay` al reintentar la misma | RF-MAN-09 / BR-085A |
+| T-MAN-23 | Integración | Corregir cambiando el tipo de servicio | Recalcula la categoría anterior (puede desaparecer) y la nueva desde el último hecho vigente | BR-085A / BR-087 |
+| T-MAN-24 | Integración | Corregir un servicio de una orden ya cerrada | 201 si el activo no está dado de baja; la orden no se reabre | RF-MAN-09 / BR-085A |
+| T-MAN-25 | Integración | Corrección sin motivo válido o de un servicio inexistente | 422 `VALIDATION_ERROR` / 404 `MAINTENANCE_SERVICE_NOT_FOUND`; no se crea la fila | RF-MAN-09 / BR-085A |
 
-> **Implementación (fase 6A):** T-MAN-01 a T-MAN-14, T-MAN-17 a T-MAN-19 y T-CON-02 están cubiertos por `backend/test/maintenance.e2e-spec.ts`; T-MAN-15 y T-MAN-16 por unitarios de `maintenance-policy` y `due-date-projection`. T-MAN-20 (reportes) se difiere a la fase de reportes.
+> **Implementación (fase 6A):** T-MAN-01 a T-MAN-14, T-MAN-17 a T-MAN-19 y T-CON-02 están cubiertos por `backend/test/maintenance.e2e-spec.ts`; T-MAN-15 y T-MAN-16 por unitarios de `maintenance-policy` y `due-date-projection`. T-MAN-20 (reportes) se cubre en `backend/test/reports.e2e-spec.ts`.
 
-> **Implementación (fase 6B):** T-INS-01 a T-INS-06, T-INS-09 y T-CON-04 están cubiertos por `backend/test/inspections.e2e-spec.ts`; T-INS-08 por `inspection-policy.spec.ts` (inspección a las 02:00 UTC = 21:00 del día anterior en Lima). T-INS-07 (correcciones) se difiere a una fase posterior.
+> **Implementación (fase 6B):** T-INS-01 a T-INS-06, T-INS-09 y T-CON-04 están cubiertos por `backend/test/inspections.e2e-spec.ts`; T-INS-08 por `inspection-policy.spec.ts` (inspección a las 02:00 UTC = 21:00 del día anterior en Lima).
+
+> **Implementación (fase 2D):** T-INS-07 y T-INS-10 a T-INS-13 están cubiertos por `backend/test/inspections.e2e-spec.ts`; T-MAN-21 a T-MAN-25 por `backend/test/maintenance.e2e-spec.ts`. Las páginas de corrección y las acciones de los detalles se cubren con `inspection-correction-page.spec.ts` y `maintenance-service-correction-page.spec.ts`. Además, `frontend/e2e/corrections.spec.ts` recorre ambos flujos contra la API real: corrige, verifica que el original no cambió, que la fila nueva lo referencia y que una segunda corrección se bloquea.
 
 > **Regresión (instantes con milisegundos):** al interpretar `movedAt`/`performedAt` se confundía la fracción de segundo con el campo de segundos y se rechazaban instantes válidos cuando el segundo era `59` y había milisegundos. `instant.spec.ts` cubre `59.120`, `59.999`, sin fracción y con offset; las pruebas e2e se anclan al mayor valor entre `movedAt` del alta y `createdAt` para no depender de la latencia de la inserción.
 
@@ -278,9 +287,13 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-INS-04 | Integración | Inspección no cambia condición | Condición intacta. | RF-INS-05 |
 | T-INS-05 | Integración | Inspección por `ALMACEN` | 403. | RF-AUT-06 |
 | T-INS-06 | Integración | Inspección retroactiva | No reemplaza una inspección posterior vigente. | BR-111 |
-| T-INS-07 | Integración | Corrección (fase 2) | Nueva fila con `corrects_id`; original conservado. | RF-INS-06 |
+| T-INS-07 | Integración | Corrección (fase 2D) | 201; fila nueva con `corrects_id`; original conservado; proyección desde el último hecho vigente; auditoría con motivo. | RF-INS-06 / BR-105A |
 | T-INS-08 | Unitario | Inspección a las 02:00 UTC (21:00 local) con próxima fecha al día siguiente local | `inspected_on` es la fecha local correcta; `next_due_date` válida. | BR-101 |
 | T-INS-09 | Integración | Inspección con resultado `RECHAZADO` | La condición técnica **no** cambia; la ficha muestra el último resultado; el cambio exige la acción de D-27. | D-28 / BR-103 |
+| T-INS-10 | Integración | Segunda corrección de la misma inspección / reintento idéntico | `409 CORRECTION_ALREADY_EXISTS` con otra clave; `200` con `Idempotent-Replay` al reintentar la misma. | RF-INS-06 / BR-105A |
+| T-INS-11 | Integración | Corrección sin motivo válido | 422 `VALIDATION_ERROR`; no se crea la fila. | RF-INS-06 / BR-105A |
+| T-INS-12 | Integración | Corregir una inspección anterior | No pisa la fecha vigente de una inspección posterior vigente. | BR-104 / BR-105A |
+| T-INS-13 | Integración | Corregir una inspección inexistente | 404 `INSPECTION_NOT_FOUND`. | RF-INS-06 / BR-105A |
 
 ### 4.8 Alertas
 
@@ -678,8 +691,8 @@ Los usuarios de rol se crean por API con contraseña temporal y cambio obligator
 | Salida | RF-MOV-02/09 | T-MOV-01/02/03, T-CON-01 |
 | Traslado | RF-MOV-03 | T-MOV-04/05 |
 | Retorno almacén | RF-MOV-04 | T-MOV-06 |
-| Mantenimiento | RF-MAN-01..09, RF-MOV-05/06 | T-MAN-01..15, E2E-01 |
-| Inspección | RF-INS-01..06 | T-INS-01..06 |
+| Mantenimiento | RF-MAN-01..09, RF-MOV-05/06 | T-MAN-01..19, T-MAN-21..25, E2E-01 |
+| Inspección | RF-INS-01..06 | T-INS-01..07, T-INS-10..13 |
 | Alertas | RF-ALE-01..10 | T-ALE-01..19 |
 | Reportes | RF-REP-01..06 | T-REP-01..05 |
 | Baja | RF-MOV-07 | T-MOV-21/22/23/28/29/30, E2E-01 |
