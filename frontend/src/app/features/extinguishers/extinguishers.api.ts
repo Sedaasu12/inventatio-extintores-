@@ -12,6 +12,12 @@ import type {
   LocationTreeResponse,
   UpdateExtinguisherPayload,
 } from './extinguisher.models';
+import type {
+  ConfirmImportRequest,
+  ImportConfirmReport,
+  ImportDryRunReport,
+  ImportRequest,
+} from './imports/import.models';
 
 export const EXTINGUISHER_PAGE_SIZE = 20;
 /** El backend limita `pageSize` a 100; el catálogo de tipos es pequeño. */
@@ -121,5 +127,44 @@ export class ExtinguishersApi {
       `/extinguishers/${encodeURIComponent(id)}/condition`,
       payload,
     );
+  }
+
+  /** Previsualiza la carga inicial sin escribir datos (D-24). */
+  importDryRun(
+    file: File,
+    payload: ImportRequest,
+  ): Observable<ImportDryRunReport> {
+    return this.api.post<ImportDryRunReport>(
+      '/extinguishers/imports/dry-run',
+      this.importBody(file, payload),
+    );
+  }
+
+  /** Confirma la carga con el comprobante del dry-run. */
+  confirmImport(
+    file: File,
+    payload: ConfirmImportRequest,
+  ): Observable<ImportConfirmReport> {
+    return this.api.post<ImportConfirmReport>(
+      '/extinguishers/imports',
+      this.importBody(file, payload, payload.dryRunToken),
+    );
+  }
+
+  private importBody(
+    file: File,
+    payload: ImportRequest,
+    dryRunToken?: string,
+  ): FormData {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    body.append('format', payload.format);
+    body.append('receivedBy', payload.receivedBy);
+    body.append('documentRef', payload.documentRef);
+    body.append('reason', payload.reason);
+    if (dryRunToken !== undefined) {
+      body.append('dryRunToken', dryRunToken);
+    }
+    return body;
   }
 }

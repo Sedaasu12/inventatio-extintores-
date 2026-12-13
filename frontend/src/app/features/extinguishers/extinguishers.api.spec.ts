@@ -203,4 +203,57 @@ describe('ExtinguishersApi', () => {
       CONDITION_PAYLOAD,
     );
   });
+
+  it('previsualiza la carga inicial como multipart con los datos comunes', () => {
+    const { service, post } = setup();
+    const file = new File(['typeCode,capacityValue'], 'carga.csv', {
+      type: 'text/csv',
+    });
+
+    subscribe(
+      service.importDryRun(file, {
+        format: 'CSV',
+        receivedBy: 'Carlos Ruiz',
+        documentRef: 'ACTA-1',
+        reason: 'Carga inicial conciliada',
+      }),
+    );
+
+    expect(post).toHaveBeenCalledWith(
+      '/extinguishers/imports/dry-run',
+      expect.any(FormData),
+    );
+    const body = post.mock.calls[0][1] as FormData;
+    expect((body.get('file') as File).name).toBe('carga.csv');
+    expect(body.get('format')).toBe('CSV');
+    expect(body.get('receivedBy')).toBe('Carlos Ruiz');
+    expect(body.get('documentRef')).toBe('ACTA-1');
+    expect(body.get('reason')).toBe('Carga inicial conciliada');
+    expect(body.get('dryRunToken')).toBeNull();
+  });
+
+  it('confirma la carga con el comprobante del dry-run', () => {
+    const { service, post } = setup();
+    const file = new File(['{"typeCode":"PQS-6"}'], 'carga.json', {
+      type: 'application/json',
+    });
+
+    subscribe(
+      service.confirmImport(file, {
+        format: 'JSON',
+        receivedBy: 'Carlos Ruiz',
+        documentRef: 'ACTA-1',
+        reason: 'Carga inicial conciliada',
+        dryRunToken: 'token-1',
+      }),
+    );
+
+    expect(post).toHaveBeenCalledWith(
+      '/extinguishers/imports',
+      expect.any(FormData),
+    );
+    const body = post.mock.calls[0][1] as FormData;
+    expect(body.get('format')).toBe('JSON');
+    expect(body.get('dryRunToken')).toBe('token-1');
+  });
 });

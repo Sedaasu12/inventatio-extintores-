@@ -16,6 +16,12 @@
   font-size: 1.5rem;
 }
 
+.inventory__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 .inventory__subtitle {
   max-width: 70ch;
   color: var(--site-muted);

@@ -245,7 +245,11 @@ describe('ExtinguisherListPage', () => {
       host.querySelector('a[href="/app/extintores/ext-1"]'),
     ).not.toBeNull();
     expect(host.querySelector('a[href="/app/extintores/nuevo"]')).not.toBeNull();
+    expect(
+      host.querySelector('a[href="/app/extintores/importar"]'),
+    ).not.toBeNull();
     expect(text(fixture)).toContain('Nuevo extintor');
+    expect(text(fixture)).toContain('Importar carga inicial');
   });
 
   it('selecciona activos y abre el movimiento masivo', () => {

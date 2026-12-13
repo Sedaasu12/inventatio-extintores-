@@ -1,0 +1,534 @@
+<section class="import" aria-labelledby="import-title">
+  <a class="import__back" routerLink="/app/extintores">
+    {{ 'imports.back' | t }}
+  </a>
+
+  <header class="import__header">
+    <h1 id="import-title" class="import__title">
+      {{ 'imports.title' | t }}
+    </h1>
+    <p class="import__subtitle">{{ 'imports.subtitle' | t }}</p>
+  </header>
+
+  @if (!canImport()) {
+    <div class="site-alert" role="alert">
+      <p>{{ 'imports.forbidden' | t }}</p>
+    </div>
+  } @else if (confirmation(); as result) {
+    <section
+      class="import__card"
+      aria-labelledby="import-result-title"
+      aria-live="polite"
+    >
+      <header class="import__card-header">
+        <h2 id="import-result-title" class="import__card-title">
+          {{ 'imports.result.title' | t }}
+        </h2>
+        <app-status-chip
+          [label]="'imports.result.done' | t"
+          tone="success"
+        />
+      </header>
+
+      <p>{{ 'imports.result.message' | t }}</p>
+
+      <dl class="import__summary">
+        <div>
+          <dt>{{ 'imports.summary.total' | t }}</dt>
+          <dd>{{ result.summary.totalRows | appNumber }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'imports.summary.imported' | t }}</dt>
+          <dd>{{ result.summary.importedRows | appNumber }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'imports.summary.replayed' | t }}</dt>
+          <dd>{{ result.summary.replayedRows | appNumber }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'imports.summary.skipped' | t }}</dt>
+          <dd>{{ result.summary.skippedRows | appNumber }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'imports.summary.failed' | t }}</dt>
+          <dd>{{ result.summary.failedRows | appNumber }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'imports.summary.warnings' | t }}</dt>
+          <dd>{{ result.summary.warningRows | appNumber }}</dd>
+        </div>
+      </dl>
+
+      @if (result.summary.importedRows > 0 || result.summary.replayedRows > 0) {
+        <p>
+          <a class="import__link" routerLink="/app/extintores">
+            {{ 'imports.result.viewInventory' | t }}
+          </a>
+        </p>
+      }
+
+      @if (result.rows.length > 0) {
+        <div class="import__table-wrap">
+          <table class="import__table">
+            <caption>{{ 'imports.result.rowsCaption' | t }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'imports.columns.row' | t }}</th>
+                <th scope="col">{{ 'imports.columns.status' | t }}</th>
+                <th scope="col">{{ 'imports.columns.serial' | t }}</th>
+                <th scope="col">{{ 'imports.columns.assetCode' | t }}</th>
+                <th scope="col">{{ 'imports.columns.detail' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of confirmRows(); track row.row) {
+                <tr>
+                  <td>{{ row.row }}</td>
+                  <td>
+                    <app-status-chip
+                      [label]="confirmStatusKey(row.status) | t"
+                      [tone]="confirmTone(row.status)"
+                    />
+                  </td>
+                  <td>{{ row.serialNumber ?? '—' }}</td>
+                  <td>
+                    @if (row.extinguisherId !== null && row.assetCode !== null) {
+                      <a
+                        class="import__link"
+                        [routerLink]="['/app/extintores', row.extinguisherId]"
+                      >
+                        {{ row.assetCode }}
+                      </a>
+                    } @else {
+                      {{ row.assetCode ?? '—' }}
+                    }
+                  </td>
+                  <td>
+                    @for (issue of row.errors; track $index) {
+                      <span class="import__issue import__issue--error">
+                        {{ issue.message }}
+                      </span>
+                    }
+                    @for (issue of row.warnings; track $index) {
+                      <span class="import__issue import__issue--warning">
+                        {{ issue.message }}
+                      </span>
+                    }
+                    @if (row.errors.length === 0 && row.warnings.length === 0) {
+                      <span class="import__muted">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (hiddenConfirmRows() > 0) {
+          <p class="import__muted">
+            {{
+              'imports.rows.hidden'
+                | t: { shown: visibleRows, hidden: hiddenConfirmRows() }
+            }}
+          </p>
+        }
+      }
+
+      <div class="import__actions">
+        <a class="site-button site-button--secondary" routerLink="/app/extintores">
+          {{ 'imports.result.viewInventory' | t }}
+        </a>
+        <button type="button" class="site-button" (click)="reset()">
+          {{ 'imports.result.newImport' | t }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <form class="import__form" [formGroup]="form" (ngSubmit)="preview()">
+      <section class="import__card" aria-labelledby="import-file-title">
+        <h2 id="import-file-title" class="import__card-title">
+          {{ 'imports.sections.file' | t }}
+        </h2>
+
+        <div class="import__grid">
+          <div class="site-field">
+            <label for="import-format">{{ 'imports.fields.format' | t }}</label>
+            <select
+              id="import-format"
+              formControlName="format"
+              [attr.aria-invalid]="showError('format')"
+            >
+              @for (option of formatOptions; track option.value) {
+                <option [value]="option.value">
+                  {{ option.labelKey | t }}
+                </option>
+              }
+            </select>
+            @if (showError('format')) {
+              <p class="site-field__error">{{ errorKey('format') | t }}</p>
+            }
+          </div>
+
+          <div class="site-field import__wide">
+            <label for="import-file">{{ 'imports.fields.file' | t }}</label>
+            <input
+              #fileInput
+              id="import-file"
+              type="file"
+              accept=".csv,.json,text/csv,application/json"
+              [attr.aria-invalid]="fileError() !== null"
+              [attr.aria-describedby]="'import-file-hint'"
+              (change)="onFileSelected($event)"
+            />
+            <p id="import-file-hint" class="site-field__hint">
+              {{ 'imports.hints.file' | t: { max: maxFileLabel } }}
+            </p>
+            @if (fileError(); as message) {
+              <p class="site-field__error" role="alert">{{ message }}</p>
+            }
+            @if (file(); as selected) {
+              <p class="import__file">
+                <span class="import__muted">
+                  {{ 'imports.file.selected' | t }}:
+                </span>
+                {{ selected.name }}
+                <button
+                  type="button"
+                  class="import__link import__link--button"
+                  (click)="clearFile()"
+                >
+                  {{ 'imports.file.clear' | t }}
+                </button>
+              </p>
+            }
+          </div>
+        </div>
+
+        <div class="import__actions import__actions--start">
+          <button
+            type="button"
+            class="site-button site-button--secondary"
+            (click)="downloadTemplate()"
+          >
+            {{ 'imports.downloadTemplate' | t }}
+          </button>
+        </div>
+      </section>
+
+      <section class="import__card" aria-labelledby="import-data-title">
+        <h2 id="import-data-title" class="import__card-title">
+          {{ 'imports.sections.data' | t }}
+        </h2>
+        <p class="import__muted">{{ 'imports.sections.dataHint' | t }}</p>
+
+        <div class="import__grid">
+          <div class="site-field">
+            <label for="import-received-by">
+              {{ 'imports.fields.receivedBy' | t }}
+            </label>
+            <input
+              id="import-received-by"
+              type="text"
+              formControlName="receivedBy"
+              autocomplete="off"
+              [attr.aria-invalid]="showError('receivedBy')"
+            />
+            @if (showError('receivedBy')) {
+              <p class="site-field__error">
+                {{ errorKey('receivedBy') | t }}
+              </p>
+            }
+          </div>
+
+          <div class="site-field">
+            <label for="import-document-ref">
+              {{ 'imports.fields.documentRef' | t }}
+            </label>
+            <input
+              id="import-document-ref"
+              type="text"
+              formControlName="documentRef"
+              autocomplete="off"
+              [attr.aria-invalid]="showError('documentRef')"
+            />
+            @if (showError('documentRef')) {
+              <p class="site-field__error">
+                {{ errorKey('documentRef') | t }}
+              </p>
+            }
+          </div>
+
+          <div class="site-field import__wide">
+            <label for="import-reason">{{ 'imports.fields.reason' | t }}</label>
+            <textarea
+              id="import-reason"
+              rows="3"
+              formControlName="reason"
+              [attr.aria-invalid]="showError('reason')"
+            ></textarea>
+            <p class="site-field__hint">{{ 'imports.hints.reason' | t }}</p>
+            @if (showError('reason')) {
+              <p class="site-field__error">{{ errorKey('reason') | t }}</p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <div class="import__actions">
+        <a class="site-button site-button--secondary" routerLink="/app/extintores">
+          {{ 'imports.cancel' | t }}
+        </a>
+        <button type="submit" class="site-button" [disabled]="!canPreview()">
+          {{ previewing() ? ('imports.previewing' | t) : ('imports.preview' | t) }}
+        </button>
+      </div>
+    </form>
+
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        @if (errorReference(); as reference) {
+          <p class="import__reference">
+            {{ 'errors.requestId' | t: { requestId: reference } }}
+          </p>
+        }
+      </div>
+    }
+
+    @if (report(); as previewReport) {
+      <section
+        class="import__card"
+        aria-labelledby="import-preview-title"
+        aria-live="polite"
+      >
+        <header class="import__card-header">
+          <h2 id="import-preview-title" class="import__card-title">
+            {{ 'imports.preview.title' | t }}
+          </h2>
+          <p class="import__muted">
+            {{ 'imports.preview.expires' | t }}:
+            {{ previewReport.expiresAt | appDate: 'dd/MM/yyyy HH:mm' }}
+          </p>
+        </header>
+
+        <dl class="import__summary">
+          <div>
+            <dt>{{ 'imports.summary.total' | t }}</dt>
+            <dd>{{ previewReport.summary.totalRows | appNumber }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'imports.summary.valid' | t }}</dt>
+            <dd>{{ previewReport.summary.validRows | appNumber }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'imports.summary.invalid' | t }}</dt>
+            <dd>{{ previewReport.summary.invalidRows | appNumber }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'imports.summary.warnings' | t }}</dt>
+            <dd>{{ previewReport.summary.warningRows | appNumber }}</dd>
+          </div>
+        </dl>
+
+        @if (previewReport.summary.validRows === 0) {
+          <div class="site-alert" role="alert">
+            <p>{{ 'imports.preview.noValidRows' | t }}</p>
+          </div>
+        }
+
+        @if (
+          previewReport.summary.duplicateSerialsInFile.length > 0 ||
+          previewReport.summary.serialsAlreadyRegistered.length > 0
+        ) {
+          <section aria-labelledby="import-serials-title">
+            <h3 id="import-serials-title" class="import__subtitle-title">
+              {{ 'imports.serials.title' | t }}
+            </h3>
+            <p class="import__muted">{{ 'imports.serials.hint' | t }}</p>
+            <ul class="import__conflicts">
+              @for (
+                conflict of previewReport.summary.duplicateSerialsInFile;
+                track conflict.serialNumber
+              ) {
+                <li>
+                  {{ 'imports.serials.duplicateInFile' | t }}:
+                  <strong>{{ conflict.serialNumber }}</strong>
+                  ({{ 'imports.serials.rows' | t }}:
+                  {{ conflict.rows.join(', ') }})
+                </li>
+              }
+              @for (
+                conflict of previewReport.summary.serialsAlreadyRegistered;
+                track conflict.serialNumber
+              ) {
+                <li>
+                  {{ 'imports.serials.alreadyRegistered' | t }}:
+                  <strong>{{ conflict.serialNumber }}</strong>
+                  ({{ 'imports.serials.assetCodes' | t }}:
+                  {{ conflict.assetCodes.join(', ') }})
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (previewReport.summary.bySede.length > 0) {
+          <div class="import__table-wrap">
+            <table class="import__table">
+              <caption>{{ 'imports.bySede.caption' | t }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'imports.columns.sede' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.total' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.valid' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.invalid' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (sede of previewReport.summary.bySede; track sede.sedeCode) {
+                  <tr>
+                    <td>
+                      {{ sede.sedeName ?? '—' }}
+                      <span class="import__muted">{{ sede.sedeCode }}</span>
+                    </td>
+                    <td>{{ sede.totalRows | appNumber }}</td>
+                    <td>{{ sede.validRows | appNumber }}</td>
+                    <td>{{ sede.invalidRows | appNumber }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (previewReport.summary.byLocation.length > 0) {
+          <div class="import__table-wrap">
+            <table class="import__table">
+              <caption>{{ 'imports.byLocation.caption' | t }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'imports.columns.location' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.type' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.total' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.valid' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.invalid' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (
+                  location of previewReport.summary.byLocation;
+                  track location.sedeCode + location.locationCode
+                ) {
+                  <tr>
+                    <td>
+                      {{ location.locationName ?? '—' }}
+                      <span class="import__muted">
+                        {{ location.sedeCode }} / {{ location.locationCode }}
+                      </span>
+                    </td>
+                    <td>
+                      {{ location.locationType === null ? '—' : (locationTypeKey(location.locationType) | t) }}
+                    </td>
+                    <td>{{ location.totalRows | appNumber }}</td>
+                    <td>{{ location.validRows | appNumber }}</td>
+                    <td>{{ location.invalidRows | appNumber }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (previewReport.rows.length > 0) {
+          <div class="import__table-wrap">
+            <table class="import__table">
+              <caption>{{ 'imports.preview.rowsCaption' | t }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'imports.columns.row' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.status' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.type' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.serial' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.location' | t }}</th>
+                  <th scope="col">{{ 'imports.columns.detail' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of dryRows(); track row.row) {
+                  <tr>
+                    <td>{{ row.row }}</td>
+                    <td>
+                      <app-status-chip
+                        [label]="rowStatusKey(row.status) | t"
+                        [tone]="rowTone(row.status)"
+                      />
+                    </td>
+                    <td>{{ row.data.typeCode ?? '—' }}</td>
+                    <td>{{ row.data.serialNumber ?? '—' }}</td>
+                    <td>
+                      @if (row.resolved !== null) {
+                        {{ row.resolved.locationName }}
+                        <span class="import__muted">
+                          {{ row.resolved.sedeName }} /
+                          {{ locationTypeKey(row.resolved.locationType) | t }}
+                        </span>
+                      } @else {
+                        <span class="import__muted">—</span>
+                      }
+                    </td>
+                    <td>
+                      @for (issue of row.errors; track $index) {
+                        <span class="import__issue import__issue--error">
+                          {{ issue.message }}
+                        </span>
+                      }
+                      @for (issue of row.warnings; track $index) {
+                        <span class="import__issue import__issue--warning">
+                          {{ issue.message }}
+                        </span>
+                      }
+                      @if (row.errors.length === 0 && row.warnings.length === 0) {
+                        <span class="import__muted">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (hiddenDryRows() > 0) {
+            <p class="import__muted">
+              {{
+                'imports.rows.hidden'
+                  | t: { shown: visibleRows, hidden: hiddenDryRows() }
+              }}
+            </p>
+          }
+        }
+
+        <div class="import__actions">
+          <button
+            type="button"
+            class="site-button site-button--secondary"
+            (click)="reset()"
+          >
+            {{ 'imports.preview.startOver' | t }}
+          </button>
+          <button
+            type="button"
+            class="site-button"
+            [disabled]="!canConfirm()"
+            (click)="confirm()"
+          >
+            {{
+              confirming()
+                ? ('imports.confirming' | t)
+                : ('imports.confirm' | t)
+            }}
+          </button>
+        </div>
+      </section>
+    }
+  }
+</section>

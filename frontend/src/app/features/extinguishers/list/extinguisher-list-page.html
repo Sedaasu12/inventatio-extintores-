@@ -7,9 +7,17 @@
       <p class="inventory__subtitle">{{ 'inventory.subtitle' | t }}</p>
     </div>
     @if (canCreate()) {
-      <a class="site-button" routerLink="/app/extintores/nuevo">
-        {{ 'inventory.new' | t }}
-      </a>
+      <div class="inventory__header-actions">
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/extintores/importar"
+        >
+          {{ 'inventory.import' | t }}
+        </a>
+        <a class="site-button" routerLink="/app/extintores/nuevo">
+          {{ 'inventory.new' | t }}
+        </a>
+      </div>
     }
   </header>
 

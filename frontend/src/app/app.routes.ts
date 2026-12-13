@@ -74,6 +74,16 @@ export const routes: Routes = [
           ).then((m) => m.ExtinguisherFormPage),
       },
       {
+        path: 'extintores/importar',
+        title: 'page.title.extinguisherImport',
+        canActivate: [permissionGuard],
+        data: { permission: 'extinguishers.create' },
+        loadComponent: () =>
+          import(
+            './features/extinguishers/imports/extinguisher-import-page'
+          ).then((m) => m.ExtinguisherImportPage),
+      },
+      {
         path: 'extintores/:id/editar',
         title: 'page.title.extinguisherEdit',
         canActivate: [permissionGuard],
