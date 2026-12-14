@@ -41,7 +41,7 @@ Estado al 2026-11-14. El registro formal de aprobaciones está en §2.2 a §2.4;
 | 12 | D-24 | Inventario existente para importar | Conciliación por sede + verificación física, con dry-run. | Aprobada | Fase 4 |
 | 13 | D-15 | Zona horaria | `America/Lima`; eventos UTC, fechas calendario `DATE`. | Aprobada | Fase 1 |
 | 14 | D-16 | Unicidad del número de serie | No único; advertir y reportar duplicados. | Aprobada | Fase 4 |
-| 15 | D-13 | Adjuntos, fotos o firmas | Solo referencia textual; sin archivos ni firmas en el MVP. | Aprobada | Fase 2/6 |
+| 15 | D-13 | Adjuntos, fotos o firmas | A en el MVP; B acotada desde fase 3: PDF/JPG/PNG en servicios de mantenimiento e inspecciones, con anulación auditada. | Aprobada | Fase 3 |
 | 16 | D-19 | Formatos de reporte | JSON + CSV en el MVP; PDF/Excel en fase 2. | Aprobada | Fase 7 |
 | 17 | D-20 | Notificaciones | Solo alertas en la aplicación; sin correo, WhatsApp ni SMS. | Aprobada | Fase 7 |
 | 18 | D-21 | Retención del historial | Conservación indefinida en el MVP; archivo solo si una política aprobada lo exige. | Aprobada | Transversal |
@@ -129,7 +129,7 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 | D-12 | A ampliada — fecha documentada + vida útil por tipo; `EQUIPO` usa la más temprana (2026-11-12) |
 | D-11 | A + C — solo fecha indicada y sin umbral inicial (2026-11-12) |
 | D-08b | A — sin aprobación de otro usuario en la aplicación; RBAC + auditoría (2026-11-12) |
-| D-13 | A — solo referencia textual; sin adjuntos, fotos ni firmas en el MVP (2026-11-13) |
+| D-13 | A — solo referencia textual en el MVP (2026-11-13); ampliada a B acotada en la fase 3: adjuntos PDF/JPG/PNG en servicios e inspecciones (2026-12-12) |
 | D-19 | A — JSON + CSV en el MVP; PDF/Excel en fase 2 (2026-11-13) |
 | D-20 | A — solo alertas en la aplicación; sin correo, WhatsApp ni SMS (2026-11-13) |
 | D-21 | A — conservación indefinida; sin purga ni anonimización en el MVP (2026-11-13) |
@@ -504,7 +504,20 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 - Los adjuntos, fotos y firma electrónica quedan para una fase posterior, previa aprobación y análisis de almacenamiento, respaldo y permisos.
 - El resto de reglas de evidencia (nombre + referencia documental) se mantiene según D-08 y D-08b.
 
-**Bloquea:** no bloquea el MVP; los archivos quedan para fase 2. **Estado:** aprobada.
+**Ampliación aprobada (2026-12-12):** opción **B acotada** — adjuntos solo para servicios de mantenimiento e inspecciones.
+
+- Se mantiene `document_ref` como referencia textual y se añade evidencia binaria opcional.
+- Alcance: `MAINTENANCE_SERVICE` e `INSPECTION`. Las bajas quedan fuera; si se requieren, se aprueban en una fase posterior.
+- Formatos: PDF, JPEG y PNG, verificados por firma binaria en el servidor. Máximo 5 MB por archivo y 5 adjuntos activos por registro.
+- Almacenamiento en disco local configurable con `UPLOADS_DIR`, fuera del repositorio; el archivo se sirve solo con sesión autenticada y `Cache-Control: no-store`.
+- Sin borrado físico: la anulación exige motivo (5–500 caracteres), cambia `status` a `VOIDED`, conserva el archivo y registra auditoría `ATTACHMENT_VOIDED`. La carga registra `ATTACHMENT_ADDED`.
+- Duplicado por checksum SHA-256 dentro del mismo registro activo → `409 ATTACHMENT_DUPLICATE`.
+- Permisos: subir/anular con `maintenance.manage` o `inspections.create`; listar/descargar con `maintenance.read` o `inspections.read`.
+- Cada registro (original o corrección) tiene sus propios adjuntos: una corrección no copia archivos del original.
+- El QR sigue sin contener datos de archivos ni ubicación; los adjuntos no se exponen por URL pública.
+- Respaldo: `UPLOADS_DIR` debe incluirse en la copia de seguridad junto con la base de datos (ver `docs/respaldo-y-restauracion.md`).
+
+**Bloquea:** no bloquea el MVP; los archivos quedan para fase 2. **Estado:** aprobada (A en el MVP; B acotada desde la fase 3).
 
 ---
 
@@ -1000,7 +1013,7 @@ Todos los supuestos iniciales quedaron confirmados por una decisión aprobada; l
 | S-10 | Solo fecha indicada; sin umbral inicial (D-11). | D-11 |
 | S-11 | La inspección no cambia condición automáticamente. | D-28 |
 | S-12 | No se permite baja con orden de mantenimiento activa. | D-17 |
-| S-13 | Documentos como referencia textual; sin archivos, fotos ni firmas en el MVP (D-13). | D-13 |
+| S-13 | Documentos como referencia textual en el MVP; desde la fase 3 se admiten adjuntos PDF/JPG/PNG en servicios de mantenimiento e inspecciones (D-13). | D-13 |
 | S-14 | 10 000 activos, 100 000 movimientos y <100 usuarios; confirmado por el propietario (D-22). | D-22 |
 | S-15 | Español (Perú) con claves de traducción preparadas; formatos locales (D-30). | D-30 |
 | S-16 | Condición técnica como enum en MVP. | D-26 |

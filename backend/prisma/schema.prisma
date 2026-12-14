@@ -112,6 +112,16 @@ enum DueDateSourceType {
   MAINTENANCE_SERVICE
 }
 
+enum AttachmentEntityType {
+  MAINTENANCE_SERVICE
+  INSPECTION
+}
+
+enum AttachmentStatus {
+  ACTIVE
+  VOIDED
+}
+
 enum ExternalPartyType {
   PROVEEDOR_MANTENIMIENTO
   TALLER
@@ -171,6 +181,8 @@ model User {
   inspectionsCreated   Inspection[]         @relation("InspectionCreatedBy")
   alertSettingsUpdated AlertSetting[]       @relation("AlertSettingUpdatedBy")
   auditLogs            AuditLog[]           @relation("AuditLogActor")
+  attachmentsUploaded  Attachment[]         @relation("AttachmentUploadedBy")
+  attachmentsVoided    Attachment[]         @relation("AttachmentVoidedBy")
 
   @@index([active])
   @@index([deactivatedAt])
@@ -239,8 +251,8 @@ model RefreshToken {
   ip           String?   @db.VarChar(45)
   createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
 
-  user       User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  replacedBy RefreshToken? @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: Restrict)
+  user       User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  replacedBy RefreshToken?  @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: Restrict)
   replaces   RefreshToken[] @relation("RefreshTokenRotation")
 
   @@index([userId, expiresAt])
@@ -287,13 +299,13 @@ model Location {
   createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
 
-  parent              Location?          @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
-  children            Location[]         @relation("LocationHierarchy")
-  createdBy           User?              @relation("LocationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  extinguishers       Extinguisher[]     @relation("ExtinguisherCurrentLocation")
-  movementsOrigin     Movement[]         @relation("MovementOriginLocation")
-  movementsDestination Movement[]        @relation("MovementDestinationLocation")
-  maintenanceOrders   MaintenanceOrder[] @relation("MaintenanceOrderWorkshop")
+  parent               Location?          @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children             Location[]         @relation("LocationHierarchy")
+  createdBy            User?              @relation("LocationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  extinguishers        Extinguisher[]     @relation("ExtinguisherCurrentLocation")
+  movementsOrigin      Movement[]         @relation("MovementOriginLocation")
+  movementsDestination Movement[]         @relation("MovementDestinationLocation")
+  maintenanceOrders    MaintenanceOrder[] @relation("MaintenanceOrderWorkshop")
 
   @@unique([parentId, name])
   @@index([parentId])
@@ -336,11 +348,11 @@ model ExternalParty {
   createdAt   DateTime          @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
 
-  extinguishers       Extinguisher[]        @relation("ExtinguisherCurrentExternalParty")
-  movementsOrigin     Movement[]            @relation("MovementOriginExternalParty")
+  extinguishers        Extinguisher[]       @relation("ExtinguisherCurrentExternalParty")
+  movementsOrigin      Movement[]           @relation("MovementOriginExternalParty")
   movementsDestination Movement[]           @relation("MovementDestinationExternalParty")
-  maintenanceOrders   MaintenanceOrder[]    @relation("MaintenanceOrderProvider")
-  maintenanceServices MaintenanceService[]  @relation("ServiceProvider")
+  maintenanceOrders    MaintenanceOrder[]   @relation("MaintenanceOrderProvider")
+  maintenanceServices  MaintenanceService[] @relation("ServiceProvider")
 
   @@index([active])
   @@index([partyType])
@@ -358,7 +370,7 @@ model Device {
   createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
 
-  assignedUser User          @relation("DeviceAssignedUser", fields: [assignedUserId], references: [id], onDelete: Restrict)
+  assignedUser User         @relation("DeviceAssignedUser", fields: [assignedUserId], references: [id], onDelete: Restrict)
   movements    Movement[]
   inspections  Inspection[]
 
@@ -398,10 +410,10 @@ model Extinguisher {
   createdAt              DateTime           @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt              DateTime           @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
 
-  type                 ExtinguisherType    @relation(fields: [typeId], references: [id], onDelete: Restrict)
-  currentLocation      Location?           @relation("ExtinguisherCurrentLocation", fields: [currentLocationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  currentExternalParty ExternalParty?      @relation("ExtinguisherCurrentExternalParty", fields: [currentExternalPartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  createdBy            User                @relation("ExtinguisherCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  type                 ExtinguisherType     @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  currentLocation      Location?            @relation("ExtinguisherCurrentLocation", fields: [currentLocationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  currentExternalParty ExternalParty?       @relation("ExtinguisherCurrentExternalParty", fields: [currentExternalPartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy            User                 @relation("ExtinguisherCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   movements            Movement[]
   maintenanceOrders    MaintenanceOrder[]
   maintenanceServices  MaintenanceService[]
@@ -420,46 +432,46 @@ model Extinguisher {
 }
 
 model Movement {
-  id                        String               @id @db.Char(36)
-  extinguisherId            String               @map("extinguisher_id") @db.Char(36)
-  assetSequence             Int                  @map("asset_sequence") @db.UnsignedInt
-  movementType              MovementType         @map("movement_type")
-  entrySource               EntrySource?         @map("entry_source")
-  originKind                MovementEndpointKind @map("origin_kind")
-  originLocationId          String?              @map("origin_location_id") @db.Char(36)
-  originExternalPartyId     String?              @map("origin_external_party_id") @db.Char(36)
-  originLabel               String               @map("origin_label") @db.VarChar(255)
-  destinationKind           MovementEndpointKind @map("destination_kind")
-  destinationLocationId     String?              @map("destination_location_id") @db.Char(36)
-  destinationExternalPartyId String?             @map("destination_external_party_id") @db.Char(36)
-  destinationLabel          String               @map("destination_label") @db.VarChar(255)
-  movedAt                   DateTime             @map("moved_at") @db.DateTime(3)
-  requestedBy               String?              @map("requested_by") @db.VarChar(150)
-  authorizedBy              String?              @map("authorized_by") @db.VarChar(150)
-  deliveredBy               String?              @map("delivered_by") @db.VarChar(150)
-  receivedBy                String?              @map("received_by") @db.VarChar(150)
-  reason                    String               @db.VarChar(500)
-  documentRef               String?              @map("document_ref") @db.VarChar(100)
-  notes                     String?              @db.Text
-  correctsMovementId        String?              @map("corrects_movement_id") @db.Char(36)
-  createdById               String               @map("created_by") @db.Char(36)
-  createdAt                 DateTime             @default(now()) @map("created_at") @db.DateTime(3)
-  clientUuid                String?              @unique @map("client_uuid") @db.Char(36)
-  captureMode               CaptureMode          @default(ONLINE) @map("capture_mode")
-  deviceId                  String?              @map("device_id") @db.Char(36)
-  syncedAt                  DateTime?            @map("synced_at") @db.DateTime(3)
+  id                         String               @id @db.Char(36)
+  extinguisherId             String               @map("extinguisher_id") @db.Char(36)
+  assetSequence              Int                  @map("asset_sequence") @db.UnsignedInt
+  movementType               MovementType         @map("movement_type")
+  entrySource                EntrySource?         @map("entry_source")
+  originKind                 MovementEndpointKind @map("origin_kind")
+  originLocationId           String?              @map("origin_location_id") @db.Char(36)
+  originExternalPartyId      String?              @map("origin_external_party_id") @db.Char(36)
+  originLabel                String               @map("origin_label") @db.VarChar(255)
+  destinationKind            MovementEndpointKind @map("destination_kind")
+  destinationLocationId      String?              @map("destination_location_id") @db.Char(36)
+  destinationExternalPartyId String?              @map("destination_external_party_id") @db.Char(36)
+  destinationLabel           String               @map("destination_label") @db.VarChar(255)
+  movedAt                    DateTime             @map("moved_at") @db.DateTime(3)
+  requestedBy                String?              @map("requested_by") @db.VarChar(150)
+  authorizedBy               String?              @map("authorized_by") @db.VarChar(150)
+  deliveredBy                String?              @map("delivered_by") @db.VarChar(150)
+  receivedBy                 String?              @map("received_by") @db.VarChar(150)
+  reason                     String               @db.VarChar(500)
+  documentRef                String?              @map("document_ref") @db.VarChar(100)
+  notes                      String?              @db.Text
+  correctsMovementId         String?              @map("corrects_movement_id") @db.Char(36)
+  createdById                String               @map("created_by") @db.Char(36)
+  createdAt                  DateTime             @default(now()) @map("created_at") @db.DateTime(3)
+  clientUuid                 String?              @unique @map("client_uuid") @db.Char(36)
+  captureMode                CaptureMode          @default(ONLINE) @map("capture_mode")
+  deviceId                   String?              @map("device_id") @db.Char(36)
+  syncedAt                   DateTime?            @map("synced_at") @db.DateTime(3)
 
-  extinguisher            Extinguisher        @relation(fields: [extinguisherId], references: [id], onDelete: Restrict)
-  originLocation          Location?           @relation("MovementOriginLocation", fields: [originLocationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  originExternalParty     ExternalParty?      @relation("MovementOriginExternalParty", fields: [originExternalPartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  destinationLocation     Location?           @relation("MovementDestinationLocation", fields: [destinationLocationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  destinationExternalParty ExternalParty?     @relation("MovementDestinationExternalParty", fields: [destinationExternalPartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  correctsMovement        Movement?           @relation("MovementCorrection", fields: [correctsMovementId], references: [id], onDelete: Restrict)
-  corrections             Movement[]          @relation("MovementCorrection")
-  createdBy               User                @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  device                  Device?             @relation(fields: [deviceId], references: [id], onDelete: Restrict)
-  maintenanceOrderSent    MaintenanceOrder?   @relation("MaintenanceOrderSentMovement")
-  maintenanceOrderReturn  MaintenanceOrder?   @relation("MaintenanceOrderReturnMovement")
+  extinguisher             Extinguisher      @relation(fields: [extinguisherId], references: [id], onDelete: Restrict)
+  originLocation           Location?         @relation("MovementOriginLocation", fields: [originLocationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  originExternalParty      ExternalParty?    @relation("MovementOriginExternalParty", fields: [originExternalPartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  destinationLocation      Location?         @relation("MovementDestinationLocation", fields: [destinationLocationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  destinationExternalParty ExternalParty?    @relation("MovementDestinationExternalParty", fields: [destinationExternalPartyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  correctsMovement         Movement?         @relation("MovementCorrection", fields: [correctsMovementId], references: [id], onDelete: Restrict)
+  corrections              Movement[]        @relation("MovementCorrection")
+  createdBy                User              @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  device                   Device?           @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  maintenanceOrderSent     MaintenanceOrder? @relation("MaintenanceOrderSentMovement")
+  maintenanceOrderReturn   MaintenanceOrder? @relation("MaintenanceOrderReturnMovement")
 
   @@unique([extinguisherId, assetSequence])
   @@index([extinguisherId, movedAt])
@@ -529,13 +541,13 @@ model MaintenanceService {
   createdById        String        @map("created_by") @db.Char(36)
   createdAt          DateTime      @default(now()) @map("created_at") @db.DateTime(3)
 
-  extinguisher     Extinguisher        @relation(fields: [extinguisherId], references: [id], onDelete: Restrict)
-  maintenanceOrder MaintenanceOrder?   @relation(fields: [maintenanceOrderId], references: [id], onDelete: Restrict)
-  performedByUser  User?               @relation("ServicePerformedBy", fields: [performedByUserId], references: [id], onDelete: Restrict)
-  provider         ExternalParty?      @relation("ServiceProvider", fields: [providerId], references: [id], onDelete: Restrict)
-  corrects         MaintenanceService? @relation("ServiceCorrection", fields: [correctsId], references: [id], onDelete: Restrict)
+  extinguisher     Extinguisher         @relation(fields: [extinguisherId], references: [id], onDelete: Restrict)
+  maintenanceOrder MaintenanceOrder?    @relation(fields: [maintenanceOrderId], references: [id], onDelete: Restrict)
+  performedByUser  User?                @relation("ServicePerformedBy", fields: [performedByUserId], references: [id], onDelete: Restrict)
+  provider         ExternalParty?       @relation("ServiceProvider", fields: [providerId], references: [id], onDelete: Restrict)
+  corrects         MaintenanceService?  @relation("ServiceCorrection", fields: [correctsId], references: [id], onDelete: Restrict)
   corrections      MaintenanceService[] @relation("ServiceCorrection")
-  createdBy        User                @relation("ServiceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy        User                 @relation("ServiceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([extinguisherId, performedAt])
   @@index([serviceType, nextDueDate])
@@ -546,31 +558,31 @@ model MaintenanceService {
 }
 
 model Inspection {
-  id             String           @id @db.Char(36)
-  extinguisherId String           @map("extinguisher_id") @db.Char(36)
-  inspectedAt    DateTime         @map("inspected_at") @db.DateTime(3)
-  inspectedOn    DateTime         @map("inspected_on") @db.Date
-  inspectorUserId String?         @map("inspector_user_id") @db.Char(36)
-  inspectorName  String           @map("inspector_name") @db.VarChar(150)
-  result         InspectionResult
-  checklistJson  Json?            @map("checklist_json") @db.Json
-  nextDueDate    DateTime?        @map("next_due_date") @db.Date
-  notes          String?          @db.Text
-  documentRef    String?          @map("document_ref") @db.VarChar(100)
-  correctsId     String?          @map("corrects_id") @db.Char(36)
-  createdById    String           @map("created_by") @db.Char(36)
-  createdAt      DateTime         @default(now()) @map("created_at") @db.DateTime(3)
-  clientUuid     String?          @unique @map("client_uuid") @db.Char(36)
-  captureMode    CaptureMode      @default(ONLINE) @map("capture_mode")
-  deviceId       String?          @map("device_id") @db.Char(36)
-  syncedAt       DateTime?        @map("synced_at") @db.DateTime(3)
+  id              String           @id @db.Char(36)
+  extinguisherId  String           @map("extinguisher_id") @db.Char(36)
+  inspectedAt     DateTime         @map("inspected_at") @db.DateTime(3)
+  inspectedOn     DateTime         @map("inspected_on") @db.Date
+  inspectorUserId String?          @map("inspector_user_id") @db.Char(36)
+  inspectorName   String           @map("inspector_name") @db.VarChar(150)
+  result          InspectionResult
+  checklistJson   Json?            @map("checklist_json") @db.Json
+  nextDueDate     DateTime?        @map("next_due_date") @db.Date
+  notes           String?          @db.Text
+  documentRef     String?          @map("document_ref") @db.VarChar(100)
+  correctsId      String?          @map("corrects_id") @db.Char(36)
+  createdById     String           @map("created_by") @db.Char(36)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  clientUuid      String?          @unique @map("client_uuid") @db.Char(36)
+  captureMode     CaptureMode      @default(ONLINE) @map("capture_mode")
+  deviceId        String?          @map("device_id") @db.Char(36)
+  syncedAt        DateTime?        @map("synced_at") @db.DateTime(3)
 
-  extinguisher   Extinguisher @relation(fields: [extinguisherId], references: [id], onDelete: Restrict)
-  inspectorUser  User?        @relation("InspectionInspector", fields: [inspectorUserId], references: [id], onDelete: Restrict)
-  corrects       Inspection?  @relation("InspectionCorrection", fields: [correctsId], references: [id], onDelete: Restrict)
-  corrections    Inspection[] @relation("InspectionCorrection")
-  createdBy      User         @relation("InspectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  device         Device?      @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  extinguisher  Extinguisher @relation(fields: [extinguisherId], references: [id], onDelete: Restrict)
+  inspectorUser User?        @relation("InspectionInspector", fields: [inspectorUserId], references: [id], onDelete: Restrict)
+  corrects      Inspection?  @relation("InspectionCorrection", fields: [correctsId], references: [id], onDelete: Restrict)
+  corrections   Inspection[] @relation("InspectionCorrection")
+  createdBy     User         @relation("InspectionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  device        Device?      @relation(fields: [deviceId], references: [id], onDelete: Restrict)
 
   @@index([extinguisherId, inspectedAt])
   @@index([nextDueDate])
@@ -580,16 +592,41 @@ model Inspection {
   @@map("inspections")
 }
 
+model Attachment {
+  id             String               @id @db.Char(36)
+  entityType     AttachmentEntityType @map("entity_type")
+  entityId       String               @map("entity_id") @db.Char(36)
+  fileName       String               @map("file_name") @db.VarChar(255)
+  mimeType       String               @map("mime_type") @db.VarChar(100)
+  sizeBytes      Int                  @map("size_bytes") @db.UnsignedInt
+  checksumSha256 String               @map("checksum_sha256") @db.Char(64)
+  storageKey     String               @unique @map("storage_key") @db.VarChar(255)
+  status         AttachmentStatus     @default(ACTIVE)
+  uploadedById   String               @map("uploaded_by_id") @db.Char(36)
+  uploadedAt     DateTime             @default(now()) @map("uploaded_at") @db.DateTime(3)
+  voidedById     String?              @map("voided_by_id") @db.Char(36)
+  voidedAt       DateTime?            @map("voided_at") @db.DateTime(3)
+  voidReason     String?              @map("void_reason") @db.VarChar(500)
+
+  uploadedBy User  @relation("AttachmentUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  voidedBy   User? @relation("AttachmentVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, uploadedAt])
+  @@index([checksumSha256])
+  @@index([status])
+  @@map("attachments")
+}
+
 model DueDate {
-  id            String            @id @db.Char(36)
-  extinguisherId String           @map("extinguisher_id") @db.Char(36)
-  eventType     DueDateEventType  @map("event_type")
-  dueDate       DateTime          @map("due_date") @db.Date
-  sourceType    DueDateSourceType @map("source_type")
-  sourceId      String            @map("source_id") @db.Char(36)
-  sourceEventAt DateTime?         @map("source_event_at") @db.DateTime(3)
-  recordedAt    DateTime          @default(now()) @map("recorded_at") @db.DateTime(3)
-  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+  id             String            @id @db.Char(36)
+  extinguisherId String            @map("extinguisher_id") @db.Char(36)
+  eventType      DueDateEventType  @map("event_type")
+  dueDate        DateTime          @map("due_date") @db.Date
+  sourceType     DueDateSourceType @map("source_type")
+  sourceId       String            @map("source_id") @db.Char(36)
+  sourceEventAt  DateTime?         @map("source_event_at") @db.DateTime(3)
+  recordedAt     DateTime          @default(now()) @map("recorded_at") @db.DateTime(3)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
 
   extinguisher Extinguisher @relation(fields: [extinguisherId], references: [id], onDelete: Restrict)
 
@@ -614,18 +651,18 @@ model AlertSetting {
 }
 
 model AuditLog {
-  id           String   @id @db.Char(36)
-  actorUserId  String?  @map("actor_user_id") @db.Char(36)
-  actorLabel   String   @map("actor_label") @db.VarChar(255)
-  action       String   @db.VarChar(80)
-  entityType   String   @map("entity_type") @db.VarChar(50)
-  entityId     String?  @map("entity_id") @db.Char(36)
-  beforeData   Json?    @map("before_data") @db.Json
-  afterData    Json?    @map("after_data") @db.Json
-  ip           String?  @db.VarChar(45)
-  userAgent    String?  @map("user_agent") @db.VarChar(255)
-  requestId    String?  @map("request_id") @db.Char(36)
-  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  id          String   @id @db.Char(36)
+  actorUserId String?  @map("actor_user_id") @db.Char(36)
+  actorLabel  String   @map("actor_label") @db.VarChar(255)
+  action      String   @db.VarChar(80)
+  entityType  String   @map("entity_type") @db.VarChar(50)
+  entityId    String?  @map("entity_id") @db.Char(36)
+  beforeData  Json?    @map("before_data") @db.Json
+  afterData   Json?    @map("after_data") @db.Json
+  ip          String?  @db.VarChar(45)
+  userAgent   String?  @map("user_agent") @db.VarChar(255)
+  requestId   String?  @map("request_id") @db.Char(36)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
   actorUser User? @relation("AuditLogActor", fields: [actorUserId], references: [id], onDelete: Restrict)
 

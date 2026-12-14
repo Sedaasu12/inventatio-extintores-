@@ -267,6 +267,11 @@ operar según la matriz).
    equivocado y complete los datos correctos con el motivo. Se crea un servicio
    nuevo enlazado; el original permanece visible y la orden, el proveedor y el
    ejecutor no cambian. No se puede corregir dos veces el mismo servicio.
+5. **Adjuntar evidencia:** en la orden, use **Adjuntos** en el servicio para
+   abrir su panel. Se admiten PDF, JPG y PNG de hasta 5 MB, con un máximo de cinco
+   adjuntos activos por servicio. La descarga exige sesión. **Anular** pide un
+   motivo y conserva el archivo y el registro para auditoría; no hay borrado
+   físico.
 
 Las fechas de mantenimiento y recarga son independientes de la fecha del equipo y
 de la inspección. No las mezcle en un solo campo.
@@ -282,6 +287,9 @@ Requiere `inspections.create` (`ADMIN` o `SEGURIDAD`).
 4. **Corregir una inspección:** abra el detalle, elija **Corregir inspección** y
    complete los datos correctos con el motivo. Se crea una inspección nueva
    enlazada; la original se conserva y no puede corregirse dos veces.
+5. **Adjuntos:** el detalle incluye el panel **Adjuntos**. Los límites y reglas
+   son los mismos que en mantenimiento; la corrección de una inspección no copia
+   los adjuntos del registro original.
 
 Una inspección no cambia automáticamente la condición técnica: si corresponde un
 cambio, regístrelo por separado con su motivo. El sistema no deduce resultados ni
@@ -378,6 +386,9 @@ Solo para `ADMIN` (y auditoría para `CONSULTA` según la matriz).
 | `MAINTENANCE_SERVICE_NOT_FOUND` | El servicio no existe en la orden. | Recargue la orden y verifique el servicio. |
 | `CONDITION_NOT_ASSIGNABLE` | Un activo en área no puede quedar no operativo. | Use un almacén o revise la condición. |
 | `IDEMPOTENCY_CONFLICT` | Se reutilizó una clave con otros datos. | Recargue y registre de nuevo; no reenvíe el formulario viejo. |
+| `ATTACHMENT_TYPE_INVALID` / `ATTACHMENT_TOO_LARGE` | El archivo no es PDF/JPG/PNG o supera 5 MB. | Convierta o reduzca el archivo antes de subirlo. |
+| `ATTACHMENT_LIMIT_REACHED` / `ATTACHMENT_DUPLICATE` | Ya hay cinco adjuntos activos o el mismo archivo está subido. | Anule un adjunto si procede o revise el existente. |
+| `ATTACHMENT_ALREADY_VOIDED` | El adjunto ya fue anulado. | Recargue el panel; no repita la anulación. |
 | «Error de red» | No se pudo contactar al servidor. | Verifique la conexión; si estaba guardando, confirme si el borrador quedó local. |
 | «Sin umbral» / «Sin fecha» | Falta configuración o dato de origen. | Complete la fecha o pida al administrador el umbral aprobado. |
 

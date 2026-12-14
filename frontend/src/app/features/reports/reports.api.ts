@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import type { QueryValue } from '../../core/api/api-client';
+import { filenameFromContentDisposition } from '../../shared/utils/download';
 import type { ExtinguisherFilters } from '../extinguishers/extinguisher.models';
 import type { InspectionFilters } from '../inspections/inspections.models';
 import type { MovementFilters } from '../movements/movements.models';
@@ -61,22 +62,8 @@ const FALLBACK_CONTENT_TYPE: Record<ReportExportFormat, string> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 
-/**
- * Extrae `filename` de `Content-Disposition`. El backend envía un nombre ASCII
- * (`reporte-<tipo>-<fecha>.<ext>`), pero se tolera la forma sin comillas.
- */
-export function attachmentFilename(
-  contentDisposition: string | null,
-  fallback: string,
-): string {
-  if (contentDisposition === null) {
-    return fallback;
-  }
-  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(
-    contentDisposition,
-  );
-  return match?.[1]?.trim() ?? fallback;
-}
+/** Se conserva el nombre exportado para las pruebas y consumidores existentes. */
+export const attachmentFilename = filenameFromContentDisposition;
 
 /**
  * Reportes del servidor. Los filtros y la paginación viajan como están en el

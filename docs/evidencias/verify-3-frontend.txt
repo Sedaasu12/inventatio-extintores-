@@ -1,0 +1,311 @@
+== npm run lint ==
+
+> frontend@0.0.0 lint
+> ng lint
+
+
+Linting "frontend"...
+
+All files pass linting.
+
+EXIT=0
+== npm run typecheck ==
+
+> frontend@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p tsconfig.e2e.json
+
+EXIT=0
+== npm run test:ci ==
+
+> frontend@0.0.0 test:ci
+> ng test --watch=false
+
+ÔØ» Building...
+Ô£ö Building...
+Initial chunk files                                                                       | Names                                                                                  |  Raw size
+chunk-OIEQDMOO.js                                                                         | -                                                                                      | 112.55 kB |
+chunk-TSTWMZ6R.js                                                                         | -                                                                                      |  96.69 kB |
+chunk-TIGY54RD.js                                                                         | -                                                                                      |  81.12 kB |
+chunk-NPSYSDHZ.js                                                                         | -                                                                                      |  79.21 kB |
+chunk-JVB4JY6S.js                                                                         | -                                                                                      |  72.82 kB |
+chunk-7EOB62TT.js                                                                         | -                                                                                      |  71.36 kB |
+chunk-MDUDIB3Q.js                                                                         | -                                                                                      |  68.53 kB |
+chunk-T3SYBB6Z.js                                                                         | -                                                                                      |  67.83 kB |
+chunk-2DGYZV4D.js                                                                         | -                                                                                      |  67.67 kB |
+chunk-DA2Y6AWT.js                                                                         | -                                                                                      |  67.01 kB |
+chunk-HBNSWNV7.js                                                                         | -                                                                                      |  66.06 kB |
+chunk-FCAKMY3Q.js                                                                         | -                                                                                      |  65.75 kB |
+chunk-SJ6GBOIB.js                                                                         | -                                                                                      |  64.29 kB |
+chunk-B72NT6BP.js                                                                         | -                                                                                      |  60.79 kB |
+chunk-QQRWNRGS.js                                                                         | -                                                                                      |  57.68 kB |
+chunk-QS4X6SAC.js                                                                         | -                                                                                      |  55.55 kB |
+chunk-X6VELYG2.js                                                                         | -                                                                                      |  54.53 kB |
+chunk-35L77K6O.js                                                                         | -                                                                                      |  53.07 kB |
+chunk-5CAKLRPE.js                                                                         | -                                                                                      |  52.15 kB |
+chunk-AEEB6Y4V.js                                                                         | -                                                                                      |  51.95 kB |
+chunk-6J7FSFEF.js                                                                         | -                                                                                      |  51.78 kB |
+chunk-OG3MT2WM.js                                                                         | -                                                                                      |  50.34 kB |
+chunk-USNBPR5D.js                                                                         | -                                                                                      |  50.19 kB |
+chunk-XU5MNVA7.js                                                                         | -                                                                                      |  49.26 kB |
+chunk-CJFXCB7W.js                                                                         | -                                                                                      |  48.93 kB |
+chunk-UOEOTYLB.js                                                                         | -                                                                                      |  47.74 kB |
+chunk-CTAT6VSX.js                                                                         | -                                                                                      |  47.72 kB |
+chunk-KE2OSX46.js                                                                         | -                                                                                      |  47.21 kB |
+chunk-KN77JDVH.js                                                                         | -                                                                                      |  45.91 kB |
+chunk-33FFZOFV.js                                                                         | -                                                                                      |  45.28 kB |
+chunk-4IV3KBGJ.js                                                                         | -                                                                                      |  45.09 kB |
+chunk-EKWXLXOW.js                                                                         | -                                                                                      |  43.96 kB |
+chunk-4UFX3ORM.js                                                                         | -                                                                                      |  41.09 kB |
+chunk-AFPGSWMC.js                                                                         | -                                                                                      |  39.74 kB |
+chunk-AYMF5N4P.js                                                                         | -                                                                                      |  39.64 kB |
+chunk-2ACKM3JJ.js                                                                         | -                                                                                      |  39.42 kB |
+chunk-7RURTOBE.js                                                                         | -                                                                                      |  38.44 kB |
+chunk-SQT44QBN.js                                                                         | -                                                                                      |  35.77 kB |
+chunk-GEZFJIK4.js                                                                         | -                                                                                      |  35.26 kB |
+chunk-5M23VCZ4.js                                                                         | -                                                                                      |  33.13 kB |
+chunk-AACLDSQZ.js                                                                         | -                                                                                      |  30.99 kB |
+chunk-XXW4EUY7.js                                                                         | -                                                                                      |  27.23 kB |
+chunk-MAKLGWH3.js                                                                         | -                                                                                      |  26.46 kB |
+chunk-D57FOCR6.js                                                                         | -                                                                                      |  24.48 kB |
+chunk-76I5NOHI.js                                                                         | -                                                                                      |  22.11 kB |
+chunk-TXX47V6H.js                                                                         | -                                                                                      |  21.14 kB |
+spec-app-app.routes.js                                                                    | spec-app-app.routes                                                                    |  21.08 kB |
+chunk-IGV6D2SS.js                                                                         | -                                                                                      |  16.53 kB |
+chunk-B4N6J45P.js                                                                         | -                                                                                      |  14.77 kB |
+spec-app-features-sync-sync-page.js                                                       | spec-app-features-sync-sync-page                                                       |  13.61 kB |
+chunk-3Z5KWDCO.js                                                                         | -                                                                                      |  13.55 kB |
+spec-app-features-movements-wizard-movement-wizard-page.js                                | spec-app-features-movements-wizard-movement-wizard-page                                |  12.10 kB |
+spec-app-features-maintenance-return-maintenance-return-page.js                           | spec-app-features-maintenance-return-maintenance-return-page                           |  12.06 kB |
+spec-app-features-maintenance-send-maintenance-send-page.js                               | spec-app-features-maintenance-send-maintenance-send-page                               |  11.61 kB |
+spec-app-features-movements-adjustment-adjustment-page.js                                 | spec-app-features-movements-adjustment-adjustment-page                                 |   9.43 kB |
+spec-app-features-movements-bulk-bulk-movement-page.js                                    | spec-app-features-movements-bulk-bulk-movement-page                                    |   9.38 kB |
+spec-app-features-reports-reports.api.js                                                  | spec-app-features-reports-reports.api                                                  |   9.21 kB |
+spec-app-features-inspections-create-inspection-create-page.js                            | spec-app-features-inspections-create-inspection-create-page                            |   8.63 kB |
+chunk-EUOZGMWQ.js                                                                         | -                                                                                      |   8.44 kB |
+spec-app-features-extinguishers-form-extinguisher-form-page.js                            | spec-app-features-extinguishers-form-extinguisher-form-page                            |   8.38 kB |
+spec-app-features-reports-maintenance-maintenance-report-page.js                          | spec-app-features-reports-maintenance-maintenance-report-page                          |   8.36 kB |
+spec-app-core-offline-offline-store.service.js                                            | spec-app-core-offline-offline-store.service                                            |   8.12 kB |
+spec-app-features-extinguishers-imports-extinguisher-import-page.js                       | spec-app-features-extinguishers-imports-extinguisher-import-page                       |   8.06 kB |
+spec-app-shared-components-attachment-panel-attachment-panel.js                           | spec-app-shared-components-attachment-panel-attachment-panel                           |   7.82 kB |
+chunk-275FEZGU.js                                                                         | -                                                                                      |   7.67 kB |
+spec-app-core-auth-session-refresh.interceptor.js                                         | spec-app-core-auth-session-refresh.interceptor                                         |   7.67 kB |
+spec-app-features-reports-inventory-inventory-report-page.js                              | spec-app-features-reports-inventory-inventory-report-page                              |   7.58 kB |
+spec-app-features-admin-audit-audit-page.js                                               | spec-app-features-admin-audit-audit-page                                               |   7.58 kB |
+spec-app-features-extinguishers-detail-extinguisher-detail-page.js                        | spec-app-features-extinguishers-detail-extinguisher-detail-page                        |   7.52 kB |
+chunk-5MGDX3OV.js                                                                         | -                                                                                      |   7.30 kB |
+chunk-LMCVBNXG.js                                                                         | -                                                                                      |   7.22 kB |
+spec-app-features-alerts-list-alerts-list-page.js                                         | spec-app-features-alerts-list-alerts-list-page                                         |   7.18 kB |
+spec-app-core-offline-draft-queue.service.js                                              | spec-app-core-offline-draft-queue.service                                              |   7.00 kB |
+spec-app-features-maintenance-service-maintenance-service-page.js                         | spec-app-features-maintenance-service-maintenance-service-page                         |   6.97 kB |
+spec-app-features-extinguishers-list-extinguisher-list-page.js                            | spec-app-features-extinguishers-list-extinguisher-list-page                            |   6.95 kB |
+spec-app-features-dashboard-dashboard-page.js                                             | spec-app-features-dashboard-dashboard-page                                             |   6.93 kB |
+spec-app-features-movements-retirement-retirement-page.js                                 | spec-app-features-movements-retirement-retirement-page                                 |   6.77 kB |
+spec-app-features-extinguishers-extinguishers.api.js                                      | spec-app-features-extinguishers-extinguishers.api                                      |   6.56 kB |
+spec-app-core-permissions-permissions.js                                                  | spec-app-core-permissions-permissions                                                  |   6.55 kB |
+spec-app-features-admin-users-user-form-page.js                                           | spec-app-features-admin-users-user-form-page                                           |   6.51 kB |
+spec-app-features-maintenance-detail-maintenance-detail-page.js                           | spec-app-features-maintenance-detail-maintenance-detail-page                           |   6.39 kB |
+spec-app-features-maintenance-list-maintenance-list-page.js                               | spec-app-features-maintenance-list-maintenance-list-page                               |   6.24 kB |
+spec-app-features-maintenance-service-correction-maintenance-service-correction-page.js   | spec-app-features-maintenance-service-correction-maintenance-service-correction-page   |   6.23 kB |
+spec-app-features-reports-movements-movements-report-page.js                              | spec-app-features-reports-movements-movements-report-page                              |   6.19 kB |
+spec-app-features-admin-catalogs-external-parties-external-parties-list-page.js           | spec-app-features-admin-catalogs-external-parties-external-parties-list-page           |   6.18 kB |
+spec-app-features-admin-catalogs-extinguisher-types-extinguisher-type-form-page.js        | spec-app-features-admin-catalogs-extinguisher-types-extinguisher-type-form-page        |   6.14 kB |
+chunk-5VWBOS66.js                                                                         | -                                                                                      |   6.13 kB |
+spec-app-features-admin-users-users-list-page.js                                          | spec-app-features-admin-users-users-list-page                                          |   6.09 kB |
+spec-app-features-admin-locations-locations-list-page.js                                  | spec-app-features-admin-locations-locations-list-page                                  |   5.99 kB |
+spec-app-features-admin-locations-location-form-page.js                                   | spec-app-features-admin-locations-location-form-page                                   |   5.95 kB |
+spec-app-core-offline-offline-draft.service.js                                            | spec-app-core-offline-offline-draft.service                                            |   5.91 kB |
+spec-app-features-admin-catalogs-extinguisher-types-extinguisher-types-list-page.js       | spec-app-features-admin-catalogs-extinguisher-types-extinguisher-types-list-page       |   5.88 kB |
+spec-app-features-reports-inspections-inspections-report-page.js                          | spec-app-features-reports-inspections-inspections-report-page                          |   5.81 kB |
+spec-app-features-movements-list-movements-list-page.js                                   | spec-app-features-movements-list-movements-list-page                                   |   5.78 kB |
+chunk-BKG772W2.js                                                                         | -                                                                                      |   5.74 kB |
+spec-app-features-reports-retired-retired-report-page.js                                  | spec-app-features-reports-retired-retired-report-page                                  |   5.70 kB |
+spec-app-features-admin-catalogs-external-parties-external-party-form-page.js             | spec-app-features-admin-catalogs-external-parties-external-party-form-page             |   5.66 kB |
+chunk-JPPW6OIR.js                                                                         | -                                                                                      |   5.53 kB |
+spec-app-features-admin-roles-roles-page.js                                               | spec-app-features-admin-roles-roles-page                                               |   5.38 kB |
+spec-app-features-alerts-settings-alert-settings-page.js                                  | spec-app-features-alerts-settings-alert-settings-page                                  |   5.17 kB |
+spec-app-features-extinguishers-label-extinguisher-label-page.js                          | spec-app-features-extinguishers-label-extinguisher-label-page                          |   5.08 kB |
+spec-app-features-maintenance-service-attachments-maintenance-service-attachments-page.js | spec-app-features-maintenance-service-attachments-maintenance-service-attachments-page |   4.93 kB |
+spec-app-features-auth-login-login-page.js                                                | spec-app-features-auth-login-login-page                                                |   4.79 kB |
+chunk-RSTWSNOR.js                                                                         | -                                                                                      |   4.75 kB |
+spec-app-features-movements-bulk-movements.js                                             | spec-app-features-movements-bulk-movements                                             |   4.75 kB |
+spec-app-features-inspections-correct-inspection-correction-page.js                       | spec-app-features-inspections-correct-inspection-correction-page                       |   4.74 kB |
+spec-app-features-inspections-list-inspection-list-page.js                                | spec-app-features-inspections-list-inspection-list-page                                |   4.63 kB |
+spec-app-features-extinguishers-condition-extinguisher-condition-page.js                  | spec-app-features-extinguishers-condition-extinguisher-condition-page                  |   4.63 kB |
+chunk-LSG4WECD.js                                                                         | -                                                                                      |   4.47 kB |
+chunk-RHMRMEFY.js                                                                         | -                                                                                      |   4.46 kB |
+spec-app-features-scan-scan-page-scan-page.js                                             | spec-app-features-scan-scan-page-scan-page                                             |   4.34 kB |
+spec-app-core-offline-offline-scope.mapper.js                                             | spec-app-core-offline-offline-scope.mapper                                             |   4.30 kB |
+spec-app-features-inspections-detail-inspection-detail-page.js                            | spec-app-features-inspections-detail-inspection-detail-page                            |   4.30 kB |
+chunk-PPB6XK5F.js                                                                         | -                                                                                      |   4.29 kB |
+spec-app-core-auth-auth.service.js                                                        | spec-app-core-auth-auth.service                                                        |   4.23 kB |
+chunk-OCFMGLGW.js                                                                         | -                                                                                      |   4.22 kB |
+chunk-3V2TEEIC.js                                                                         | -                                                                                      |   4.16 kB |
+chunk-V37PXZXF.js                                                                         | -                                                                                      |   4.16 kB |
+spec-app-features-movements-detail-movement-detail-page.js                                | spec-app-features-movements-detail-movement-detail-page                                |   4.09 kB |
+chunk-JHXGVM3C.js                                                                         | -                                                                                      |   4.04 kB |
+spec-app-layout-app-shell-app-shell.js                                                    | spec-app-layout-app-shell-app-shell                                                    |   4.00 kB |
+spec-app-features-admin-catalogs-catalogs.api.js                                          | spec-app-features-admin-catalogs-catalogs.api                                          |   3.83 kB |
+chunk-KL4X7U7S.js                                                                         | -                                                                                      |   3.73 kB |
+chunk-X3KE4KTG.js                                                                         | -                                                                                      |   3.60 kB |
+spec-app-features-auth-change-password-change-password-page.js                            | spec-app-features-auth-change-password-change-password-page                            |   3.54 kB |
+styles.css                                                                                | styles                                                                                 |   3.47 kB |
+spec-app-features-admin-admin.api.js                                                      | spec-app-features-admin-admin.api                                                      |   3.37 kB |
+chunk-THKENMRX.js                                                                         | -                                                                                      |   3.35 kB |
+spec-app-core-attachments-attachments.api.js                                              | spec-app-core-attachments-attachments.api                                              |   3.27 kB |
+spec-app-app.js                                                                           | spec-app-app                                                                           |   3.22 kB |
+chunk-4AVHWUYC.js                                                                         | -                                                                                      |   3.18 kB |
+spec-app-features-admin-locations-locations.api.js                                        | spec-app-features-admin-locations-locations.api                                        |   3.10 kB |
+chunk-Q2G4GYHM.js                                                                         | -                                                                                      |   3.07 kB |
+spec-app-core-offline-offline-crypto.service.js                                           | spec-app-core-offline-offline-crypto.service                                           |   3.04 kB |
+chunk-KOGP4IRZ.js                                                                         | -                                                                                      |   2.98 kB |
+spec-app-features-alerts-alerts.api.js                                                    | spec-app-features-alerts-alerts.api                                                    |   2.97 kB |
+chunk-PUMUVAF5.js                                                                         | -                                                                                      |   2.86 kB |
+chunk-RW37CAAJ.js                                                                         | -                                                                                      |   2.81 kB |
+chunk-RJOMIEGU.js                                                                         | -                                                                                      |   2.79 kB |
+spec-app-features-movements-movements.api.js                                              | spec-app-features-movements-movements.api                                              |   2.72 kB |
+chunk-PGWYPZ7X.js                                                                         | -                                                                                      |   2.70 kB |
+spec-app-features-inspections-inspections.api.js                                          | spec-app-features-inspections-inspections.api                                          |   2.65 kB |
+spec-app-features-admin-admin-nav-admin-nav.js                                            | spec-app-features-admin-admin-nav-admin-nav                                            |   2.61 kB |
+spec-app-core-offline-sync-api.service.js                                                 | spec-app-core-offline-sync-api.service                                                 |   2.61 kB |
+chunk-U2HP2VWR.js                                                                         | -                                                                                      |   2.38 kB |
+chunk-35LDIYD2.js                                                                         | -                                                                                      |   2.38 kB |
+spec-app-features-admin-admin-home-page.js                                                | spec-app-features-admin-admin-home-page                                                |   2.35 kB |
+chunk-T3EYK6I6.js                                                                         | -                                                                                      |   2.29 kB |
+chunk-VKG6QG4N.js                                                                         | -                                                                                      |   2.23 kB |
+spec-app-core-i18n-i18n.service.js                                                        | spec-app-core-i18n-i18n.service                                                        |   2.11 kB |
+spec-app-core-api-api-error.js                                                            | spec-app-core-api-api-error                                                            |   1.95 kB |
+chunk-EJ2A4VXX.js                                                                         | -                                                                                      |   1.93 kB |
+chunk-I2OUMH4O.js                                                                         | -                                                                                      |   1.92 kB |
+chunk-S7FTKLWM.js                                                                         | -                                                                                      |   1.87 kB |
+chunk-7TGE22R2.js                                                                         | -                                                                                      |   1.86 kB |
+chunk-Q56PMAD3.js                                                                         | -                                                                                      |   1.82 kB |
+spec-app-features-admin-audit-audit.api.js                                                | spec-app-features-admin-audit-audit.api                                                |   1.82 kB |
+spec-app-core-permissions-permission.guard.js                                             | spec-app-core-permissions-permission.guard                                             |   1.75 kB |
+chunk-5WUK5Z4A.js                                                                         | -                                                                                      |   1.73 kB |
+chunk-6XLXWWA2.js                                                                         | -                                                                                      |   1.61 kB |
+spec-app-core-i18n-pipes.js                                                               | spec-app-core-i18n-pipes                                                               |   1.50 kB |
+chunk-VWNJTFZV.js                                                                         | -                                                                                      |   1.49 kB |
+spec-app-core-offline-sync.models.js                                                      | spec-app-core-offline-sync.models                                                      |   1.41 kB |
+spec-app-core-auth-pending-password-change.guard.js                                       | spec-app-core-auth-pending-password-change.guard                                       |   1.32 kB |
+init-testbed.js                                                                           | init-testbed                                                                           |   1.21 kB |
+chunk-QFVHVSHF.js                                                                         | -                                                                                      |   1.20 kB |
+spec-app-core-auth-auth.guard.js                                                          | spec-app-core-auth-auth.guard                                                          |   1.16 kB |
+spec-app-features-admin-catalogs-catalogs-nav-catalogs-nav.js                             | spec-app-features-admin-catalogs-catalogs-nav-catalogs-nav                             |   1.13 kB |
+chunk-O7A7VEO7.js                                                                         | -                                                                                      |   1.07 kB |
+spec-app-core-auth-anonymous.guard.js                                                     | spec-app-core-auth-anonymous.guard                                                     |   1.06 kB |
+vitest-mock-patch.js                                                                      | vitest-mock-patch                                                                      | 974 bytes |
+chunk-7C7U3BM7.js                                                                         | -                                                                                      | 865 bytes |
+spec-app-features-movements-movement-datetime.js                                          | spec-app-features-movements-movement-datetime                                          | 759 bytes |
+chunk-J3S2Y37W.js                                                                         | -                                                                                      | 757 bytes |
+chunk-P62SYMX6.js                                                                         | -                                                                                      | 726 bytes |
+spec-app-features-dashboard-dashboard.api.js                                              | spec-app-features-dashboard-dashboard.api                                              | 707 bytes |
+chunk-U5CEM3C2.js                                                                         | -                                                                                      | 624 bytes |
+chunk-LSXFIB6O.js                                                                         | -                                                                                      | 608 bytes |
+chunk-LMEQQBUC.js                                                                         | -                                                                                      | 585 bytes |
+chunk-GAUU27C6.js                                                                         | -                                                                                      | 529 bytes |
+chunk-MZZS6BIY.js                                                                         | -                                                                                      | 468 bytes |
+chunk-P54UUHHF.js                                                                         | -                                                                                      | 456 bytes |
+chunk-ZATYCDNJ.js                                                                         | -                                                                                      | 430 bytes |
+chunk-PR3JW722.js                                                                         | -                                                                                      | 368 bytes |
+chunk-HXNRPR2Z.js                                                                         | -                                                                                      | 333 bytes |
+chunk-QN4SJODG.js                                                                         | -                                                                                      | 333 bytes |
+setup-test-setup.js                                                                       | setup-test-setup                                                                       |  96 bytes |
+
+                                                                                          | Initial total                                                                          |   3.05 MB
+
+Lazy chunk files                                                                          | Names                                                                                  |  Raw size
+chunk-HWEOXZH7.js                                                                         | forbidden-page                                                                         |   4.26 kB |
+chunk-7NXKIEWZ.js                                                                         | not-found-page                                                                         |   4.24 kB |
+chunk-AEE3EOMR.js                                                                         | maintenance-return-page                                                                | 772 bytes |
+chunk-A3P4M2PP.js                                                                         | maintenance-send-page                                                                  | 768 bytes |
+chunk-A2HTUBEB.js                                                                         | maintenance-report-page                                                                | 742 bytes |
+chunk-4JW2AFCX.js                                                                         | inspection-create-page                                                                 | 710 bytes |
+chunk-H63QJMGB.js                                                                         | maintenance-list-page                                                                  | 678 bytes |
+chunk-XL4OQ4A6.js                                                                         | alerts-list-page                                                                       | 668 bytes |
+chunk-LZAXTZ72.js                                                                         | extinguisher-types-list-page                                                           | 660 bytes |
+chunk-2DIKTYT2.js                                                                         | inspections-report-page                                                                | 652 bytes |
+chunk-DXDS2VXI.js                                                                         | inspection-detail-page                                                                 | 650 bytes |
+chunk-AO3JF4BA.js                                                                         | movements-report-page                                                                  | 648 bytes |
+chunk-L5GM7SQ6.js                                                                         | inventory-report-page                                                                  | 648 bytes |
+chunk-PY4LU5PT.js                                                                         | maintenance-service-attachments-page                                                   | 646 bytes |
+chunk-KR3H2GLG.js                                                                         | movement-wizard-page                                                                   | 646 bytes |
+...and 34 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [12.980 seconds] - 2026-12-14T02:52:19.339Z
+
+
+ RUN  v4.1.12 C:/Users/Sergio/Documents/inventario-extintores/frontend
+
+node.exe : Not implemented: navigation to another Document
+En C:\Program Files\nodejs\npm.ps1: 29 Carácter: 3
++   & $NODE_EXE $NPM_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Not implemented...nother Document:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+ Test Files  82 passed (82)
+      Tests  463 passed (463)
+   Start at  21:52:19
+   Duration  9.87s (transform 7.47s, setup 8.78s, import 12.17s, tests 26.71s, environment 188.42s)
+
+EXIT=0
+== npm run build ==
+
+> frontend@0.0.0 build
+> ng build
+
+ÔØ» Building...
+Ô£ö Building...
+Initial chunk files | Names                               |  Raw size | Estimated transfer size
+chunk-EFRXYCGW.js   | -                                   | 294.33 kB |                74.35 kB
+chunk-2ZHHG4EP.js   | -                                   |  89.44 kB |                22.63 kB
+main-P7CSLDIC.js    | main                                |  21.40 kB |                 4.87 kB
+styles-2G5E4ZAF.css | styles                              |   2.83 kB |               918 bytes
+chunk-ZWQHUIKN.js   | -                                   |   2.66 kB |               912 bytes
+chunk-NAZDW2FR.js   | -                                   |   2.03 kB |               870 bytes
+chunk-ZRKN2ZIL.js   | -                                   |   1.70 kB |               726 bytes
+chunk-W7ZQMZZN.js   | -                                   |   1.29 kB |               501 bytes
+chunk-6V3Q4YVQ.js   | -                                   | 526 bytes |               526 bytes
+chunk-2NFLSA4Y.js   | -                                   | 449 bytes |               449 bytes
+chunk-UHHAI2VB.js   | -                                   | 192 bytes |               192 bytes
+
+                    | Initial total                       | 416.84 kB |               106.94 kB
+
+Lazy chunk files    | Names                               |  Raw size | Estimated transfer size
+chunk-L4OH2EA6.js   | index                               | 442.44 kB |                87.26 kB
+chunk-K26UFHZS.js   | -                                   |  47.35 kB |                 9.51 kB
+chunk-S2BSJNBA.js   | extinguisher-form-page              |  27.44 kB |                 6.20 kB
+chunk-TJYEXLSJ.js   | extinguisher-import-page            |  27.17 kB |                 6.53 kB
+chunk-6CXN2SO4.js   | sync-page                           |  25.98 kB |                 6.33 kB
+chunk-LENW3G3U.js   | maintenance-send-page               |  25.80 kB |                 6.29 kB
+chunk-QQTLFNJR.js   | bulk-movement-page                  |  24.29 kB |                 6.09 kB
+chunk-EMT3V5WY.js   | adjustment-page                     |  22.74 kB |                 5.73 kB
+chunk-7GYYNWY3.js   | maintenance-return-page             |  22.23 kB |                 5.62 kB
+chunk-VCHXXZJZ.js   | inspection-create-page              |  21.85 kB |                 5.49 kB
+chunk-FGKPXYN7.js   | movement-wizard-page                |  21.33 kB |                 5.28 kB
+chunk-U7OLXIM5.js   | audit-page                          |  20.77 kB |                 5.21 kB
+chunk-BAEBGJTW.js   | maintenance-service-correction-page |  20.77 kB |                 5.13 kB
+chunk-T77OPJ2Z.js   | inspection-correction-page          |  20.65 kB |                 5.12 kB
+chunk-DRMZLJQG.js   | extinguisher-detail-page            |  19.83 kB |                 4.73 kB
+...and 69 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [13.220 seconds] - 2026-12-14T02:52:44.579Z
+
+Output location: C:\Users\Sergio\Documents\inventario-extintores\frontend\dist\frontend
+
+EXIT=0

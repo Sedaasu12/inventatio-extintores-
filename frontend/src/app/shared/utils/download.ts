@@ -1,4 +1,19 @@
 /**
+ * Extrae `filename` de `Content-Disposition`. El backend envía un nombre ASCII
+ * (`reporte-<tipo>-<fecha>.<ext>`), pero se tolera la forma sin comillas.
+ */
+export function filenameFromContentDisposition(
+  contentDisposition: string | null,
+  fallback: string,
+): string {
+  if (contentDisposition === null) {
+    return fallback;
+  }
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(contentDisposition);
+  return match?.[1]?.trim() ?? fallback;
+}
+
+/**
  * Descarga un archivo generado en memoria. El enlace es temporal y la URL se
  * libera en cuanto el navegador inicia la descarga.
  */

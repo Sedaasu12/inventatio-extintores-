@@ -1,0 +1,13 @@
+node.exe : [WebServer] Prebundling has been configured but will not be used because caching has been disabled.
+En C:\Program Files\nodejs\npx.ps1: 29 Carácter: 3
++   & $NODE_EXE $NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] Pre... been disabled.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] ÔÇ║ e2e\attachments.spec.ts:154:1 ÔÇ║ sube, descarga y anula un adjunto desde la ficha de inspecci├│n (3.8s)
+
+  1 passed (25.9s)

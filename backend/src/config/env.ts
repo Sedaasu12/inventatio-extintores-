@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 export type NodeEnv = 'development' | 'test' | 'production';
 
 export interface AppEnv {
@@ -5,6 +7,7 @@ export interface AppEnv {
   port: number;
   databaseUrl: string;
   timezone: string;
+  uploadsDir: string;
   jwtAccessSecret: string;
   accessTokenTtlSeconds: number;
   refreshTokenTtlSeconds: number;
@@ -22,6 +25,7 @@ export interface AppEnv {
 
 const DEFAULT_PORT = 3000;
 const DEFAULT_TIMEZONE = 'America/Lima';
+const DEFAULT_UPLOADS_DIR = 'uploads';
 const DEVELOPMENT_DATABASE_URL = 'mysql://site:site@localhost:3306/site';
 const DEVELOPMENT_JWT_SECRET = 'development-only-secret-change-me-please';
 const DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -80,6 +84,15 @@ function parseDatabaseUrl(value: string | undefined, nodeEnv: NodeEnv): string {
 function parseTimezone(value: string | undefined): string {
   const timezone = value?.trim() ?? '';
   return timezone === '' ? DEFAULT_TIMEZONE : timezone;
+}
+
+/**
+ * Directorio raíz de adjuntos. Se resuelve a ruta absoluta para que la ruta de
+ * almacenamiento no dependa del directorio de trabajo del proceso.
+ */
+function parseUploadsDir(value: string | undefined): string {
+  const candidate = value?.trim() ?? '';
+  return resolve(candidate === '' ? DEFAULT_UPLOADS_DIR : candidate);
 }
 
 /**
@@ -280,6 +293,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     port: parsePort(source.PORT),
     databaseUrl,
     timezone: parseTimezone(source.TZ),
+    uploadsDir: parseUploadsDir(source.UPLOADS_DIR),
     jwtAccessSecret,
     accessTokenTtlSeconds: parseDurationSeconds(
       source.ACCESS_TOKEN_TTL,

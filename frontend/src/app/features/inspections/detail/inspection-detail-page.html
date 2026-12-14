@@ -205,6 +205,12 @@
         }
       </section>
     </div>
+
+    <app-attachment-panel
+      entityType="INSPECTION"
+      [entityId]="item.id"
+      [canManage]="canManageAttachments()"
+    />
   }
 
   <ng-template #checklistRow let-item>

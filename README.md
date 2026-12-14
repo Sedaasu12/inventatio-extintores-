@@ -65,6 +65,12 @@ comprobante del dry-run. Cambiar el archivo o los datos invalida la
 previsualización; la página no interpreta reglas de negocio, solo muestra el
 reporte del servidor.
 
+La fase 3 incorpora adjuntos opcionales para servicios de mantenimiento e
+inspecciones: carga de PDF, JPG o PNG (máximo 5 MB y 5 activos por registro),
+descarga autenticada y anulación con motivo auditado, sin borrado físico. El
+alcance y las reglas están en D-13; el almacenamiento local se configura con
+`UPLOADS_DIR` y debe respaldarse junto con la base de datos.
+
 | Componente | Tecnología |
 |---|---|
 | Frontend | Angular 21 + TypeScript |
@@ -178,6 +184,25 @@ El procedimiento completo (custodia de la clave, programación diaria con
 cron/systemd, copia externa, recuperación de producción y RPO/RTO) está en
 `docs/respaldo-y-restauracion.md`.
 
+### Almacenamiento de adjuntos
+
+Los adjuntos de la fase 3 se guardan en disco, no en MySQL. Define `UPLOADS_DIR`
+con una ruta absoluta fuera del repositorio (por ejemplo
+`/var/lib/site/uploads`); si se omite, el backend usa `uploads/` relativo a su
+directorio de trabajo. El archivo se escribe primero en un temporal y se renombra
+de forma atómica; la base conserva la clave opaca, el checksum SHA-256 y la
+trazabilidad de carga/anulación.
+
+- El directorio debe tener permisos de escritura para el proceso del backend y
+  permisos de lectura restringidos para el resto de usuarios del sistema.
+- El respaldo debe incluir `UPLOADS_DIR` además de la base de datos; un respaldo
+  solo de MySQL deja los adjuntos inutilizables.
+- La descarga exige sesión con `maintenance.read` o `inspections.read`; no hay
+  URL pública ni acceso por el QR.
+- Al anular un adjunto, el archivo permanece en disco para conservar la
+  evidencia. La limpieza física, si una política aprobada la exige, se hace
+  fuera de la aplicación con registro de la operación.
+
 ## Ejecución en desarrollo
 
 ```bash
@@ -205,11 +230,14 @@ ejecutes contra una base con datos reales.
 
 ```bash
 cd backend
-npm run db:migrate
-
-# PowerShell: contraseña conocida para la semilla de E2E
+# Prepare la base desechable de E2E (no la de desarrollo).
+# PowerShell:
+$env:DATABASE_URL='mysql://site:site@localhost:3307/site_e2e'
 $env:SEED_ADMIN_PASSWORD='E2eAdmin#2026seed'
-# Linux/macOS/Git Bash: export SEED_ADMIN_PASSWORD='E2eAdmin#2026seed'
+# Linux/macOS/Git Bash:
+# export DATABASE_URL='mysql://site:site@localhost:3307/site_e2e'
+# export SEED_ADMIN_PASSWORD='E2eAdmin#2026seed'
+npm run db:migrate
 npm run db:seed
 npm run build
 
@@ -251,7 +279,9 @@ refresh inválido; `permissions.spec.ts` valida la matriz de permisos y el usuar
 inactivo; `imports.spec.ts` cubre la carga inicial CSV contra la API real,
 comprueba que el dry-run no escribe y que un archivo inválido se rechaza;
 `corrections.spec.ts` corrige una inspección y un servicio, comprueba que el
-original se conserva y que una segunda corrección se bloquea. Son 55 pruebas. axe valida WCAG 2.1/2.2 AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
+original se conserva y que una segunda corrección se bloquea; `attachments.spec.ts`
+sube, descarga y anula un adjunto de inspección con motivo auditado. Son 56 pruebas.
+axe valida WCAG 2.1/2.2 AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
 backend, instala Chromium y ejecuta la suite; si falla, publica el reporte HTML
 como artefacto.
 

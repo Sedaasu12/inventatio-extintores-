@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { loadEnv, parseDurationSeconds } from './env';
 
 describe('loadEnv', () => {
@@ -7,6 +8,7 @@ describe('loadEnv', () => {
     expect(env.nodeEnv).toBe('development');
     expect(env.port).toBe(3000);
     expect(env.timezone).toBe('America/Lima');
+    expect(env.uploadsDir).toBe(resolve('uploads'));
     expect(env.databaseUrl).toMatch(/^mysql:\/\//);
     expect(env.accessTokenTtlSeconds).toBe(900);
     expect(env.refreshTokenTtlSeconds).toBe(604800);
@@ -28,6 +30,7 @@ describe('loadEnv', () => {
       PORT: '4000',
       DATABASE_URL: 'mysql://user:pass@db:3306/site_test',
       TZ: 'America/Lima',
+      UPLOADS_DIR: './var/uploads',
       JWT_ACCESS_SECRET: 'un-secreto-de-pruebas',
       ACCESS_TOKEN_TTL: '10m',
       REFRESH_TOKEN_TTL: '2d',
@@ -48,6 +51,7 @@ describe('loadEnv', () => {
       port: 4000,
       databaseUrl: 'mysql://user:pass@db:3306/site_test',
       timezone: 'America/Lima',
+      uploadsDir: resolve('./var/uploads'),
       jwtAccessSecret: 'un-secreto-de-pruebas',
       accessTokenTtlSeconds: 600,
       refreshTokenTtlSeconds: 172800,

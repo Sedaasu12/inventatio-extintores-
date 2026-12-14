@@ -76,6 +76,19 @@ objetos, frames ni conexiones externas. Es una excepción acotada y documentada.
 - El QR contiene solo el `asset_code`; escanearlo no concede acceso. Resolver un
   código exige autenticación, permiso y respeta el límite de consultas.
 
+### Adjuntos (fase 3)
+
+- El tipo real se decide por **firma binaria**; el `Content-Type` y la extensión
+  del cliente no autorizan una subida. Se rechazan archivos vacíos y mayores de
+  5 MB.
+- El nombre se sanea (sin rutas ni control) y la clave de almacenamiento la genera
+  el servidor; el almacenamiento rechaza cualquier ruta que salga de
+  `UPLOADS_DIR`.
+- La respuesta de la API nunca expone la ruta física ni el contenido en JSON; la
+  descarga exige sesión, permiso del módulo y responde con `no-store`.
+- No hay URL pública ni acceso por QR. Los adjuntos no se borran físicamente:
+  anular cambia el estado y deja auditoría.
+
 ## 2. Configuración de producción
 
 Variables relevantes (ver `.env.example`):

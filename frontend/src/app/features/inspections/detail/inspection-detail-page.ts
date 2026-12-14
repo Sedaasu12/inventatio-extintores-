@@ -12,6 +12,7 @@ import {
 } from '../../../shared/components/data-table/data-table';
 import type { StatusTone } from '../../../shared/components/status-chip/status-chip';
 import { StatusChipComponent } from '../../../shared/components/status-chip/status-chip';
+import { AttachmentPanelComponent } from '../../../shared/components/attachment-panel/attachment-panel';
 import {
   InspectionResult,
 } from '../../extinguishers/extinguisher.models';
@@ -35,6 +36,7 @@ import {
     AppDatePipe,
     DataTableComponent,
     StatusChipComponent,
+    AttachmentPanelComponent,
   ],
   templateUrl: './inspection-detail-page.html',
   styleUrl: './inspection-detail-page.scss',
@@ -83,6 +85,10 @@ export class InspectionDetailPage {
       item.correctionId === null
     );
   });
+
+  readonly canManageAttachments = computed(() =>
+    this.permissions.has('inspections.create'),
+  );
 
   readonly correctedByMe = computed(() => {
     const item = this.inspection();

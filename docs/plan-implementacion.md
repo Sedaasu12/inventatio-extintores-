@@ -2124,7 +2124,7 @@ Cada puerta requiere evidencia de pruebas y revisión de los documentos actualiz
 
 ## 18. Backlog de segunda fase (no MVP)
 
-- Adjuntos, fotos, firmas y actas.
+- Adjuntos, fotos, firmas y actas (los adjuntos de servicios e inspecciones se entregaron en la fase 3; firmas, fotos y adjuntos de movimientos/bajas siguen pendientes).
 - Exportación PDF/Excel.
 - Notificaciones por correo.
 - Importación masiva y conciliación (interfaz entregada en la fase 2E).
@@ -2676,3 +2676,119 @@ reglas de corrección y de importación.
   módulos conserva su cobertura E2E existente.
 - No se añaden reglas nuevas ni se modifican las páginas: la fase es únicamente
   de verificación.
+
+## 25. Tercera fase - adjuntos de mantenimiento e inspecciones (3A y 3B)
+
+**Objetivo:** añadir evidencia binaria opcional a los servicios de mantenimiento y
+a las inspecciones, sin alterar las reglas de movimientos, correcciones ni
+proyecciones. Se implementó en dos entregas: backend (3A) y frontend (3B).
+
+### Decisiones aplicadas
+
+- **D-13 ampliada (2026-12-12), opción B acotada:** adjuntos solo para
+  `MAINTENANCE_SERVICE` e `INSPECTION`; las bajas quedan fuera. `document_ref`
+  continúa siendo la referencia textual.
+- **Supuestos explícitos S-3A-1..4 y S-3B-1..2** (ver `docs/evidencias/fase-3.md`):
+  PDF/JPEG/PNG por firma binaria, 5 MB por archivo, 5 adjuntos activos por
+  registro, disco local con `UPLOADS_DIR` y sin purga física.
+- **Sin borrado físico:** anular exige motivo (5–500 caracteres), cambia el estado
+  a `VOIDED`, conserva el archivo y registra auditoría `ATTACHMENT_VOIDED`; la
+  carga registra `ATTACHMENT_ADDED`.
+- **Permisos por módulo:** subir y anular con `maintenance.manage` o
+  `inspections.create`; listar y descargar con `maintenance.read` o
+  `inspections.read`. La descarga exige sesión y no hay URL pública.
+
+### Implementación 3A - backend
+
+- **Modelo y migración:** enums `AttachmentEntityType` y `AttachmentStatus`,
+  modelo `Attachment` y relaciones en `User`; migración
+  `backend/prisma/migrations/0003_attachments/migration.sql` aplicada con
+  `prisma migrate deploy` (el usuario `site` no puede crear la base shadow). El
+  SQL se escribió a mano porque el `diff` proponía eliminar
+  `maintenance_orders.active_key`, una columna generada definida en `0001_init`.
+- **Política de archivos:** `attachment-policy.ts` decide el tipo por firma
+  binaria, aplica el límite de tamaño, sanea el nombre, decodifica latin1→UTF-8 y
+  neutraliza `.`/`..`.
+- **Almacenamiento:** `attachment-storage.service.ts` escribe en un temporal y
+  renombra de forma atómica, genera claves opacas con fecha y bloquea la salida de
+  la raíz.
+- **Servicio y rutas:** `attachments.service.ts` y su controlador implementan
+  listar, subir, anular y descargar por streaming; validan límite, duplicado por
+  checksum SHA-256, entidad existente y estado del adjunto; registran auditoría y
+  limpian el archivo si falla la escritura en base.
+- **Errores:** `api-exception.filter.ts` traduce el `413` de Multer/Nest a
+  `422 ATTACHMENT_TOO_LARGE`; el catálogo incluye los códigos `ATTACHMENT_*`.
+
+### Implementación 3B - frontend
+
+- **Cliente:** `core/attachments/attachment.models.ts` y `attachments.api.ts`
+  encapsulan las rutas por módulo, el multipart, la anulación y la descarga.
+- **Panel reutilizable:** `shared/components/attachment-panel/` muestra el
+  listado, sube archivos, descarga, anula con motivo, aplica los límites locales,
+  respeta el modo solo lectura y presenta errores con reintento.
+- **Integración:** el detalle de inspección incluye el panel; el detalle de la
+  orden enlaza «Adjuntos» por servicio hacia la página
+  `/app/mantenimiento/:id/servicios/:serviceId/adjuntos`, que valida que el
+  servicio pertenezca a la orden y exige `maintenance.read`.
+- **i18n y utilidades:** claves de adjuntos en `es-PE.ts` y
+  `filenameFromContentDisposition` en `shared/utils/download.ts` (reutilizada por
+  los reportes).
+
+### Archivos
+
+| Archivo | Cambio |
+|---|---|
+| `backend/prisma/schema.prisma`, `backend/prisma/migrations/0003_attachments/migration.sql` | Modelo `Attachment`, enums y migración. |
+| `backend/src/modules/attachments/*` | Política, almacenamiento, servicio, controlador, módulo y pruebas. |
+| `backend/src/common/errors/*`, `backend/src/config/env.ts` | Códigos `ATTACHMENT_*`, `413 → 422` y `UPLOADS_DIR`. |
+| `backend/test/attachments.e2e-spec.ts`, `backend/test/e2e-env.ts` | 11 pruebas E2E y directorio de adjuntos aislado. |
+| `frontend/src/app/core/attachments/*` | Modelos y cliente HTTP. |
+| `frontend/src/app/shared/components/attachment-panel/*` | Panel reutilizable con pruebas. |
+| `frontend/src/app/features/inspections/detail/*` | Integración del panel en la inspección. |
+| `frontend/src/app/features/maintenance/detail/*`, `features/maintenance/service-attachments/*` | Enlace y página de adjuntos por servicio. |
+| `frontend/src/app/shared/utils/download.ts`, `features/reports/reports.api.ts` | Helper de nombre de descarga compartido. |
+| `frontend/src/app/core/i18n/es-PE.ts`, `frontend/src/app/app.routes.ts` | Claves y ruta de la página. |
+| `frontend/e2e/attachments.spec.ts` | Flujo de navegador de subida, descarga y anulación. |
+| `docs/decisiones-pendientes.md`, `docs/03-modelo-de-datos.md`, `docs/diseno-api.md`, `docs/plan-de-pruebas.md`, `docs/respaldo-y-restauracion.md`, `README.md`, `.env.example`, `.gitignore` | Decisiones, modelo, API, pruebas, respaldo y operación. |
+| `docs/evidencias/fase-3.md` y logs `verify-3-*` y `playwright-*-3.log.txt` | Evidencia y resultados de la fase. |
+
+### Pruebas
+
+- **Backend unitarias:** `attachment-policy.spec.ts` (firma, tamaño, saneado y
+  UTF-8) y `attachment-storage.service.spec.ts` (claves, escritura atómica y
+  protección de ruta).
+- **Backend E2E:** `attachments.e2e-spec.ts` cubre T-ATT-01..11: carga y listado,
+  descarga autenticada, permisos cruzados y aislamiento entre módulos, tipo
+  inválido, archivo vacío, tamaño, duplicado, límite y liberación de cupo,
+  anulación con motivo, doble anulación y 404.
+- **Frontend unitarias:** `attachments.api.spec.ts`, `attachment-panel.spec.ts` y
+  `maintenance-service-attachments-page.spec.ts` (T-ATT-14), además del ajuste
+  del stub en `inspection-detail-page.spec.ts`. El panel envía el formulario por
+  el evento `submit` del DOM para cubrir la integración con `FormsModule`.
+- **Navegador:** `frontend/e2e/attachments.spec.ts` sube un PDF, descarga,
+  anula con motivo, recarga y confirma el estado persistido por API; analiza la
+  página con axe (WCAG 2.1/2.2 AA).
+
+### Verificación
+
+| Comando | Directorio | Resultado |
+|---|---|---|
+| `npm run lint` | `backend/` | Sin errores. |
+| `npm run typecheck` | `backend/` | Sin errores. |
+| `npm test` | `backend/` | 22 suites, 197 pruebas aprobadas. |
+| `npm run test:integration` | `backend/` | 1 suite, 33 pruebas aprobadas. |
+| `npx jest --config ./test/jest-e2e.json test/attachments.e2e-spec.ts` | `backend/` | 11 pruebas aprobadas. |
+| `npm run test:e2e` | `backend/` | 19 suites, **235** pruebas aprobadas en 825.2 s (log en `docs/evidencias/verify-3-backend-e2e.txt`). |
+| `npm run build` / `npm run openapi:export` | `backend/` | Compilación correcta; `docs/api/openapi.yaml` con 69 rutas. |
+| `npm run lint` / `typecheck` | `frontend/` | Sin errores. |
+| `npm run test:ci` | `frontend/` | 82 archivos, 463 pruebas aprobadas. |
+| `npm run build` | `frontend/` | Producción generada (416.84 kB inicial). |
+| `npm run e2e` | `frontend/` | Suite completa: **56/56** pruebas aprobadas en 3.5 min (log en `docs/evidencias/playwright-full-3.log.txt`). |
+
+### Pendiente
+
+- Antivirus y almacenamiento de objetos quedan fuera de la fase.
+- La purga física de adjuntos requiere política aprobada y procedimiento externo
+  registrado.
+- El respaldo de `UPLOADS_DIR` debe ejecutarse junto con el de MySQL; está
+  documentado en `docs/respaldo-y-restauracion.md`.

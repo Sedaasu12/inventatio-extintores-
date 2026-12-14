@@ -260,6 +260,16 @@ export const routes: Routes = [
           ).then((m) => m.MaintenanceReturnPage),
       },
       {
+        path: 'mantenimiento/:id/servicios/:serviceId/adjuntos',
+        title: 'page.title.maintenanceServiceAttachments',
+        canActivate: [permissionGuard],
+        data: { permission: 'maintenance.read' },
+        loadComponent: () =>
+          import(
+            './features/maintenance/service-attachments/maintenance-service-attachments-page'
+          ).then((m) => m.MaintenanceServiceAttachmentsPage),
+      },
+      {
         path: 'mantenimiento/:id/servicios/:serviceId/correccion',
         title: 'page.title.maintenanceServiceCorrection',
         canActivate: [permissionGuard],

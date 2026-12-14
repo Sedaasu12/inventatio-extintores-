@@ -3,9 +3,12 @@
  * `AppModule`, de modo que `ConfigModule.forRoot` no tome la base de desarrollo.
  */
 import { resolveTestDatabaseUrl } from './test-database';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = resolveTestDatabaseUrl();
+process.env.UPLOADS_DIR = join(tmpdir(), 'site-e2e-uploads');
 process.env.JWT_ACCESS_SECRET = 'e2e-only-secret-with-enough-length-000';
 process.env.ACCESS_TOKEN_TTL = '15m';
 process.env.REFRESH_TOKEN_TTL = '7d';

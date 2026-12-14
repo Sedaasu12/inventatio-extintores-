@@ -6,6 +6,7 @@ import {
 } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { ApiClientError } from '../../../core/api/api-error';
+import { AttachmentsApi } from '../../../core/attachments/attachments.api';
 import { InspectionsApi } from '../inspections.api';
 import { InspectionView } from '../inspections.models';
 import { InspectionDetailPage } from './inspection-detail-page';
@@ -32,6 +33,13 @@ class InspectionsApiStub {
   get = vi.fn<(id: string) => Observable<InspectionView>>();
 }
 
+class AttachmentsApiStub {
+  list = vi.fn(() => of([]));
+  upload = vi.fn();
+  void = vi.fn();
+  save = vi.fn();
+}
+
 function setup(order: InspectionView = INSPECTION): {
   fixture: ComponentFixture<InspectionDetailPage>;
   page: InspectionDetailPage;
@@ -52,6 +60,7 @@ function setup(order: InspectionView = INSPECTION): {
     providers: [
       provideRouter([]),
       { provide: InspectionsApi, useValue: api },
+      { provide: AttachmentsApi, useValue: new AttachmentsApiStub() },
       { provide: ActivatedRoute, useValue: route },
     ],
   });

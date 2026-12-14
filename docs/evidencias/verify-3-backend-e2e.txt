@@ -1,0 +1,38 @@
+
+> backend@0.0.1 test:e2e
+> jest --config ./test/jest-e2e.json
+
+node.exe : [31m[Nest] 1448  - [39m13/12/2026, 9:28:03 p.┬ám. [31m  ERROR[39m [38;5;3m[ApiExceptionFilter] 
+[39m[31mUnhandled error on POST /api/v1/extinguishers/46814716-737a-47bd-9f96-6edc8195e4b5/movements 
+(requestId=55d1191e-d0ed-4a6e-9217-59cc6a5ecec8)[39m
+En C:\Program Files\nodejs\npm.ps1: 29 Carácter: 3
++   & $NODE_EXE $NPM_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([31m[Nest] 144...c6a5ecec8)[39m:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Error: fallo simulado
+    at Object.<anonymous> (C:\Users\Sergio\Documents\inventario-extintores\backend\test\movements.e2e-spec.ts:627:30)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+[31m[Nest] 1448  - [39m13/12/2026, 9:40:32 p.┬ám. [31m  ERROR[39m [38;5;3m[ApiExceptionFilter] 
+[39m[31mUnhandled error on POST /api/v1/extinguishers (requestId=b3198b17-c7d9-454e-a95c-7b623e2e42a8)[39m
+Error: fallo simulado de auditor├¡a
+    at Object.record 
+(C:\Users\Sergio\Documents\inventario-extintores\backend\test\extinguishers-rollback.e2e-spec.ts:34:19)
+    at ExtinguishersService.createInTransaction 
+(C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.service.ts:726:22)
+    at Proxy._transactionWithCallback (C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@prisma\cli
+ent\src\runtime\getPrismaClient.ts:722:18)
+    at ExtinguishersService.create 
+(C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.service.ts:198:19)
+    at ExtinguishersController.create 
+(C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.controller.ts:66:20)
+    at C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@nestjs\core\router\router-execution-contex
+t.js:81:62
+    at C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@nestjs\core\router\router-proxy.js:9:17
+
+Test Suites: 19 passed, 19 total
+Tests:       235 passed, 235 total
+Snapshots:   0 total
+Time:        825.153 s
+Ran all test suites.

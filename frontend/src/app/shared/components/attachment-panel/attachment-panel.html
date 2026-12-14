@@ -1,0 +1,234 @@
+<section class="attachments" aria-labelledby="attachments-title">
+  <div class="attachments__header">
+    <h2 id="attachments-title" class="attachments__title">
+      {{ 'attachments.title' | t }}
+    </h2>
+    <p class="attachments__hint">
+      {{ 'attachments.hint' | t: { max: maxSizeLabel, count: maxPerEntity } }}
+    </p>
+    <p class="attachments__count" role="status">
+      {{
+        'attachments.count'
+          | t: { count: activeCount(), max: maxPerEntity }
+      }}
+    </p>
+  </div>
+
+  @if (successMessage(); as message) {
+    <div class="site-alert site-alert--success" role="status">{{ message }}</div>
+  }
+
+  @if (actionError(); as message) {
+    <div class="site-alert" role="alert">{{ message }}</div>
+  }
+
+  @if (loading()) {
+    <p class="attachments__loading" role="status">
+      {{ 'attachments.loading' | t }}
+    </p>
+  } @else if (loadError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else {
+    @if (attachments().length === 0) {
+      <p class="attachments__empty">{{ 'attachments.empty' | t }}</p>
+    } @else {
+      <ul class="attachments__list">
+        @for (item of attachments(); track item.id) {
+          <li
+            class="attachments__item"
+            [class.attachments__item--voided]="item.status === 'VOIDED'"
+          >
+            <div class="attachments__info">
+              <div class="attachments__name-row">
+                <span class="attachments__name">{{ item.fileName }}</span>
+                <app-status-chip
+                  [label]="statusKey(item) | t"
+                  [tone]="statusTone(item)"
+                />
+              </div>
+              <p class="attachments__meta">
+                <span>
+                  {{
+                    'attachments.uploadedBy'
+                      | t: { name: item.uploadedBy.fullName }
+                  }}
+                </span>
+                <span>·</span>
+                <span>{{ item.uploadedAt | appDate: 'dd/MM/yyyy HH:mm' }}</span>
+                <span>·</span>
+                <span>
+                  {{ item.sizeBytes / 1024 | appNumber: '1.0-1' }} KB
+                </span>
+              </p>
+              @if (item.status === 'VOIDED') {
+                <p class="attachments__voided">
+                  {{
+                    'attachments.voidedBy'
+                      | t: { name: item.voidedBy?.fullName ?? '—' }
+                  }}
+                  @if (item.voidedAt !== null) {
+                    <span>· {{ item.voidedAt | appDate: 'dd/MM/yyyy HH:mm' }}</span>
+                  }
+                  <span class="attachments__void-reason">
+                    {{ 'attachments.voidReason' | t }}: {{ item.voidReason ?? '—' }}
+                  </span>
+                </p>
+              }
+            </div>
+
+            <div class="attachments__actions">
+              <button
+                type="button"
+                class="site-button site-button--secondary"
+                [disabled]="downloadingId() !== null"
+                (click)="download(item)"
+              >
+                {{
+                  (downloadingId() === item.id
+                    ? 'attachments.downloading'
+                    : 'attachments.download'
+                  ) | t
+                }}
+              </button>
+              @if (canManage() && item.status === 'ACTIVE') {
+                <button
+                  type="button"
+                  class="site-button site-button--secondary"
+                  [disabled]="voidSaving() || voidingId() !== null"
+                  (click)="askVoid(item)"
+                >
+                  {{ 'attachments.void' | t }}
+                </button>
+              }
+            </div>
+
+            @if (isVoiding(item)) {
+              <form
+                class="attachments__void-form"
+                (ngSubmit)="confirmVoid(item)"
+              >
+                <div class="site-field">
+                  <label [for]="'void-reason-' + item.id">
+                    {{ 'attachments.void.reason' | t }}
+                  </label>
+                  <textarea
+                    [id]="'void-reason-' + item.id"
+                    rows="3"
+                    [value]="voidReason()"
+                    [attr.aria-invalid]="voidError() !== null"
+                    [attr.aria-describedby]="'void-reason-hint-' + item.id"
+                    [attr.maxlength]="500"
+                    [disabled]="voidSaving()"
+                    (input)="voidReason.set($any($event.target).value)"
+                  ></textarea>
+                  <p
+                    class="attachments__field-hint"
+                    [id]="'void-reason-hint-' + item.id"
+                  >
+                    {{ 'attachments.void.reasonHint' | t }}
+                  </p>
+                </div>
+
+                @if (voidError(); as message) {
+                  <p class="attachments__field-error" role="alert">
+                    {{ message }}
+                  </p>
+                }
+
+                <div class="attachments__void-actions">
+                  <button
+                    type="button"
+                    class="site-button site-button--secondary"
+                    [disabled]="voidSaving()"
+                    (click)="cancelVoid()"
+                  >
+                    {{ 'attachments.void.cancel' | t }}
+                  </button>
+                  <button
+                    type="submit"
+                    class="site-button"
+                    [disabled]="voidSaving()"
+                  >
+                    {{
+                      (voidSaving()
+                        ? 'attachments.void.saving'
+                        : 'attachments.void.confirm'
+                      ) | t
+                    }}
+                  </button>
+                </div>
+              </form>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (canManage()) {
+      @if (canUpload()) {
+        <form class="attachments__upload" (ngSubmit)="upload()">
+          <div class="site-field">
+            <label for="attachment-file">{{ 'attachments.upload.label' | t }}</label>
+            <input
+              #fileInput
+              id="attachment-file"
+              type="file"
+              [accept]="accept"
+              [disabled]="uploading()"
+              [attr.aria-invalid]="uploadError() !== null"
+              (change)="onFileSelected($event)"
+            />
+            <p class="attachments__field-hint">
+              {{ 'attachments.upload.hint' | t: { max: maxSizeLabel } }}
+            </p>
+          </div>
+
+          @if (selectedFile(); as file) {
+            <p class="attachments__selected">
+              {{ 'attachments.upload.selected' | t }}:
+              <span class="attachments__name">{{ file.name }}</span>
+              <button
+                type="button"
+                class="site-button site-button--secondary"
+                [disabled]="uploading()"
+                (click)="clearFile()"
+              >
+                {{ 'attachments.upload.clear' | t }}
+              </button>
+            </p>
+          }
+
+          @if (uploadError(); as message) {
+            <p class="attachments__field-error" role="alert">{{ message }}</p>
+          }
+
+          <button
+            type="submit"
+            class="site-button"
+            [disabled]="selectedFile() === null || uploading()"
+          >
+            {{
+              (uploading()
+                ? 'attachments.upload.uploading'
+                : 'attachments.upload.submit'
+              ) | t
+            }}
+          </button>
+        </form>
+      } @else {
+        <p class="attachments__limit">{{ 'attachments.upload.limitReached' | t }}</p>
+      }
+    } @else {
+      <p class="attachments__readonly">{{ 'attachments.readonly' | t }}</p>
+    }
+  }
+</section>

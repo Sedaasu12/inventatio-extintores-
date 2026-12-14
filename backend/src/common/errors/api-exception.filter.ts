@@ -44,7 +44,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const request = context.getRequest<Request & { requestId?: string }>();
     const requestId = request.requestId ?? null;
 
-    const { status, body } = this.translate(exception, requestId);
+    const { status, body } = this.translate(
+      exception,
+      requestId,
+      request.path.includes('/attachments'),
+    );
 
     if (status === 429) {
       const details = body.error.details as
@@ -68,6 +72,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
   private translate(
     exception: unknown,
     requestId: string | null,
+    isAttachment: boolean,
   ): { status: number; body: ErrorBody } {
     if (exception instanceof ApiError) {
       return {
@@ -87,6 +92,22 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
+
+      // Nest traduce `LIMIT_FILE_SIZE` de Multer a 413 antes de este filtro.
+      if (isAttachment && status === 413) {
+        return {
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          body: {
+            error: {
+              code: ErrorCodes.ATTACHMENT_TOO_LARGE,
+              message: 'El archivo supera el tamaño máximo permitido.',
+              details: { field: 'file' },
+              requestId,
+            },
+          },
+        };
+      }
+
       const payload = exception.getResponse();
       const details = this.extractDetails(payload);
       const message = this.extractMessage(payload, status);
@@ -109,11 +130,16 @@ export class ApiExceptionFilter implements ExceptionFilter {
     if (exception instanceof Error && exception.name === 'MulterError') {
       const multerCode = (exception as Error & { code?: string }).code;
       const tooLarge = multerCode === 'LIMIT_FILE_SIZE';
+      const code = isAttachment
+        ? tooLarge
+          ? ErrorCodes.ATTACHMENT_TOO_LARGE
+          : ErrorCodes.ATTACHMENT_FILE_INVALID
+        : ErrorCodes.IMPORT_FILE_INVALID;
       return {
         status: HttpStatus.UNPROCESSABLE_ENTITY,
         body: {
           error: {
-            code: ErrorCodes.IMPORT_FILE_INVALID,
+            code,
             message: tooLarge
               ? 'El archivo supera el tamaño máximo permitido.'
               : 'No se pudo leer el archivo adjunto.',

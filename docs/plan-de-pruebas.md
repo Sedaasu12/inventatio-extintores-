@@ -295,6 +295,32 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-INS-12 | Integración | Corregir una inspección anterior | No pisa la fecha vigente de una inspección posterior vigente. | BR-104 / BR-105A |
 | T-INS-13 | Integración | Corregir una inspección inexistente | 404 `INSPECTION_NOT_FOUND`. | RF-INS-06 / BR-105A |
 
+### 4.7b Adjuntos (fase 3)
+
+| ID | Nivel | Acción | Resultado esperado | Requisito |
+|---|---|---|---|---|
+| T-ATT-01 | Integración | Subir un PDF a una inspección y listarlo | 201 con autor, checksum y estado `ACTIVE`; auditoría `ATTACHMENT_ADDED`; `GET` devuelve el adjunto. | D-13 |
+| T-ATT-02 | Integración | Descargar sin sesión y con `CONSULTA` | 401 sin sesión; 200 autenticado; `Content-Disposition`, `no-store` y contenido idéntico. | D-13 |
+| T-ATT-03 | Integración | Permisos cruzados y aislamiento entre módulos | 403 al subir sin el permiso del módulo; un adjunto de inspección no se alcanza por la ruta de mantenimiento (404). | D-13 / D-07 |
+| T-ATT-04 | Integración | Subir un GIF renombrado a `.pdf` | 422 `ATTACHMENT_TYPE_INVALID`; sin fila. | D-13 |
+| T-ATT-05 | Integración | Subir un archivo vacío | 422 `VALIDATION_ERROR`; sin fila. | D-13 |
+| T-ATT-06 | Integración | Subir más de 5 MB | 422 `ATTACHMENT_TOO_LARGE`; sin fila. | D-13 |
+| T-ATT-07 | Integración | Subir el mismo contenido activo | 409 `ATTACHMENT_DUPLICATE`; sigue habiendo un solo adjunto. | D-13 |
+| T-ATT-08 | Integración | Superar cinco adjuntos activos y anular uno | 409 `ATTACHMENT_LIMIT_REACHED`; anular libera un cupo y permite subir otro. | D-13 |
+| T-ATT-09 | Integración | Anular con motivo | 200 `VOIDED` con autor, fecha y motivo; auditoría `ATTACHMENT_VOIDED`; el archivo sigue descargable; se puede volver a subir. | D-13 |
+| T-ATT-10 | Integración | Motivo corto y doble anulación | 422 `VALIDATION_ERROR`; segunda anulación 409 `ATTACHMENT_ALREADY_VOIDED`. | D-13 |
+| T-ATT-11 | Integración | Entidad o adjunto inexistente | 404 `INSPECTION_NOT_FOUND`, `ATTACHMENT_NOT_FOUND` o `MAINTENANCE_SERVICE_NOT_FOUND`. | D-13 |
+| T-ATT-12 | Unitario | Detección por firma, tamaño, saneado y nombre UTF-8 | PDF/JPEG/PNG detectados; texto y vacío rechazados; ruta eliminada; nombre latin1→UTF-8 recuperado; máximo 5 MB. | D-13 |
+| T-ATT-13 | Unitario | Claves de almacenamiento | Clave opaca con fecha; escritura atómica; lectura/borrado; salida de la raíz rechazada. | D-13 |
+| T-ATT-14 | Unitario | Cliente y panel de adjuntos | Rutas por módulo, multipart, anulación, descarga con nombre; envío de los formularios por `submit` (FormsModule), límites, solo lectura, errores y confirmación. | D-13 |
+
+> **Implementación (fase 3A/3B):** T-ATT-01 a T-ATT-11 están cubiertos por
+> `backend/test/attachments.e2e-spec.ts`; T-ATT-12 y T-ATT-13 por
+> `attachment-policy.spec.ts` y `attachment-storage.service.spec.ts`; T-ATT-14 por
+> `attachments.api.spec.ts`, `attachment-panel.spec.ts` y
+> `maintenance-service-attachments-page.spec.ts`. La página de detalle de
+> inspección integra el mismo panel reutilizable.
+
 ### 4.8 Alertas
 
 | ID | Nivel | Acción | Resultado esperado | Requisito |

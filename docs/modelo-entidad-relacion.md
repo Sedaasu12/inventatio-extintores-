@@ -54,6 +54,7 @@ erDiagram
     EXTINGUISHERS ||--o{ INSPECTIONS : inspecciones
     USERS |o--o{ INSPECTIONS : inspecciona
     USERS |o--o{ MAINTENANCE_SERVICES : realiza
+    USERS |o--o{ ATTACHMENTS : carga_anula
     EXTINGUISHERS ||--o{ DUE_DATES : fechas_objetivo
 
     MAINTENANCE_ORDERS ||--|| MOVEMENTS : movimiento_envio
@@ -259,6 +260,23 @@ erDiagram
         datetime created_at
     }
 
+    ATTACHMENTS {
+        uuid id PK
+        enum entity_type
+        uuid entity_id
+        string file_name
+        string mime_type
+        int size_bytes
+        string checksum_sha256
+        string storage_key UK
+        enum status
+        uuid uploaded_by_id FK
+        datetime uploaded_at
+        uuid voided_by_id FK
+        datetime voided_at
+        string void_reason
+    }
+
     DUE_DATES {
         uuid id PK
         uuid extinguisher_id FK
@@ -323,6 +341,8 @@ erDiagram
 | `InspectionResult` | `APROBADO`, `APROBADO_CON_OBSERVACIONES`, `RECHAZADO` | No cambia condición automáticamente. |
 | `DueDateEventType` | `EQUIPO`, `INSPECCION`, `MANTENIMIENTO`, `RECARGA`, `PRUEBA_HIDROSTATICA` | Categorías independientes. |
 | `DueDateSourceType` | `EXTINGUISHER`, `INSPECTION`, `MAINTENANCE_SERVICE` | Fuente documental. |
+| `AttachmentEntityType` | `MAINTENANCE_SERVICE`, `INSPECTION` | Alcance de adjuntos de la fase 3 (D-13); bajas y movimientos fuera. |
+| `AttachmentStatus` | `ACTIVE`, `VOIDED` | La anulación conserva el archivo y el registro. |
 | `ExternalPartyType` | `PROVEEDOR_MANTENIMIENTO`, `TALLER`, `PROVEEDOR`, `OTRO` | Catálogo. |
 
 ---
@@ -494,7 +514,7 @@ erDiagram
 
 Sin `updated_at`: es inmutable. `asset_sequence` refleja el orden de inserción; la línea de tiempo para el usuario se ordena por `moved_at` y, en empate, por `asset_sequence`. Un `AJUSTE` retroactivo puede tener una secuencia mayor pero una fecha menor; se muestra con su justificación.
 
-> **Sin flujo de aprobación (D-08b):** `requested_by`, `authorized_by`, `delivered_by` y `received_by` son **snapshots de nombre** (`VARCHAR`), no FK a `users`; la persona puede no tener cuenta. No existe tabla, estado `PENDIENTE` ni endpoint de aprobación en el MVP. `document_ref` es una referencia textual, no un archivo; no hay tabla de adjuntos, fotos ni firmas en el MVP (D-13).
+> **Sin flujo de aprobación (D-08b):** `requested_by`, `authorized_by`, `delivered_by` y `received_by` son **snapshots de nombre** (`VARCHAR`), no FK a `users`; la persona puede no tener cuenta. No existe tabla, estado `PENDIENTE` ni endpoint de aprobación en el MVP. `document_ref` es una referencia textual, no un archivo. Desde la fase 3 existe la tabla `attachments` para servicios de mantenimiento e inspecciones (D-13); movimientos y bajas siguen sin archivos.
 
 ### 4.8 `maintenance_orders`
 
@@ -575,6 +595,29 @@ Sin `updated_at`: inmutable; corrección = nueva fila.
 Índices: `UNIQUE(client_uuid)`, `INDEX(extinguisher_id, inspected_at)`, `INDEX(next_due_date)`, `INDEX(inspector_user_id)`, `INDEX(result)`, `INDEX(device_id, synced_at)`.
 
 > La inspección **no** escribe `extinguishers.technical_condition` (D-28). La ficha muestra el último `result` por `inspected_at`; el cambio de condición usa el endpoint dedicado de D-27.
+
+### 4.10b `attachments` (fase 3)
+
+| Columna | Tipo | Nulo | Restricción / nota |
+|---|---|---:|---|
+| `id` | `CHAR(36)` | No | PK. |
+| `entity_type` | `ENUM(AttachmentEntityType)` | No | `MAINTENANCE_SERVICE` o `INSPECTION`. |
+| `entity_id` | `CHAR(36)` | No | Referencia polimórfica; integridad validada en el servicio. |
+| `file_name` | `VARCHAR(255)` | No | Nombre saneado; sin rutas ni caracteres de control. |
+| `mime_type` | `VARCHAR(100)` | No | `application/pdf`, `image/jpeg` o `image/png`, decidido por firma binaria. |
+| `size_bytes` | `INT UNSIGNED` | No | Máximo 5 MB (5 242 880 bytes). |
+| `checksum_sha256` | `CHAR(64)` | No | Duplicado activo por entidad. |
+| `storage_key` | `VARCHAR(255)` | No | Clave opaca única generada por el servidor. |
+| `status` | `ENUM(AttachmentStatus)` | No | `ACTIVE` o `VOIDED`. |
+| `uploaded_by_id` | `CHAR(36)` | No | FK `users.id`. |
+| `uploaded_at` | `DATETIME(3)` | No | |
+| `voided_by_id` | `CHAR(36)` | Sí | FK `users.id`. |
+| `voided_at` | `DATETIME(3)` | Sí | Obligatorio junto con el motivo si `status = 'VOIDED'`. |
+| `void_reason` | `VARCHAR(500)` | Sí | 5–500 caracteres; se conserva para auditoría. |
+
+Índices: `UNIQUE(storage_key)`, `INDEX(entity_type, entity_id, uploaded_at)`, `INDEX(checksum_sha256)`, `INDEX(status)`, `INDEX(uploaded_by_id)`, `INDEX(voided_by_id)`.
+
+> El archivo vive en `UPLOADS_DIR`, no en MySQL. La anulación no borra el archivo ni la fila y registra auditoría `ATTACHMENT_VOIDED`; la carga registra `ATTACHMENT_ADDED`. Una corrección no copia adjuntos del registro original.
 
 ### 4.11 `due_dates`
 
@@ -722,6 +765,9 @@ No se siembran valores de días por defecto. La instalación crea las filas con 
 | I-11 | `ASIGNADO` ⇒ `technical_condition <> 'NO_OPERATIVO'` (D-26b). Un equipo no operativo nunca está instalado en un área. |
 | I-12 | La fecha objetivo `EQUIPO` es la más temprana entre `manufacturer_expiry_date` y `manufacture_date + useful_life_years` cuando ambas existen; nunca se inventa una fecha (D-12). |
 | I-13 | No existe cabecera de lote: una selección múltiple en la interfaz produce un movimiento independiente por activo, cada uno con su propia transacción, secuencia y auditoría (D-25). |
+| I-14 | Un adjunto activo pertenece a un servicio de mantenimiento o a una inspección existente; `entity_type` y `entity_id` se validan en el servicio (D-13). |
+| I-15 | Un adjunto no supera 5 MB, es PDF/JPEG/PNG por firma binaria y no repite el checksum de otro adjunto activo del mismo registro. |
+| I-16 | `status = 'VOIDED'` exige `voided_by_id`, `voided_at` y un motivo de 5–500 caracteres; el archivo y la fila se conservan. |
 
 ---
 
@@ -740,6 +786,8 @@ No se siembran valores de días por defecto. La instalación crea las filas con 
 | Inspecciones próximas | `INDEX(inspections.next_due_date)` |
 | Alertas por categoría/fecha | `INDEX(due_dates.event_type, due_date)` |
 | Auditoría por entidad | `INDEX(entity_type, entity_id, created_at)` |
+| Adjuntos por registro | `INDEX(attachments.entity_type, entity_id, uploaded_at)` |
+| Duplicado de adjunto / búsqueda por estado | `INDEX(attachments.checksum_sha256)`, `INDEX(attachments.status)` |
 | Sesiones/refresh | `INDEX(refresh_tokens.user_id, expires_at)` |
 
 Con 10 000 activos y 100 000 movimientos, los listados deben paginarse y filtrarse en servidor. No se permite cargar todo el inventario en el navegador para filtrar localmente.

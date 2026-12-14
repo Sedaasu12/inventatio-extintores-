@@ -12,6 +12,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { APP_ENV, AppConfigModule } from './config/config.module';
 import type { AppEnv } from './config/env';
 import { AlertsModule } from './modules/alerts/alerts.module';
+import { AttachmentsModule } from './modules/attachments/attachments.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ExternalPartiesModule } from './modules/catalogs/external-parties/external-parties.module';
@@ -48,6 +49,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AuditModule,
     AuthModule,
     AlertsModule,
+    AttachmentsModule,
     UsersModule,
     CodeCounterModule,
     IdempotencyModule,

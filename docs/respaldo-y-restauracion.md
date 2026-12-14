@@ -98,6 +98,31 @@ Nombre resultante: `site-<base>-<AAAAMMDDTHHMMSSZ>.sql.enc`.
 > procedimientos ni eventos. Si se añaden en el futuro, amplíe las banderas y los
 > privilegios del usuario de respaldo.
 
+### Adjuntos de la fase 3
+
+`scripts/backup.sh` respalda la base de datos, no el directorio de archivos. Si
+`UPLOADS_DIR` contiene adjuntos, el respaldo debe incluir también ese directorio
+en la misma ventana de copia:
+
+```bash
+# Ejemplo: archivo comprimido y cifrado con la misma política que MySQL
+sudo -u backup tar -C /var/lib/site -czf - uploads \
+  | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 \
+      -pass file:/etc/site/backup.key \
+  > /var/backups/site/site-uploads-$(date -u +%Y%m%dT%H%M%SZ).tar.gz.enc
+```
+
+- Guarde junto al respaldo de MySQL la fecha y el checksum del archivo de
+  adjuntos; ambos deben restaurarse como una unidad lógica.
+- Si se restaura la base en otro servidor, copie también `UPLOADS_DIR` en la ruta
+  configurada por el backend; de lo contrario las filas de `attachments`
+  apuntarán a archivos inexistentes.
+- La anulación no elimina el archivo; por eso el respaldo conserva también los
+  adjuntos anulados.
+- La purga física de adjuntos, si una política aprobada la exige, es una tarea
+  externa que debe registrarse y coordinarse con el respaldo (no hay borrado
+  desde la aplicación).
+
 ### Fallo y alerta (S-12D-3)
 
 El código de salida, el log y el gancho son la señal. Ejemplos:

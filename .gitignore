@@ -20,6 +20,9 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Adjuntos locales (fase 3); el contenido real no se versiona
+uploads/
+
 # Respaldos cifrados y claves locales (nunca se versionan)
 backups/
 *.sql.enc

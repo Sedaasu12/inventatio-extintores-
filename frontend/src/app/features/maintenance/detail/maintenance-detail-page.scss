@@ -161,6 +161,12 @@
   gap: 0.75rem;
 }
 
+.order__row-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
 .site-alert button {
   margin-top: 0.5rem;
 }

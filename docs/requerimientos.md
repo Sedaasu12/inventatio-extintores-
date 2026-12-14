@@ -107,6 +107,7 @@ La matriz detallada está en `docs/diseno-api.md`. Los permisos se validan siemp
 | RF-MAN-08 | Impedir una segunda orden activa para el mismo activo. | Must | Restricción en base de datos y validación de servicio; 409 al intentar duplicar. |
 | RF-MAN-09 | Conservar orden, servicios y movimientos aunque se corrija un error. | Must | Corrección mediante nuevo registro/ajuste; no borrado físico. |
 | RF-MAN-10 | Registrar costo y moneda del servicio de forma opcional. | Should | `cost` ≥ 0 y `currency` ISO 4217 cuando se informan; si no hay costo, moneda nula; sin reporte financiero en el MVP (D-29). |
+| RF-MAN-11 | Adjuntar evidencia binaria opcional al servicio. | Could | PDF, JPG o PNG de hasta 5 MB; máximo 5 activos por servicio; anulación con motivo auditado y sin borrado físico (D-13, fase 3). |
 
 ### 2.6 Inspecciones
 
@@ -118,8 +119,9 @@ La matriz detallada está en `docs/diseno-api.md`. Los permisos se validan siemp
 | RF-INS-04 | Consultar historial de inspecciones por activo. | Must | Orden cronológico, paginado, con resultado y documento. |
 | RF-INS-05 | No modificar automáticamente la condición técnica. | Must | El MVP no cambia condición por inspección (D-28); se requiere acción separada auditada. |
 | RF-INS-06 | Permitir corrección de una inspección sin borrar la anterior. | Should | Nuevo registro correctivo con referencia; historial conservado. |
-| RF-INS-07 | Registrar documento/certificado de inspección. | Should | Referencia textual en MVP; archivo en segunda fase. |
+| RF-INS-07 | Registrar documento/certificado de inspección. | Should | Referencia textual; desde la fase 3 puede acompañarse de adjuntos (RF-INS-09). |
 | RF-INS-08 | Filtrar inspecciones por fecha, resultado, inspector y ubicación. | Must | Filtros en servidor. |
+| RF-INS-09 | Adjuntar evidencia binaria opcional a la inspección. | Could | Mismas reglas que RF-MAN-11; una corrección no copia los adjuntos del original (D-13, fase 3). |
 
 ### 2.7 Fechas objetivo y alertas
 
@@ -202,7 +204,7 @@ La matriz detallada está en `docs/diseno-api.md`. Los permisos se validan siemp
 | RNF-06 | Rendimiento. | Must | Listados paginados; p95 < 500 ms para consultas típicas con 10 000 activos; dashboard < 1 s. |
 | RNF-07 | Disponibilidad y manejo de errores. | Must | Errores de red/cámara/lector tienen mensaje y reintento; no se simula éxito. |
 | RNF-08 | Mantenibilidad. | Must | Módulos separados, migraciones versionadas, lint/typecheck/build en CI. |
-| RNF-09 | Respaldo y restauración. | Must | Procedimiento documentado y probado; backup diario cifrado; RPO 24 h / RTO 4 h (D-23). |
+| RNF-09 | Respaldo y restauración. | Must | Procedimiento documentado y probado; backup diario cifrado; incluye `UPLOADS_DIR` cuando hay adjuntos; RPO 24 h / RTO 4 h (D-23). |
 | RNF-10 | Privacidad y minimización. | Must | QR sin PII; nombres de responsables con acceso restringido; no exponer datos en logs. |
 | RNF-11 | Compatibilidad. | Must | Chrome/Edge/Safari actuales; cámara requiere HTTPS o localhost. |
 | RNF-12 | Observabilidad. | Should | Logs estructurados con request ID; health checks; sin datos sensibles. |
@@ -242,9 +244,9 @@ La matriz detallada está en `docs/diseno-api.md`. Los permisos se validan siemp
 | RF-09 | RF-MOV-05, RF-MOV-06, RF-MAN-01..09 |
 | RF-10 | RF-EXT-05, RF-MOV-09 |
 | RF-11 | RF-MOV-11, RF-MOV-15 |
-| RF-12 | RF-INS-01..08 |
-| RF-13 | RF-MAN-02..06, RF-MAN-10 |
-| RF-14 | RF-MAN-02, RF-INS-07 |
+| RF-12 | RF-INS-01..09 |
+| RF-13 | RF-MAN-02..06, RF-MAN-10, RF-MAN-11 |
+| RF-14 | RF-MAN-02, RF-INS-07, RF-MAN-11, RF-INS-09 |
 | RF-15 | RF-ALE-01..10 |
 | RF-16 | RF-DASH-01..05 |
 | RF-17 | RF-EXT-06, RF-MOV-15 |
@@ -254,7 +256,7 @@ La matriz detallada está en `docs/diseno-api.md`. Los permisos se validan siemp
 | RF-21 | RF-QR-01 |
 | RF-22 | RF-QR-02, RF-QR-03 |
 | RF-23 | RF-MOV-07 |
-| RF-24 | RF-MOV-16, RF-MAN-02, RF-INS-07 (archivos en segunda fase) |
+| RF-24 | RF-MOV-16, RF-MAN-02, RF-INS-07, RF-MAN-11, RF-INS-09 (movimientos y bajas sin archivos; D-13) |
 | RF-25 | RF-OFF-01..08 |
 | RF-26 | RF-MAN-10 |
 | RF-27 | RNF-13 |

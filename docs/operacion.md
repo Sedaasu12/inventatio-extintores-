@@ -66,6 +66,7 @@ repositorio, por ejemplo en `/etc/site/api.env`, con propietario `site` y permis
 | `HTTPS_REDIRECT` | `true` | Redirección 308 y HSTS de 180 días. |
 | `PUBLIC_ORIGIN` | `https://site.example.com` | Obligatorio si la redirección está activa. |
 | `RATE_LIMIT_LOGIN`, `RATE_LIMIT_QR_*` | Según operación | Límites en memoria; con varias instancias requieren un almacén compartido. |
+| `UPLOADS_DIR` | `/var/lib/site/uploads` | Directorio de adjuntos (fase 3). Ruta absoluta, fuera del repositorio y respaldada junto con MySQL. |
 
 Generación de secretos:
 
@@ -192,7 +193,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=true
-ReadWritePaths=/opt/site/shared
+ReadWritePaths=/opt/site/shared /var/lib/site/uploads
 StandardOutput=journal
 StandardError=journal
 
@@ -351,6 +352,13 @@ RESTORE_ALLOW_DB=site_restore RESTORE_GRANT_USER=site \
 
 RPO 24 h y RTO 4 h (D-23). El RTO medido en el simulacro fue de segundos; el
 tiempo real incluye detener la API, verificar y conmutar.
+
+### 11.1 Adjuntos
+
+`scripts/backup.sh` solo respalda MySQL. Si la instalación usa adjuntos (fase 3),
+copie `UPLOADS_DIR` en la misma ventana y guarde el checksum junto al respaldo de
+la base; el procedimiento está en `docs/respaldo-y-restauracion.md`. Al restaurar
+en otro servidor, deje los archivos en la ruta configurada por el backend.
 
 ## 12. Actualización y reversión
 

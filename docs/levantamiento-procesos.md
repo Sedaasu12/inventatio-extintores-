@@ -819,7 +819,9 @@
 
 **Implicaciones:** D-13 se aprueba con opción A. No hay endpoints de subida ni tabla de adjuntos; `document_ref` es texto de hasta 100 caracteres.
 
-**Decisiones afectadas:** D-13 (aprobada), D-08b, D-18.
+**Actualización (fase 3, 2026-12-12):** D-13 se amplía con la opción **B acotada**. Se añaden adjuntos PDF/JPG/PNG (máx. 5 MB y 5 activos) solo para servicios de mantenimiento e inspecciones, con tabla `attachments`, permisos por módulo, descarga autenticada y anulación auditada sin borrado físico. Movimientos, bajas y firma electrónica siguen fuera.
+
+**Decisiones afectadas:** D-13 (aprobada y ampliada), D-08b, D-18.
 
 **Documentos actualizados:** este registro (P-21, H-27), `decisiones-pendientes.md`, `reglas-de-negocio.md` (BR-051C/BR-051D), `modelo-entidad-relacion.md`, `diseno-api.md`, `plan-de-pruebas.md`, `plan-implementacion.md`, `requerimientos.md` y `analisis-funcional.md`.
 
@@ -1094,7 +1096,7 @@
 | H-24 | No había una regla única sobre el vencimiento del equipo: existe fecha documentada del fabricante y vida útil variable por tipo. | D-12: se registran ambas fuentes; `EQUIPO` usa la más temprana; sin datos no se inventa fecha. |
 | H-25 | No había una política de intervalos ni umbrales de “por vencer”. | D-11: solo fecha indicada, sin cálculo de intervalos y sin umbrales iniciales. |
 | H-26 | No estaba definido si las operaciones sensibles requerían aprobación de otro usuario en la aplicación. | D-08b: sin segunda aprobación; `authorized_by` es un nombre registrado y el control es RBAC + auditoría. |
-| H-27 | No estaba definido si la evidencia documental requería archivos, fotos o firmas. | D-13: solo referencia textual; sin adjuntos ni firma electrónica en el MVP. |
+| H-27 | No estaba definido si la evidencia documental requería archivos, fotos o firmas. | D-13: solo referencia textual en el MVP; desde la fase 3, adjuntos PDF/JPG/PNG en servicios de mantenimiento e inspecciones. Sin firma electrónica ni archivos en movimientos/bajas. |
 | H-28 | No estaba definido el nivel de formato de los reportes ni si se requería PDF/Excel desde el inicio. | D-19: JSON + CSV en el MVP; PDF/Excel en fase 2, con plantillas definidas después. |
 | H-29 | No estaba definido si las alertas debían salir de la aplicación por correo, WhatsApp o SMS. | D-20: solo alertas en la aplicación; sin SMTP ni canales externos en el MVP. |
 | H-30 | No había una política de retención del historial ni de la auditoría. | D-21: conservación indefinida; sin purga, archivo ni anonimización en el MVP. |

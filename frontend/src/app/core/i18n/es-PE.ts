@@ -1420,6 +1420,58 @@ export const ES_PE = {
   'maintenance.order.correctedService': 'Corregido',
   'maintenance.order.isCorrection': 'Corrección',
   'maintenance.order.viewCorrection': 'Ver corrección',
+  'maintenance.order.attachments': 'Adjuntos',
+
+  'maintenance.attachments.title': 'Adjuntos del servicio',
+  'maintenance.attachments.subtitle':
+    'Evidencia documental del servicio de mantenimiento. El archivo se descarga con tu sesión y la anulación conserva el original.',
+  'maintenance.attachments.back': 'Volver a la orden',
+  'maintenance.attachments.loading': 'Cargando el servicio…',
+  'maintenance.attachments.invalid':
+    'El servicio no pertenece a esta orden de mantenimiento.',
+  'maintenance.attachments.fields.service': 'Servicio',
+  'maintenance.attachments.fields.performedAt': 'Realizado el',
+  'maintenance.attachments.fields.result': 'Resultado',
+
+  'attachments.title': 'Adjuntos',
+  'attachments.hint':
+    'PDF, JPG o PNG. Máximo {max} por archivo y {count} adjuntos activos por registro.',
+  'attachments.count': '{count} de {max} adjuntos activos.',
+  'attachments.loading': 'Cargando adjuntos…',
+  'attachments.empty': 'Este registro todavía no tiene adjuntos.',
+  'attachments.upload.label': 'Agregar adjunto',
+  'attachments.upload.hint': 'Formatos admitidos: PDF, JPG y PNG. Máximo {max}.',
+  'attachments.upload.selected': 'Archivo seleccionado',
+  'attachments.upload.clear': 'Quitar',
+  'attachments.upload.submit': 'Subir adjunto',
+  'attachments.upload.uploading': 'Subiendo…',
+  'attachments.upload.limitReached':
+    'Este registro ya tiene 5 adjuntos activos. Anula uno para subir otro.',
+  'attachments.download': 'Descargar',
+  'attachments.downloading': 'Descargando…',
+  'attachments.void': 'Anular',
+  'attachments.void.reason': 'Motivo de la anulación',
+  'attachments.void.reasonHint':
+    'Entre 5 y 500 caracteres. El archivo y el registro se conservan.',
+  'attachments.void.cancel': 'Cancelar',
+  'attachments.void.confirm': 'Confirmar anulación',
+  'attachments.void.saving': 'Anulando…',
+  'attachments.void.reasonTooShort':
+    'El motivo debe tener al menos {min} caracteres.',
+  'attachments.void.reasonTooLong':
+    'El motivo no debe superar {max} caracteres.',
+  'attachments.uploadedBy': 'Cargado por {name}',
+  'attachments.voidedBy': 'Anulado por {name}',
+  'attachments.voidReason': 'Motivo',
+  'attachments.status.ACTIVE': 'Activo',
+  'attachments.status.VOIDED': 'Anulado',
+  'attachments.readonly':
+    'Solo lectura: no tienes permiso para modificar los adjuntos.',
+  'attachments.error.tooLarge': 'El archivo supera el máximo de {max}.',
+  'attachments.error.type': 'Solo se admiten archivos PDF, JPG o PNG.',
+  'attachments.success.uploaded': 'Adjunto agregado.',
+  'attachments.success.voided':
+    'Adjunto anulado; el archivo y el registro se conservan.',
 
   'inspections.title': 'Inspecciones',
   'inspections.subtitle':
@@ -1896,6 +1948,7 @@ export const ES_PE = {
   'page.title.maintenanceService': 'Registrar servicio de mantenimiento',
   'page.title.maintenanceServiceCorrection':
     'Corregir servicio de mantenimiento',
+  'page.title.maintenanceServiceAttachments': 'Adjuntos del servicio',
   'page.title.maintenanceReturn': 'Registrar retorno de mantenimiento',
   'page.title.inspections': 'Inspecciones',
   'page.title.inspection': 'Inspección',
@@ -1991,6 +2044,18 @@ export const ES_PE = {
     'El archivo no es válido. Revisa el formato, las columnas y el tamaño.',
   'errors.codes.IMPORT_DRY_RUN_INVALID':
     'La previsualización venció o no coincide con el archivo. Vuelve a previsualizar.',
+  'errors.codes.ATTACHMENT_NOT_FOUND': 'El adjunto no existe.',
+  'errors.codes.ATTACHMENT_TYPE_INVALID':
+    'Solo se admiten archivos PDF, JPG o PNG.',
+  'errors.codes.ATTACHMENT_TOO_LARGE':
+    'El archivo supera el máximo de 5 MB.',
+  'errors.codes.ATTACHMENT_FILE_INVALID':
+    'No se pudo leer el archivo adjunto.',
+  'errors.codes.ATTACHMENT_LIMIT_REACHED':
+    'Este registro ya tiene 5 adjuntos activos.',
+  'errors.codes.ATTACHMENT_DUPLICATE':
+    'El mismo archivo ya está adjunto a este registro.',
+  'errors.codes.ATTACHMENT_ALREADY_VOIDED': 'El adjunto ya está anulado.',
 } as const;
 
 export type TranslationKey = keyof typeof ES_PE;

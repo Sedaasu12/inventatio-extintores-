@@ -1,0 +1,62 @@
+<section class="service-attachments" aria-labelledby="service-attachments-title">
+  <a class="service-attachments__back" [routerLink]="['/app/mantenimiento', orderId]">
+    <span aria-hidden="true">←</span>
+    {{ 'maintenance.attachments.back' | t }}
+  </a>
+
+  @if (loading()) {
+    <p class="service-attachments__loading" role="status">
+      {{ 'maintenance.attachments.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (service(); as item) {
+    <header class="service-attachments__header">
+      <div>
+        <p class="service-attachments__eyebrow">
+          {{ order()?.extinguisher?.assetCode }}
+        </p>
+        <h1 id="service-attachments-title" class="service-attachments__title">
+          {{ 'maintenance.attachments.title' | t }}
+        </h1>
+        <p class="service-attachments__subtitle">
+          {{ 'maintenance.attachments.subtitle' | t }}
+        </p>
+      </div>
+      <app-status-chip
+        [label]="serviceResultKey(item.result) | t"
+        [tone]="serviceResultTone(item.result)"
+      />
+    </header>
+
+    <dl class="service-attachments__summary">
+      <div>
+        <dt>{{ 'maintenance.attachments.fields.service' | t }}</dt>
+        <dd>{{ serviceTypeKey(item.serviceType) | t }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'maintenance.attachments.fields.performedAt' | t }}</dt>
+        <dd>{{ item.performedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'maintenance.attachments.fields.result' | t }}</dt>
+        <dd>{{ serviceResultKey(item.result) | t }}</dd>
+      </div>
+    </dl>
+
+    <app-attachment-panel
+      entityType="MAINTENANCE_SERVICE"
+      [entityId]="item.id"
+      [canManage]="canManage()"
+    />
+  }
+</section>

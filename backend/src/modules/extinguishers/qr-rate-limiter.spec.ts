@@ -8,6 +8,7 @@ function env(overrides: Partial<AppEnv> = {}): AppEnv {
     port: 3000,
     databaseUrl: 'mysql://site:site@localhost:3307/site_test',
     timezone: 'America/Lima',
+    uploadsDir: 'uploads',
     jwtAccessSecret: 'test-secret',
     accessTokenTtlSeconds: 900,
     refreshTokenTtlSeconds: 604800,

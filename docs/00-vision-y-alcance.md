@@ -52,7 +52,7 @@ Los roles y permisos finales deben ser validados por la organización.
 - Qué fecha considera “vencimiento” la organización y de qué documento procede (resuelto en D-12: fecha documentada del fabricante + vida útil calculada por tipo, con la más temprana como fecha objetivo).
 - Umbral para alertar “por vencer” por cada tipo de evento (resuelto en D-11: el MVP arranca sin umbral; se configura cuando exista política aprobada).
 - Si los proveedores externos de mantenimiento deben tener ficha propia.
-- Si se requiere firma, foto o documento adjunto como evidencia de entrega/recepción (resuelto en D-13: solo referencia textual en el MVP; archivos y firmas en fase posterior).
+- Si se requiere firma, foto o documento adjunto como evidencia de entrega/recepción (resuelto en D-13: referencia textual en el MVP; desde la fase 3 se admiten adjuntos PDF/JPG/PNG en servicios de mantenimiento e inspecciones; firmas y adjuntos de movimientos/bajas siguen fuera).
 - Qué notificaciones se requieren y por qué canal (resuelto en D-20: solo alertas en la aplicación; sin correo, WhatsApp ni SMS en el MVP).
 - Cuánto historial se conserva y si se archiva o elimina (resuelto en D-21: conservación indefinida en el MVP; sin purga, archivo ni anonimización).
 - Qué volumen debe soportar el sistema (resuelto en D-22: hasta 10 000 extintores, 100 000 movimientos y menos de 100 usuarios; revisar si se supera 10×).
