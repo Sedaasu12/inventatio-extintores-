@@ -1,10 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiClientError } from '../../../core/api/api-error';
 import { TranslationKey } from '../../../core/i18n/es-PE';
 import { AppDatePipe } from '../../../core/i18n/date.pipe';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { PermissionService } from '../../../core/permissions/permission.service';
+import { AttachmentPanelComponent } from '../../../shared/components/attachment-panel/attachment-panel';
 import { MovementsApi } from '../movements.api';
 import {
   MOVEMENT_TYPE_LABEL_KEYS,
@@ -20,12 +22,13 @@ import { ENTRY_SOURCE_LABEL_KEYS, EntrySource } from '../../extinguishers/exting
  */
 @Component({
   selector: 'app-movement-detail-page',
-  imports: [RouterLink, TPipe, AppDatePipe],
+  imports: [RouterLink, TPipe, AppDatePipe, AttachmentPanelComponent],
   templateUrl: './movement-detail-page.html',
   styleUrl: './movement-detail-page.scss',
 })
 export class MovementDetailPage {
   private readonly api = inject(MovementsApi);
+  private readonly permissions = inject(PermissionService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -36,6 +39,10 @@ export class MovementDetailPage {
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
+
+  readonly canManageAttachments = computed(() =>
+    this.permissions.has('movements.create'),
+  );
 
   constructor() {
     if (this.route.snapshot.queryParamMap.get('created') === 'true') {

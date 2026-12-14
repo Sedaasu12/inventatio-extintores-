@@ -33,10 +33,12 @@ interface LocationTreeResponse {
 interface CreateExtinguisherResponse {
   id: string;
   extinguisher: { rowVersion: number };
+  movement: { id: string };
 }
 
 let adminToken = '';
 let inspectionId = '';
+let movementId = '';
 
 async function expectNoA11yViolations(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -124,6 +126,7 @@ test.beforeAll(async ({ request }) => {
     type.id,
     warehouse!.id,
   );
+  movementId = asset.movement.id;
 
   const inspectionResponse = await request.post(
     `${API_URL}/extinguishers/${asset.id}/inspections`,
@@ -221,4 +224,66 @@ test('sube, descarga y anula un adjunto desde la ficha de inspección', async ({
   expect(rows[0]?.voidReason).toBe(
     'El archivo no corresponde a esta inspección.',
   );
+});
+
+test('adjunta y anula la evidencia de un movimiento', async ({
+  page,
+  request,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto(`/app/movimientos/${movementId}`);
+
+  await expect(
+    page.getByRole('heading', { name: 'Adjuntos', level: 2 }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Este registro todavía no tiene adjuntos.'),
+  ).toBeVisible();
+
+  await page.locator('#attachment-file').setInputFiles({
+    name: 'vale-movimiento-e2e.pdf',
+    mimeType: 'application/pdf',
+    buffer: PDF,
+  });
+  await page.getByRole('button', { name: 'Subir adjunto' }).click();
+
+  await expect(page.getByText('Adjunto agregado.')).toBeVisible();
+  await expect(page.getByText('vale-movimiento-e2e.pdf')).toBeVisible();
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('vale-movimiento-e2e.pdf');
+
+  await page.getByRole('button', { name: 'Anular' }).click();
+  await page
+    .getByLabel('Motivo de la anulación')
+    .fill('El vale no corresponde al movimiento.');
+  await expectNoA11yViolations(page);
+  await page.getByRole('button', { name: 'Confirmar anulación' }).click();
+
+  await expect(
+    page.getByText('Adjunto anulado; el archivo y el registro se conservan.'),
+  ).toBeVisible();
+  await expect(page.getByText('Anulado', { exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText('vale-movimiento-e2e.pdf')).toBeVisible();
+  await expect(page.getByText('Anulado', { exact: true })).toBeVisible();
+
+  const list = await request.get(
+    `${API_URL}/movements/${movementId}/attachments`,
+    { headers: bearer(adminToken) },
+  );
+  expect(list.status()).toBe(200);
+  const rows = (await list.json()) as Array<{
+    entityType: string;
+    fileName: string;
+    status: string;
+    voidReason: string | null;
+  }>;
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.entityType).toBe('MOVEMENT');
+  expect(rows[0]?.status).toBe('VOIDED');
+  expect(rows[0]?.voidReason).toBe('El vale no corresponde al movimiento.');
 });

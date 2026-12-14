@@ -37,6 +37,7 @@ permisos concretos, no el nombre del rol. Con la matriz inicial:
 | Registrar inspecciones | Sí | No | Sí | No |
 | Cambiar condición técnica | Sí | No | Sí | No |
 | Dar de baja | Sí | No | Sí | No |
+| Adjuntar o anular evidencia en movimientos | Sí | Sí | Sí | No |
 | Ajustar una colocación | Sí | No | No | No |
 | Configurar umbrales de alerta | Sí | No | No | No |
 | Exportar reportes | Sí | No | Sí | No |
@@ -249,6 +250,22 @@ Requiere `movements.adjust` (solo `ADMIN`). Corrige una colocación errónea ya
 registrada, con motivo y referencia. Si reactiva un activo dado de baja, debe
 indicar el movimiento que corrige. El ajuste no cambia la condición técnica.
 
+### 8.7 Adjuntos del movimiento
+
+Desde la fase 4, cualquier movimiento —incluida la **baja**— admite evidencia
+binaria opcional. Abra el detalle del movimiento (historial del activo o
+**Movimientos**) para ver el panel **Adjuntos**.
+
+- Escribir (subir o anular) requiere `movements.create`; leer y descargar requiere
+  `movements.read`. `CONSULTA` solo ve y descarga; no puede subir ni anular.
+- Se admiten PDF, JPG y PNG de hasta 5 MB, con un máximo de cinco adjuntos activos
+  por movimiento. La descarga exige sesión y no hay URL pública.
+- **Anular** pide un motivo y conserva el archivo y el registro; no hay borrado
+  físico. Un ajuste o una corrección no copia los adjuntos del movimiento
+  original.
+- El adjunto es opcional: la referencia documental (`documentRef`) sigue siendo
+  obligatoria donde ya lo es (ingreso, mantenimiento externo, baja y ajuste).
+
 ## 9. Mantenimiento
 
 Requiere `maintenance.manage` (`ADMIN`, `ALMACEN`, `SEGURIDAD` para consultar y
@@ -389,6 +406,7 @@ Solo para `ADMIN` (y auditoría para `CONSULTA` según la matriz).
 | `ATTACHMENT_TYPE_INVALID` / `ATTACHMENT_TOO_LARGE` | El archivo no es PDF/JPG/PNG o supera 5 MB. | Convierta o reduzca el archivo antes de subirlo. |
 | `ATTACHMENT_LIMIT_REACHED` / `ATTACHMENT_DUPLICATE` | Ya hay cinco adjuntos activos o el mismo archivo está subido. | Anule un adjunto si procede o revise el existente. |
 | `ATTACHMENT_ALREADY_VOIDED` | El adjunto ya fue anulado. | Recargue el panel; no repita la anulación. |
+| `MOVEMENT_NOT_FOUND` | El movimiento no existe o fue reemplazado por un ajuste. | Recargue el historial del activo y abra el movimiento vigente. |
 | «Error de red» | No se pudo contactar al servidor. | Verifique la conexión; si estaba guardando, confirme si el borrador quedó local. |
 | «Sin umbral» / «Sin fecha» | Falta configuración o dato de origen. | Complete la fecha o pida al administrador el umbral aprobado. |
 

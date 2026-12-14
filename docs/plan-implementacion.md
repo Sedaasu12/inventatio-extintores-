@@ -2124,7 +2124,7 @@ Cada puerta requiere evidencia de pruebas y revisión de los documentos actualiz
 
 ## 18. Backlog de segunda fase (no MVP)
 
-- Adjuntos, fotos, firmas y actas (los adjuntos de servicios e inspecciones se entregaron en la fase 3; firmas, fotos y adjuntos de movimientos/bajas siguen pendientes).
+- Adjuntos, fotos y firmas (los adjuntos de servicios, inspecciones y movimientos se entregaron en las fases 3 y 4; firma electrónica y fotos capturadas desde cámara siguen pendientes).
 - Exportación PDF/Excel.
 - Notificaciones por correo.
 - Importación masiva y conciliación (interfaz entregada en la fase 2E).
@@ -2792,3 +2792,106 @@ proyecciones. Se implementó en dos entregas: backend (3A) y frontend (3B).
   registrado.
 - El respaldo de `UPLOADS_DIR` debe ejecutarse junto con el de MySQL; está
   documentado en `docs/respaldo-y-restauracion.md`.
+
+---
+
+## 26. Cuarta fase - adjuntos de movimientos y bajas (4A, 4B y 4C)
+
+**Objetivo:** extender la infraestructura de adjuntos de la fase 3 a todos los
+movimientos, incluida la baja, sin modificar las reglas de movimientos,
+idempotencia, proyecciones ni inmutabilidad. Se implementó en tres entregas:
+backend (4A), frontend (4B) y cierre documental/E2E (4C).
+
+### Decisiones aplicadas
+
+- **D-13 ampliada (2026-12-13), opción B ampliada:** `AttachmentEntityType`
+  incorpora `MOVEMENT` y cubre `INGRESO`, `SALIDA`, `TRASLADO`,
+  `RETORNO_ALMACEN`, `ENVIO_MANTENIMIENTO`, `RETORNO_MANTENIMIENTO`, `BAJA` y
+  `AJUSTE`. La baja es un movimiento, no una entidad aparte.
+- **Permisos:** subir y anular con `movements.create`; listar y descargar con
+  `movements.read`. `SEGURIDAD` puede adjuntar a movimientos que no creó; la acción
+  queda auditada con autor y fecha.
+- **Supuestos S-4-1..S-4-5:** adjunto opcional; límites 5 MB / 5 activos /
+  PDF-JPEG-PNG por firma; sin ventana temporal; ajustes y reversas no copian
+  adjuntos; retención indefinida y respaldo de `UPLOADS_DIR`.
+- **Sin borrado físico:** anular exige motivo (5–500), cambia a `VOIDED`, conserva
+  archivo y fila, y registra `ATTACHMENT_VOIDED`; la carga registra
+  `ATTACHMENT_ADDED`.
+
+### Implementación 4A - backend
+
+- **Modelo y migración:** valor `MOVEMENT` en `AttachmentEntityType` y migración
+  `backend/prisma/migrations/0004_movement_attachments/migration.sql`
+  (`ALTER TABLE ... MODIFY entity_type ENUM(...)`). Se aplicó en `site`,
+  `site_test` y `site_e2e` sin recrear la tabla ni perder filas.
+- **Rutas:** cuatro rutas en `attachments.controller.ts`:
+  `GET/POST /movements/:id/attachments`, `POST .../:attachmentId/void` y
+  `GET .../:attachmentId/download`.
+- **Validación:** `assertEntityExists` reconoce `MOVEMENT` y responde
+  `404 MOVEMENT_NOT_FOUND`; el aislamiento por entidad impide alcanzar un adjunto
+  de inspección o servicio desde la ruta del movimiento.
+- **Almacenamiento:** clave `movement/AAAA/MM/<uuid>`; se reutilizan la política de
+  firma, el límite, el checksum SHA-256, la escritura atómica y la descarga
+  autenticada de la fase 3.
+- **OpenAPI:** regenerado con 72 rutas, 88 operaciones y 29 esquemas.
+
+### Implementación 4B - frontend
+
+- **Contrato:** `AttachmentEntityType` incluye `'MOVEMENT'` y `attachments.api.ts`
+  mapea la ruta `/movements/:id/attachments`.
+- **Panel:** el detalle `/app/movimientos/:id` muestra el panel reutilizable de
+  adjuntos; `canManageAttachments` se calcula con `movements.create`, de modo que
+  `CONSULTA` ve la lista y descarga sin botones de subida ni anulación.
+- **i18n y pruebas:** se reutilizan las claves de adjuntos existentes; se añadieron
+  pruebas de componente con y sin permiso y la ruta de `MOVEMENT` en el cliente.
+
+### Archivos
+
+| Archivo | Cambio |
+|---|---|
+| `backend/prisma/schema.prisma`, `backend/prisma/migrations/0004_movement_attachments/migration.sql` | Valor `MOVEMENT` y migración del enum. |
+| `backend/src/modules/attachments/attachments.controller.ts` | Cuatro rutas de adjuntos de movimiento. |
+| `backend/src/modules/attachments/attachments.service.ts` | Validación de `MOVEMENT` y `MOVEMENT_NOT_FOUND`. |
+| `backend/src/common/errors/error-codes.ts` | Código `MOVEMENT_NOT_FOUND`. |
+| `backend/test/attachments.e2e-spec.ts` | T-ATT-15..19 (carga, descarga, permisos, duplicado/límite y baja). |
+| `frontend/src/app/core/attachments/*` | Tipo `MOVEMENT` y ruta del cliente. |
+| `frontend/src/app/features/movements/detail/*` | Panel de adjuntos y permiso; pruebas con/sin escritura. |
+| `frontend/e2e/attachments.spec.ts` | Flujo de navegador de subida, descarga y anulación en un movimiento. |
+| `docs/decisiones-pendientes.md`, `docs/00-vision-y-alcance.md`, `docs/01-requerimientos.md`, `docs/02-arquitectura.md`, `docs/03-modelo-de-datos.md`, `docs/04-flujos-y-pruebas.md`, `docs/analisis-funcional.md`, `docs/modelo-entidad-relacion.md`, `docs/diseno-api.md`, `docs/reglas-de-negocio.md`, `docs/seguridad.md`, `docs/levantamiento-procesos.md`, `docs/manual-usuario.md`, `docs/requerimientos.md`, `docs/operacion.md`, `docs/respaldo-y-restauracion.md`, `docs/plan-de-pruebas.md`, `README.md` | Alcance, modelo, API, reglas, seguridad, operación, pruebas y manual. |
+
+### Pruebas
+
+- **Backend E2E:** `attachments.e2e-spec.ts` cubre T-ATT-15..19: carga y listado,
+  descarga sin sesión y con `CONSULTA`, permisos y aislamiento, duplicado y límite
+  de cinco, y adjunto/anulación del acta de una baja.
+- **Frontend unitarias:** `movement-detail-page.spec.ts` valida el panel con y sin
+  `movements.create`; `attachments.api.spec.ts` valida la ruta `MOVEMENT`.
+- **Navegador:** `frontend/e2e/attachments.spec.ts` sube un PDF a un movimiento real,
+  descarga, anula con motivo, recarga y confirma el estado persistido por API; el
+  panel se analiza con axe.
+
+### Verificación
+
+| Comando | Directorio | Resultado |
+|---|---|---|
+| `npm run lint` | `backend/` | Sin errores. |
+| `npm run typecheck` | `backend/` | Sin errores. |
+| `npm test` | `backend/` | 22 suites, 197 pruebas aprobadas. |
+| `npm run test:integration` | `backend/` | 1 suite, 33 pruebas aprobadas. |
+| `npx jest --config ./test/jest-e2e.json test/attachments.e2e-spec.ts` | `backend/` | 16/16 pruebas aprobadas. |
+| `npx prisma migrate deploy` (base vacía) | `backend/` | 4 migraciones aplicadas en orden; enum con `MOVEMENT` (log en `docs/evidencias/verify-4-backend-migrate-fresh.txt`). |
+| `npm run test:e2e` | `backend/` | 19 suites, 240 pruebas aprobadas (log en `docs/evidencias/verify-4-backend-e2e.txt`). |
+| `npm run build` / `npm run openapi:export` | `backend/` | Compilación correcta; `docs/api/openapi.yaml` con 72 rutas, 88 operaciones y 29 esquemas. |
+| `npm run lint` / `typecheck` | `frontend/` | Sin errores. |
+| `npm run test:ci` | `frontend/` | 82 archivos, 465 pruebas aprobadas. |
+| `npm run build` | `frontend/` | Producción generada (416.84 kB inicial). |
+| `npm run e2e` | `frontend/` | Suite completa: 57/57 pruebas aprobadas (log en `docs/evidencias/playwright-full-4.log.txt`). |
+
+### Pendiente
+
+- Firma electrónica, fotos capturadas desde cámara, antivirus y almacenamiento de
+  objetos siguen fuera de alcance.
+- La interfaz de la fase 4 no ofrece filtro por «con/sin adjuntos»; se valorará si
+  la operación lo pide.
+- La retención y la purga física requieren una política aprobada (D-21); no se
+  automatizan.

@@ -1,0 +1,15 @@
+
+> backend@0.0.1 test:integration
+> jest --config ./test/jest-integration.json --runInBand
+
+node.exe : Test Suites: 1 passed, 1 total
+En C:\Program Files\nodejs\npm.ps1: 29 Carácter: 3
++   & $NODE_EXE $NPM_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Test Suites: 1 passed, 1 total:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Tests:       33 passed, 33 total
+Snapshots:   0 total
+Time:        38.636 s
+Ran all test suites.

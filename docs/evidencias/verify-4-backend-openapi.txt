@@ -1,0 +1,5 @@
+
+> backend@0.0.1 openapi:export
+> nest build && node scripts/export-openapi.cjs
+
+OpenAPI generado en C:\Users\Sergio\Documents\inventario-extintores\docs\api\openapi.yaml (72 rutas)

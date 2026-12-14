@@ -321,6 +321,21 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 > `maintenance-service-attachments-page.spec.ts`. La página de detalle de
 > inspección integra el mismo panel reutilizable.
 
+### 4.7c Adjuntos de movimientos, incluida la baja (fase 4)
+
+| ID | Nivel | Acción | Resultado esperado | Requisito |
+|---|---|---|---|---|
+| T-ATT-15 | Integración | Subir un PDF a un movimiento y listarlo | 201 con `entityType = MOVEMENT`, autor y estado `ACTIVE`; clave `movement/...`; auditoría `ATTACHMENT_ADDED`; `GET` devuelve el adjunto. | D-13 / RF-MOV-16 |
+| T-ATT-16 | Integración | Descargar sin sesión y con `CONSULTA` | 401 sin sesión; 200 autenticado; `Content-Disposition`, `no-store` y contenido idéntico. | D-13 / RF-MOV-18 |
+| T-ATT-17 | Integración | Permisos y aislamiento | 403 al subir o anular sin `movements.create`; un adjunto de inspección no se alcanza por la ruta del movimiento (404); movimiento inexistente 404 `MOVEMENT_NOT_FOUND`. | D-13 / D-07 |
+| T-ATT-18 | Integración | Duplicado y límite de cinco | 409 `ATTACHMENT_DUPLICATE` y 409 `ATTACHMENT_LIMIT_REACHED`; quedan cinco activos. | D-13 |
+| T-ATT-19 | Integración | Adjuntar y anular el acta de una baja | 201 `MOVEMENT`; anulación 200 `VOIDED` con auditoría `ATTACHMENT_VOIDED`; el archivo sigue descargable. | D-13 / RF-MOV-07 |
+
+> **Implementación (fase 4A/4B):** T-ATT-15 a T-ATT-19 están cubiertos por
+> `backend/test/attachments.e2e-spec.ts`; el panel del detalle de movimiento se
+> prueba en `movement-detail-page.spec.ts` y el flujo de navegador en
+> `frontend/e2e/attachments.spec.ts`.
+
 ### 4.8 Alertas
 
 | ID | Nivel | Acción | Resultado esperado | Requisito |

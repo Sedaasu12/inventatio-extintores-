@@ -341,7 +341,7 @@ erDiagram
 | `InspectionResult` | `APROBADO`, `APROBADO_CON_OBSERVACIONES`, `RECHAZADO` | No cambia condición automáticamente. |
 | `DueDateEventType` | `EQUIPO`, `INSPECCION`, `MANTENIMIENTO`, `RECARGA`, `PRUEBA_HIDROSTATICA` | Categorías independientes. |
 | `DueDateSourceType` | `EXTINGUISHER`, `INSPECTION`, `MAINTENANCE_SERVICE` | Fuente documental. |
-| `AttachmentEntityType` | `MAINTENANCE_SERVICE`, `INSPECTION` | Alcance de adjuntos de la fase 3 (D-13); bajas y movimientos fuera. |
+| `AttachmentEntityType` | `MAINTENANCE_SERVICE`, `INSPECTION`, `MOVEMENT` | Alcance de adjuntos de las fases 3 y 4 (D-13); `MOVEMENT` cubre todos los tipos, incluida la baja. |
 | `AttachmentStatus` | `ACTIVE`, `VOIDED` | La anulación conserva el archivo y el registro. |
 | `ExternalPartyType` | `PROVEEDOR_MANTENIMIENTO`, `TALLER`, `PROVEEDOR`, `OTRO` | Catálogo. |
 
@@ -514,7 +514,7 @@ erDiagram
 
 Sin `updated_at`: es inmutable. `asset_sequence` refleja el orden de inserción; la línea de tiempo para el usuario se ordena por `moved_at` y, en empate, por `asset_sequence`. Un `AJUSTE` retroactivo puede tener una secuencia mayor pero una fecha menor; se muestra con su justificación.
 
-> **Sin flujo de aprobación (D-08b):** `requested_by`, `authorized_by`, `delivered_by` y `received_by` son **snapshots de nombre** (`VARCHAR`), no FK a `users`; la persona puede no tener cuenta. No existe tabla, estado `PENDIENTE` ni endpoint de aprobación en el MVP. `document_ref` es una referencia textual, no un archivo. Desde la fase 3 existe la tabla `attachments` para servicios de mantenimiento e inspecciones (D-13); movimientos y bajas siguen sin archivos.
+> **Sin flujo de aprobación (D-08b):** `requested_by`, `authorized_by`, `delivered_by` y `received_by` son **snapshots de nombre** (`VARCHAR`), no FK a `users`; la persona puede no tener cuenta. No existe tabla, estado `PENDIENTE` ni endpoint de aprobación en el MVP. `document_ref` es una referencia textual, no un archivo. Desde la fase 3 existe la tabla `attachments` para servicios de mantenimiento e inspecciones (D-13); desde la fase 4 también para los movimientos, incluida la baja, sin sustituir a `document_ref`.
 
 ### 4.8 `maintenance_orders`
 
@@ -596,12 +596,12 @@ Sin `updated_at`: inmutable; corrección = nueva fila.
 
 > La inspección **no** escribe `extinguishers.technical_condition` (D-28). La ficha muestra el último `result` por `inspected_at`; el cambio de condición usa el endpoint dedicado de D-27.
 
-### 4.10b `attachments` (fase 3)
+### 4.10b `attachments` (fases 3 y 4)
 
 | Columna | Tipo | Nulo | Restricción / nota |
 |---|---|---:|---|
 | `id` | `CHAR(36)` | No | PK. |
-| `entity_type` | `ENUM(AttachmentEntityType)` | No | `MAINTENANCE_SERVICE` o `INSPECTION`. |
+| `entity_type` | `ENUM(AttachmentEntityType)` | No | `MAINTENANCE_SERVICE`, `INSPECTION` o `MOVEMENT`. |
 | `entity_id` | `CHAR(36)` | No | Referencia polimórfica; integridad validada en el servicio. |
 | `file_name` | `VARCHAR(255)` | No | Nombre saneado; sin rutas ni caracteres de control. |
 | `mime_type` | `VARCHAR(100)` | No | `application/pdf`, `image/jpeg` o `image/png`, decidido por firma binaria. |
@@ -617,7 +617,7 @@ Sin `updated_at`: inmutable; corrección = nueva fila.
 
 Índices: `UNIQUE(storage_key)`, `INDEX(entity_type, entity_id, uploaded_at)`, `INDEX(checksum_sha256)`, `INDEX(status)`, `INDEX(uploaded_by_id)`, `INDEX(voided_by_id)`.
 
-> El archivo vive en `UPLOADS_DIR`, no en MySQL. La anulación no borra el archivo ni la fila y registra auditoría `ATTACHMENT_VOIDED`; la carga registra `ATTACHMENT_ADDED`. Una corrección no copia adjuntos del registro original.
+> El archivo vive en `UPLOADS_DIR`, no en MySQL. La anulación no borra el archivo ni la fila y registra auditoría `ATTACHMENT_VOIDED`; la carga registra `ATTACHMENT_ADDED`. Una corrección o un ajuste no copia adjuntos del registro original. Desde la fase 4, `entity_type` incluye `MOVEMENT` y cubre todos los tipos, incluida la baja.
 
 ### 4.11 `due_dates`
 
@@ -765,7 +765,7 @@ No se siembran valores de días por defecto. La instalación crea las filas con 
 | I-11 | `ASIGNADO` ⇒ `technical_condition <> 'NO_OPERATIVO'` (D-26b). Un equipo no operativo nunca está instalado en un área. |
 | I-12 | La fecha objetivo `EQUIPO` es la más temprana entre `manufacturer_expiry_date` y `manufacture_date + useful_life_years` cuando ambas existen; nunca se inventa una fecha (D-12). |
 | I-13 | No existe cabecera de lote: una selección múltiple en la interfaz produce un movimiento independiente por activo, cada uno con su propia transacción, secuencia y auditoría (D-25). |
-| I-14 | Un adjunto activo pertenece a un servicio de mantenimiento o a una inspección existente; `entity_type` y `entity_id` se validan en el servicio (D-13). |
+| I-14 | Un adjunto activo pertenece a un servicio de mantenimiento, una inspección o un movimiento existente; `entity_type` y `entity_id` se validan en el servicio (D-13). |
 | I-15 | Un adjunto no supera 5 MB, es PDF/JPEG/PNG por firma binaria y no repite el checksum de otro adjunto activo del mismo registro. |
 | I-16 | `status = 'VOIDED'` exige `voided_by_id`, `voided_at` y un motivo de 5–500 caracteres; el archivo y la fila se conservan. |
 

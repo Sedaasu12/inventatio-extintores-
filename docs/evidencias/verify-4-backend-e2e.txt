@@ -1,0 +1,38 @@
+
+> backend@0.0.1 test:e2e
+> jest --config ./test/jest-e2e.json
+
+node.exe : [Nest] 8724  - 13/12/2026, 10:29:47 p.┬ám.   ERROR [ApiExceptionFilter] 
+Unhandled error on POST /api/v1/extinguishers/65d53e3f-d7a3-469d-bc50-df3f3f3b2974/movements 
+(requestId=917426d5-72c1-481c-ae87-be0bc07d7b91)
+En C:\Program Files\nodejs\npm.ps1: 29 Carácter: 3
++   & $NODE_EXE $NPM_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([Nest] 872...bc07d7b91):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Error: fallo simulado
+    at Object.<anonymous> (C:\Users\Sergio\Documents\inventario-extintores\backend\test\movements.e2e-spec.ts:627:30)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+[Nest] 8724  - 13/12/2026, 10:41:39 p.┬ám.   ERROR [ApiExceptionFilter] 
+Unhandled error on POST /api/v1/extinguishers (requestId=475fbe5e-f9a7-4a96-b91f-0dff60774441)
+Error: fallo simulado de auditor├¡a
+    at Object.record 
+(C:\Users\Sergio\Documents\inventario-extintores\backend\test\extinguishers-rollback.e2e-spec.ts:34:19)
+    at ExtinguishersService.createInTransaction 
+(C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.service.ts:726:22)
+    at Proxy._transactionWithCallback (C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@prisma\cli
+ent\src\runtime\getPrismaClient.ts:722:18)
+    at ExtinguishersService.create 
+(C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.service.ts:198:19)
+    at ExtinguishersController.create 
+(C:\Users\Sergio\Documents\inventario-extintores\backend\src\modules\extinguishers\extinguishers.controller.ts:66:20)
+    at C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@nestjs\core\router\router-execution-contex
+t.js:81:62
+    at C:\Users\Sergio\Documents\inventario-extintores\backend\node_modules\@nestjs\core\router\router-proxy.js:9:17
+
+Test Suites: 19 passed, 19 total
+Tests:       240 passed, 240 total
+Snapshots:   0 total
+Time:        805.665 s, estimated 839 s
+Ran all test suites.

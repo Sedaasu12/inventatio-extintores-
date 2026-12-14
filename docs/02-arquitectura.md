@@ -76,7 +76,7 @@ Cada alerta muestra: extintor, ubicación, categoría de fecha, fecha objetivo, 
 - Transacciones al registrar movimientos.
 - Migraciones de Prisma versionadas y ejecutadas en orden.
 - Docker Compose puede ser opcional para desarrollo; el proyecto también debe documentar una instalación local de MySQL para no depender del uso de contenedores.
-- Adjuntos (fase 3): los archivos se guardan en disco local configurable con `UPLOADS_DIR`, con escritura temporal y renombrado atómico; MySQL conserva metadatos, checksum y trazabilidad. La descarga es autenticada por streaming y no hay URL pública ni borrado físico (D-13).
+- Adjuntos (fases 3 y 4): los archivos se guardan en disco local configurable con `UPLOADS_DIR`, con escritura temporal y renombrado atómico; MySQL conserva metadatos, checksum y trazabilidad. Cubren servicios de mantenimiento, inspecciones y movimientos, incluida la baja. La descarga es autenticada por streaming y no hay URL pública ni borrado físico (D-13).
 
 ## 9. Despliegue y respaldo (D-23)
 

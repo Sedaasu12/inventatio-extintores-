@@ -198,5 +198,11 @@
         </dl>
       </section>
     </div>
+
+    <app-attachment-panel
+      entityType="MOVEMENT"
+      [entityId]="item.id"
+      [canManage]="canManageAttachments()"
+    />
   }
 </section>

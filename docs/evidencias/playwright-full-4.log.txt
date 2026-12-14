@@ -1,0 +1,73 @@
+
+> frontend@0.0.0 e2e
+> playwright test
+
+node.exe : [WebServer] Prebundling has been configured but will not be used because caching has been disabled.
+En C:\Program Files\nodejs\npm.ps1: 29 Carácter: 3
++   & $NODE_EXE $NPM_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] Pre... been disabled.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Running 57 tests using 1 worker
+
+  ok  1 [chromium] ÔÇ║ e2e\acceptance.spec.ts:155:1 ÔÇ║ E2E-01.3: ALMACEN da de alta el extintor en el almac├®n (3.2s)
+  ok  2 [chromium] ÔÇ║ e2e\acceptance.spec.ts:208:1 ÔÇ║ E2E-01.4: ALMACEN visualiza la etiqueta y localiza el activo por escaneo manual (2.8s)
+  ok  3 [chromium] ÔÇ║ e2e\acceptance.spec.ts:241:1 ÔÇ║ E2E-01.5: ALMACEN registra la salida al ├írea y consulta el historial (3.1s)
+  ok  4 [chromium] ÔÇ║ e2e\acceptance.spec.ts:288:1 ÔÇ║ E2E-01.6: SEGURIDAD registra una inspecci├│n con pr├│xima fecha (2.7s)
+  ok  5 [chromium] ÔÇ║ e2e\acceptance.spec.ts:317:1 ÔÇ║ E2E-01.10: ADMIN configura el umbral y verifica la alerta POR_VENCER (2.8s)
+  ok  6 [chromium] ÔÇ║ e2e\acceptance.spec.ts:347:1 ÔÇ║ E2E-01.7: ALMACEN env├¡a a un taller interno y verifica el estado externo (2.8s)
+  ok  7 [chromium] ÔÇ║ e2e\acceptance.spec.ts:376:1 ÔÇ║ E2E-01.8: SEGURIDAD registra el servicio con certificado y pr├│xima fecha (2.8s)
+  ok  8 [chromium] ÔÇ║ e2e\acceptance.spec.ts:409:1 ÔÇ║ E2E-01.9: ALMACEN registra el retorno y cierra la orden (3.0s)
+  ok  9 [chromium] ÔÇ║ e2e\acceptance.spec.ts:451:1 ÔÇ║ E2E-01.11: SEGURIDAD da de baja y el activo sale de operativos sin perder historial (3.4s)
+  ok 10 [chromium] ÔÇ║ e2e\acceptance.spec.ts:495:1 ÔÇ║ E2E-01.12: CONSULTA no puede registrar movimientos (2.1s)
+  ok 11 [chromium] ÔÇ║ e2e\acceptance.spec.ts:531:1 ÔÇ║ E2E-01.13: ADMIN revisa la auditor├¡a del ciclo (2.5s)
+  ok 12 [chromium] ÔÇ║ e2e\admin.spec.ts:32:1 ÔÇ║ administra usuarios: filtra, crea con clave temporal y desactiva (4.9s)
+  ok 13 [chromium] ÔÇ║ e2e\admin.spec.ts:90:1 ÔÇ║ revisa la matriz de permisos y advierte el autobloqueo (3.1s)
+  ok 14 [chromium] ÔÇ║ e2e\admin.spec.ts:124:1 ÔÇ║ administra ubicaciones: crea una sede, la edita y la desactiva (4.3s)
+  ok 15 [chromium] ÔÇ║ e2e\admin.spec.ts:190:1 ÔÇ║ administra tipos de extintor: crea, edita, desactiva y reactiva (4.6s)
+  ok 16 [chromium] ÔÇ║ e2e\admin.spec.ts:270:1 ÔÇ║ administra contrapartes externas: crea, edita y desactiva (4.6s)
+  ok 17 [chromium] ÔÇ║ e2e\admin.spec.ts:350:1 ÔÇ║ consulta la auditor├¡a: filtra, abre el detalle y entra por Administraci├│n (3.6s)
+  ok 18 [chromium] ÔÇ║ e2e\alerts.spec.ts:39:1 ÔÇ║ consulta las alertas calculadas y su resumen (2.5s)
+  ok 19 [chromium] ÔÇ║ e2e\alerts.spec.ts:63:1 ÔÇ║ configura el umbral de una categor├¡a y lo conserva al recargar (2.9s)
+  ok 20 [chromium] ÔÇ║ e2e\attachments.spec.ts:157:1 ÔÇ║ sube, descarga y anula un adjunto desde la ficha de inspecci├│n (3.0s)
+  ok 21 [chromium] ÔÇ║ e2e\attachments.spec.ts:229:1 ÔÇ║ adjunta y anula la evidencia de un movimiento (3.2s)
+  ok 22 [chromium] ÔÇ║ e2e\auth.spec.ts:101:1 ÔÇ║ protege las rutas y traduce las credenciales inv├ílidas (1.9s)
+  ok 23 [chromium] ÔÇ║ e2e\auth.spec.ts:117:1 ÔÇ║ obliga a cambiar la contrase├▒a, renueva la sesi├│n y cierra sesi├│n (3.0s)
+  ok 24 [chromium] ÔÇ║ e2e\auth.spec.ts:177:1 ÔÇ║ muestra sin permiso y oculta el men├║ sin permiso (2.5s)
+  ok 25 [chromium] ÔÇ║ e2e\auth.spec.ts:203:1 ÔÇ║ es usable a 360 px, con teclado y sin violaciones WCAG AA (2.7s)
+  ok 26 [chromium] ÔÇ║ e2e\corrections.spec.ts:247:1 ÔÇ║ corrige una inspecci├│n conservando el original y bloquea una segunda correcci├│n (3.3s)
+  ok 27 [chromium] ÔÇ║ e2e\corrections.spec.ts:354:1 ÔÇ║ corrige un servicio de mantenimiento conservando el original y bloquea una segunda correcci├│n (2.9s)
+  ok 28 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:141:1 ÔÇ║ lista, filtra y limpia el inventario con paginaci├│n del servidor (2.6s)
+  ok 29 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:188:1 ÔÇ║ abre la ficha del extintor desde el listado (2.5s)
+  ok 30 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:207:1 ÔÇ║ registra un extintor desde la interfaz y muestra su ficha (2.0s)
+  ok 31 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:252:1 ÔÇ║ edita los datos t├®cnicos del extintor (1.9s)
+  ok 32 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:274:1 ÔÇ║ cambia la condici├│n t├®cnica con motivo auditado (1.8s)
+  ok 33 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:297:1 ÔÇ║ registra una salida y consulta el historial de movimientos (2.8s)
+  ok 34 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:352:1 ÔÇ║ resuelve el c├│digo escrito y abre la ficha desde el escaneo (2.4s)
+  ok 35 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:383:1 ÔÇ║ muestra la etiqueta imprimible con el QR del activo (2.2s)
+  ok 36 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:409:1 ÔÇ║ da de baja el extintor y conserva la ficha como retirada (2.3s)
+  ok 37 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:459:1 ÔÇ║ reactiva el extintor con un ajuste de colocaci├│n (2.3s)
+  ok 38 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:509:1 ÔÇ║ registra un movimiento para varios extintores seleccionados (2.7s)
+  ok 39 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:564:1 ÔÇ║ env├¡a a un taller interno, registra un servicio y cierra la orden con el retorno (4.0s)
+  ok 40 [chromium] ÔÇ║ e2e\extinguishers.spec.ts:651:1 ÔÇ║ registra una inspecci├│n con checklist y muestra la pr├│xima fecha (2.8s)
+  ok 41 [chromium] ÔÇ║ e2e\imports.spec.ts:118:1 ÔÇ║ previsualiza sin escribir y confirma la carga inicial desde un CSV (2.9s)
+  ok 42 [chromium] ÔÇ║ e2e\imports.spec.ts:193:1 ÔÇ║ rechaza un archivo con cabecera desconocida sin crear activos (1.7s)
+  ok 43 [chromium] ÔÇ║ e2e\permissions.spec.ts:165:1 ÔÇ║ E2E-03.1: CONSULTA solo lee fichas y no recibe acciones de escritura (3.5s)
+  ok 44 [chromium] ÔÇ║ e2e\permissions.spec.ts:217:1 ÔÇ║ E2E-03.2: ALMACEN no puede dar de baja, ajustar ni cambiar condici├│n (2.9s)
+  ok 45 [chromium] ÔÇ║ e2e\permissions.spec.ts:257:1 ÔÇ║ E2E-03.3: SEGURIDAD inspecciona y da de baja, pero no administra usuarios (2.3s)
+  ok 46 [chromium] ÔÇ║ e2e\permissions.spec.ts:291:1 ÔÇ║ E2E-03.4: ADMIN administra usuarios y accede a la configuraci├│n (3.2s)
+  ok 47 [chromium] ÔÇ║ e2e\permissions.spec.ts:312:1 ÔÇ║ E2E-03.5: un usuario inactivo no accede y el login no revela la causa (2.8s)
+  ok 48 [chromium] ÔÇ║ e2e\reports.spec.ts:32:1 ÔÇ║ consulta el reporte de inventario y navega entre pesta├▒as (3.8s)
+  ok 49 [chromium] ÔÇ║ e2e\reports.spec.ts:78:1 ÔÇ║ aplica un filtro de servidor en el reporte de movimientos (1.8s)
+  ok 50 [chromium] ÔÇ║ e2e\reports.spec.ts:94:1 ÔÇ║ descarga el CSV del reporte con el permiso de exportaci├│n (1.7s)
+  ok 51 [chromium] ÔÇ║ e2e\resilience.spec.ts:170:1 ÔÇ║ E2E-02.1: la c├ímara denegada deja usar la entrada manual (3.0s)
+  ok 52 [chromium] ÔÇ║ e2e\resilience.spec.ts:206:1 ÔÇ║ E2E-02.2: un c├│digo inexistente avisa y no crea nada (1.6s)
+  ok 53 [chromium] ÔÇ║ e2e\resilience.spec.ts:222:1 ÔÇ║ E2E-02.3: un origen incorrecto devuelve ORIGIN_MISMATCH sin cambios (1.2s)
+  ok 54 [chromium] ÔÇ║ e2e\resilience.spec.ts:265:1 ÔÇ║ E2E-02.3b: la interfaz muestra el conflicto de origen y no confirma (3.1s)
+  ok 55 [chromium] ÔÇ║ e2e\resilience.spec.ts:315:1 ÔÇ║ E2E-02.4: un doble clic registra un solo movimiento (2.7s)
+  ok 56 [chromium] ÔÇ║ e2e\resilience.spec.ts:334:1 ÔÇ║ E2E-02.5: la p├®rdida de red muestra error y no un ├®xito falso (2.7s)
+  ok 57 [chromium] ÔÇ║ e2e\resilience.spec.ts:360:1 ÔÇ║ E2E-02.6: un refresh inv├ílido vuelve al login sin bucle y permite entrar de nuevo (2.7s)
+
+  57 passed (3.3m)

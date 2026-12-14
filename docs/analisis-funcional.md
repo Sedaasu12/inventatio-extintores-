@@ -103,7 +103,7 @@ Los nombres definitivos y la separación exacta de permisos deben confirmarse co
 
 **Segunda fase:**
 
-- Adjuntos de servicios de mantenimiento e inspecciones (implementados en la fase 3; D-13).
+- Adjuntos de servicios de mantenimiento, inspecciones y movimientos, incluida la baja (fases 3 y 4; D-13).
 - Exportación PDF/Excel y reportes avanzados.
 - Notificaciones por correo.
 - Importación masiva de inventario existente.
@@ -404,7 +404,7 @@ El detalle completo está en:
 | Historial y auditoría | Sí | | |
 | Dashboard y reportes básicos | Sí | | |
 | Exportación CSV | Sí | | |
-| Adjuntos/firmas/fotos | Parcial: adjuntos PDF/JPG/PNG en servicios e inspecciones (fase 3, D-13) | Sí: firmas, fotos y adjuntos de movimientos/bajas | |
+| Adjuntos/firmas/fotos | Parcial: adjuntos PDF/JPG/PNG en servicios, inspecciones y movimientos, incluida la baja (fases 3 y 4, D-13) | Sí: firma electrónica y fotos capturadas desde cámara | |
 | Exportación PDF/Excel | | Sí | |
 | Correo | | Sí | |
 | Importación masiva | | Sí | |

@@ -24,7 +24,7 @@
 | Errores | `{ "error": { "code", "message", "details?", "requestId" } }`. |
 | Autorización | Permiso verificado en backend en cada endpoint. |
 | CORS | Lista blanca por variable de entorno; no `*` en producción. |
-| Tamaño de cuerpo | 1 MB por defecto; las subidas de adjuntos admiten hasta 5 MB (fase 3) con límites propios. |
+| Tamaño de cuerpo | 1 MB por defecto; las subidas de adjuntos admiten hasta 5 MB (fases 3 y 4) con límites propios. |
 
 ### 1.1 Códigos HTTP
 
@@ -561,7 +561,7 @@ Respuesta `201` con inspección y fecha objetivo actualizada; no cambia la condi
 > - **Ficha:** `GET /extinguishers/:id` incluye `lastInspection` (última inspección) y `openMaintenanceOrder` (orden activa, si existe).
 > - **Correcciones (fase 2D):** `POST /inspections/:id/corrections` crea una inspección nueva con `correctsId`; el original se conserva intacto. Reutiliza las validaciones de alta (`inspectedAt`, `inspectedOn`, `nextDueDate`, checklist e inspector) y exige `reason` (5–500 caracteres), que solo se guarda en la auditoría (`INSPECTION_CORRECTED`). El original debe existir, no estar ya corregido y el activo no debe estar dado de baja; una segunda corrección responde `409 CORRECTION_ALREADY_EXISTS` y una corrección de otra corrección también. Tras corregir se recalcula la categoría `INSPECCION` desde el último hecho no corregido, de modo que una corrección retroactiva no pisa una fecha más reciente. Las vistas `GET /inspections/:id` y `GET /inspections` exponen `correctsId` y `correctionId`.
 
-### 4.5.1 Adjuntos (fase 3)
+### 4.5.1 Adjuntos (fases 3 y 4)
 
 | Método | Ruta | Permiso | Descripción |
 |---|---|---|---|
@@ -573,6 +573,10 @@ Respuesta `201` con inspección y fecha objetivo actualizada; no cambia la condi
 | POST | `/inspections/:id/attachments` | `inspections.create` | Sube un PDF/JPG/PNG. |
 | POST | `/inspections/:id/attachments/:attachmentId/void` | `inspections.create` | Anula con motivo. |
 | GET | `/inspections/:id/attachments/:attachmentId/download` | `inspections.read` | Descarga autenticada por streaming. |
+| GET | `/movements/:id/attachments` | `movements.read` | Lista los adjuntos del movimiento, incluida la baja. |
+| POST | `/movements/:id/attachments` | `movements.create` | Sube un PDF/JPG/PNG a cualquier movimiento. |
+| POST | `/movements/:id/attachments/:attachmentId/void` | `movements.create` | Anula con motivo; conserva el archivo. |
+| GET | `/movements/:id/attachments/:attachmentId/download` | `movements.read` | Descarga autenticada por streaming. |
 
 - **Validación:** el tipo se decide por firma binaria, no por el nombre ni por el
   `Content-Type` declarado. Se admiten PDF, JPEG y PNG; máximo 5 MB por archivo y
@@ -584,18 +588,21 @@ Respuesta `201` con inspección y fecha objetivo actualizada; no cambia la condi
   registro responde `409 ATTACHMENT_DUPLICATE`; tras anular el original se puede
   volver a subir.
 - **Almacenamiento:** el archivo se guarda en `UPLOADS_DIR` con una clave opaca
-  generada por el servidor. La base conserva nombre saneado, MIME, tamaño,
-  checksum, autor, fecha y datos de anulación. La respuesta nunca expone la ruta
-  física.
+  generada por el servidor (`<entity_type>/AAAA/MM/...`). La base conserva nombre
+  saneado, MIME, tamaño, checksum, autor, fecha y datos de anulación. La respuesta
+  nunca expone la ruta física.
 - **Sin borrado físico:** anular cambia `status` a `VOIDED`, exige motivo y
   registra auditoría `ATTACHMENT_VOIDED`; la carga registra `ATTACHMENT_ADDED`.
 - **Descarga:** exige sesión y permiso del módulo, responde con
   `Content-Disposition: attachment`, `Cache-Control: no-store` y el nombre
   original saneado. Un adjunto de inspección no se alcanza por la ruta de
-  mantenimiento (`404`).
-- **Independencia:** cada registro (original o corrección) tiene sus propios
-  adjuntos; una corrección no copia archivos. El QR no contiene datos de archivos
-  ni ubicación y no concede acceso (D-13).
+  movimiento (`404`) y viceversa.
+- **Entidad inexistente:** subir o listar contra un registro que no existe responde
+  `404` con el código del módulo (`MAINTENANCE_SERVICE_NOT_FOUND`,
+  `INSPECTION_NOT_FOUND` o `MOVEMENT_NOT_FOUND`).
+- **Independencia:** cada registro (original, corrección o movimiento) tiene sus
+  propios adjuntos; una corrección o un ajuste no copia archivos. El QR no
+  contiene datos de archivos ni ubicación y no concede acceso (D-13).
 
 ### 4.6 Alertas y configuración
 
@@ -852,7 +859,7 @@ Al cambiar `usefulLifeYears`, el servidor recalcula la fecha objetivo `EQUIPO` d
 
 > **Sin flujo de aprobación (D-08b):** no existe endpoint de aprobación, estado `PENDIENTE` ni tabla de solicitudes. Quien tiene el permiso ejecuta el movimiento; `authorizedBy` registra el nombre de quien autoriza fuera del sistema. `BAJA` y `AJUSTE` siguen exigiendo permiso específico, motivo y `documentRef`; sin ellos la API responde 403 o 422.
 
-> **Sin archivos en movimientos (D-13):** las rutas de movimientos no exponen subida, descarga ni firma; la evidencia sigue siendo `documentRef` textual (máx. 100). Desde la fase 3 los adjuntos PDF/JPG/PNG existen solo para servicios de mantenimiento e inspecciones (ver §4.5.1); las bajas y los movimientos quedan fuera.
+> **Adjuntos en movimientos (D-13, fase 4):** las rutas de movimientos exponen subida, descarga y anulación de adjuntos PDF/JPG/PNG (§4.5.1). Aplican a todos los tipos, incluida la baja; el adjunto es opcional y `documentRef` (máx. 100) sigue siendo la referencia textual obligatoria donde ya lo es.
 
 ### 5.4 DTO de inspección/servicio
 

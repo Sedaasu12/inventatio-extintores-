@@ -188,6 +188,19 @@ describe('Adjuntos de mantenimiento e inspecciones (e2e)', () => {
         contentType: file.type,
       });
 
+  const uploadMovement = (
+    token: string,
+    movementId: string,
+    file: { content: Buffer; name: string; type: string },
+  ): request.Test =>
+    request(server)
+      .post(`/api/v1/movements/${movementId}/attachments`)
+      .set('Authorization', `Bearer ${token}`)
+      .attach('file', file.content, {
+        filename: file.name,
+        contentType: file.type,
+      });
+
   const pdf = (
     name = 'acta.pdf',
   ): { content: Buffer; name: string; type: string } => ({
@@ -596,5 +609,202 @@ describe('Adjuntos de mantenimiento e inspecciones (e2e)', () => {
     expect((serviceMissing.body as ErrorBody).error.code).toBe(
       'MAINTENANCE_SERVICE_NOT_FOUND',
     );
+  });
+
+  it('T-ATT-15: sube un PDF a un movimiento, lo lista y audita la carga', async () => {
+    const created = await createExtinguisher();
+    const movementId = created.movement.id;
+
+    const response = await uploadMovement(
+      adminToken,
+      movementId,
+      pdf('vale de ingreso.pdf'),
+    ).expect(201);
+    const body = response.body as AttachmentView;
+
+    expect(body.entityType).toBe('MOVEMENT');
+    expect(body.entityId).toBe(movementId);
+    expect(body.fileName).toBe('vale de ingreso.pdf');
+    expect(body.mimeType).toBe('application/pdf');
+    expect(body.status).toBe('ACTIVE');
+    expect(body.uploadedBy.id).toBe(fixtures.admin.id);
+
+    const list = await request(server)
+      .get(`/api/v1/movements/${movementId}/attachments`)
+      .set('Authorization', `Bearer ${consultaToken}`)
+      .expect(200);
+    expect((list.body as AttachmentView[]).map((row) => row.id)).toEqual([
+      body.id,
+    ]);
+
+    const row = await prisma.attachment.findUniqueOrThrow({
+      where: { id: body.id },
+    });
+    expect(row.storageKey.startsWith('movement/')).toBe(true);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: {
+        action: 'ATTACHMENT_ADDED',
+        entityId: movementId,
+      },
+    });
+    expect(audit).not.toBeNull();
+    expect(audit?.actorUserId).toBe(fixtures.admin.id);
+  });
+
+  it('T-ATT-16: descarga el adjunto de un movimiento solo con sesión', async () => {
+    const created = await createExtinguisher();
+    const movementId = created.movement.id;
+
+    const uploaded = await uploadMovement(
+      adminToken,
+      movementId,
+      pdf('guia de remisión.pdf'),
+    ).expect(201);
+    const attachment = uploaded.body as AttachmentView;
+    const url = `/api/v1/movements/${movementId}/attachments/${attachment.id}/download`;
+
+    await request(server).get(url).expect(401);
+
+    const download = await request(server)
+      .get(url)
+      .set('Authorization', `Bearer ${consultaToken}`)
+      .expect(200);
+
+    expect(download.headers['content-type']).toContain('application/pdf');
+    expect(download.headers['content-disposition']).toContain(
+      "filename*=UTF-8''guia%20de%20remisi%C3%B3n.pdf",
+    );
+    expect(download.headers['cache-control']).toContain('no-store');
+    expect(Buffer.compare(download.body as Buffer, PDF)).toBe(0);
+  });
+
+  it('T-ATT-17: exige movements.create para escribir y aísla los adjuntos por entidad', async () => {
+    const created = await createExtinguisher();
+    const movementId = created.movement.id;
+
+    await uploadMovement(
+      consultaToken,
+      movementId,
+      pdf('sin-permiso.pdf'),
+    ).expect(403);
+
+    const uploaded = await uploadMovement(
+      almacenToken,
+      movementId,
+      pdf('vale.pdf'),
+    ).expect(201);
+    const attachment = uploaded.body as AttachmentView;
+
+    await request(server)
+      .post(`/api/v1/movements/${movementId}/attachments/${attachment.id}/void`)
+      .set('Authorization', `Bearer ${consultaToken}`)
+      .send({ reason: 'No debería poder anular.' })
+      .expect(403);
+
+    // El adjunto de una inspección no se alcanza por la ruta del movimiento.
+    const inspectionId = await createInspection(created.id);
+    const inspectionUpload = await uploadInspection(
+      seguridadToken,
+      inspectionId,
+      pdf('acta de inspección.pdf'),
+    ).expect(201);
+    const inspectionAttachment = inspectionUpload.body as AttachmentView;
+
+    await request(server)
+      .get(
+        `/api/v1/movements/${movementId}/attachments/${inspectionAttachment.id}/download`,
+      )
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(404);
+
+    const missing = await request(server)
+      .get(`/api/v1/movements/${randomUUID()}/attachments`)
+      .set('Authorization', `Bearer ${consultaToken}`)
+      .expect(404);
+    expect((missing.body as ErrorBody).error.code).toBe('MOVEMENT_NOT_FOUND');
+  });
+
+  it('T-ATT-18: aplica duplicado y límite de cinco al movimiento', async () => {
+    const created = await createExtinguisher();
+    const movementId = created.movement.id;
+
+    await uploadMovement(adminToken, movementId, pdf()).expect(201);
+    const duplicate = await uploadMovement(
+      adminToken,
+      movementId,
+      pdf('copia.pdf'),
+    ).expect(409);
+    expect((duplicate.body as ErrorBody).error.code).toBe(
+      'ATTACHMENT_DUPLICATE',
+    );
+
+    for (let index = 1; index < 5; index += 1) {
+      await uploadMovement(adminToken, movementId, {
+        content: pdfWith(`movimiento-${index}`),
+        name: `evidencia-${index}.pdf`,
+        type: 'application/pdf',
+      }).expect(201);
+    }
+
+    const sixth = await uploadMovement(adminToken, movementId, {
+      content: pdfWith('movimiento-6'),
+      name: 'evidencia-6.pdf',
+      type: 'application/pdf',
+    }).expect(409);
+    expect((sixth.body as ErrorBody).error.code).toBe(
+      'ATTACHMENT_LIMIT_REACHED',
+    );
+    expect(
+      await prisma.attachment.count({
+        where: { entityId: movementId, status: 'ACTIVE' },
+      }),
+    ).toBe(5);
+  });
+
+  it('T-ATT-19: adjunta y anula el acta de una baja conservando el archivo', async () => {
+    const created = await createExtinguisher();
+
+    await request(server)
+      .post(`/api/v1/extinguishers/${created.id}/retire`)
+      .set('Authorization', `Bearer ${seguridadToken}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        movedAt: new Date().toISOString(),
+        authorizedBy: 'María López',
+        reason: 'Equipo fuera de servicio definitivo',
+        documentRef: 'ACTA-BAJA-2026-001',
+        rowVersion: created.extinguisher.rowVersion,
+      })
+      .expect(201);
+
+    const baja = await prisma.movement.findFirstOrThrow({
+      where: { extinguisherId: created.id, movementType: 'BAJA' },
+    });
+
+    const uploaded = await uploadMovement(
+      seguridadToken,
+      baja.id,
+      pdf('acta de baja.pdf'),
+    ).expect(201);
+    const attachment = uploaded.body as AttachmentView;
+    expect(attachment.entityType).toBe('MOVEMENT');
+
+    const voided = await request(server)
+      .post(`/api/v1/movements/${baja.id}/attachments/${attachment.id}/void`)
+      .set('Authorization', `Bearer ${seguridadToken}`)
+      .send({ reason: 'El acta adjunta no corresponde al equipo.' })
+      .expect(200);
+    expect((voided.body as AttachmentView).status).toBe('VOIDED');
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'ATTACHMENT_VOIDED', entityId: baja.id },
+    });
+    expect(audit).not.toBeNull();
+
+    await request(server)
+      .get(`/api/v1/movements/${baja.id}/attachments/${attachment.id}/download`)
+      .set('Authorization', `Bearer ${consultaToken}`)
+      .expect(200);
   });
 });

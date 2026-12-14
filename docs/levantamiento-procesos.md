@@ -821,9 +821,11 @@
 
 **Actualización (fase 3, 2026-12-12):** D-13 se amplía con la opción **B acotada**. Se añaden adjuntos PDF/JPG/PNG (máx. 5 MB y 5 activos) solo para servicios de mantenimiento e inspecciones, con tabla `attachments`, permisos por módulo, descarga autenticada y anulación auditada sin borrado físico. Movimientos, bajas y firma electrónica siguen fuera.
 
+**Actualización (fase 4, 2026-12-13):** D-13 se amplía a los **movimientos, incluida la baja**. El valor `MOVEMENT` de `AttachmentEntityType` reutiliza la tabla `attachments`, la validación por firma y los límites de la fase 3; escribir exige `movements.create` y leer `movements.read`. El adjunto es opcional y `document_ref` sigue siendo la referencia textual. La firma electrónica y las fotos desde cámara siguen fuera.
+
 **Decisiones afectadas:** D-13 (aprobada y ampliada), D-08b, D-18.
 
-**Documentos actualizados:** este registro (P-21, H-27), `decisiones-pendientes.md`, `reglas-de-negocio.md` (BR-051C/BR-051D), `modelo-entidad-relacion.md`, `diseno-api.md`, `plan-de-pruebas.md`, `plan-implementacion.md`, `requerimientos.md` y `analisis-funcional.md`.
+**Documentos actualizados:** este registro (P-21, H-27), `decisiones-pendientes.md`, `reglas-de-negocio.md` (BR-051C/BR-051D), `modelo-entidad-relacion.md`, `diseno-api.md`, `plan-de-pruebas.md`, `plan-implementacion.md`, `requerimientos.md` y `analisis-funcional.md`. La fase 4 actualiza además `manual-usuario.md`, `seguridad.md` y `README.md`.
 
 ---
 
@@ -1096,7 +1098,7 @@
 | H-24 | No había una regla única sobre el vencimiento del equipo: existe fecha documentada del fabricante y vida útil variable por tipo. | D-12: se registran ambas fuentes; `EQUIPO` usa la más temprana; sin datos no se inventa fecha. |
 | H-25 | No había una política de intervalos ni umbrales de “por vencer”. | D-11: solo fecha indicada, sin cálculo de intervalos y sin umbrales iniciales. |
 | H-26 | No estaba definido si las operaciones sensibles requerían aprobación de otro usuario en la aplicación. | D-08b: sin segunda aprobación; `authorized_by` es un nombre registrado y el control es RBAC + auditoría. |
-| H-27 | No estaba definido si la evidencia documental requería archivos, fotos o firmas. | D-13: solo referencia textual en el MVP; desde la fase 3, adjuntos PDF/JPG/PNG en servicios de mantenimiento e inspecciones. Sin firma electrónica ni archivos en movimientos/bajas. |
+| H-27 | No estaba definido si la evidencia documental requería archivos, fotos o firmas. | D-13: solo referencia textual en el MVP; desde la fase 3, adjuntos PDF/JPG/PNG en servicios de mantenimiento e inspecciones; desde la fase 4, también en todos los movimientos, incluida la baja. Sin firma electrónica. |
 | H-28 | No estaba definido el nivel de formato de los reportes ni si se requería PDF/Excel desde el inicio. | D-19: JSON + CSV en el MVP; PDF/Excel en fase 2, con plantillas definidas después. |
 | H-29 | No estaba definido si las alertas debían salir de la aplicación por correo, WhatsApp o SMS. | D-20: solo alertas en la aplicación; sin SMTP ni canales externos en el MVP. |
 | H-30 | No había una política de retención del historial ni de la auditoría. | D-21: conservación indefinida; sin purga, archivo ni anonimización en el MVP. |

@@ -41,7 +41,7 @@ Estado al 2026-11-14. El registro formal de aprobaciones está en §2.2 a §2.4;
 | 12 | D-24 | Inventario existente para importar | Conciliación por sede + verificación física, con dry-run. | Aprobada | Fase 4 |
 | 13 | D-15 | Zona horaria | `America/Lima`; eventos UTC, fechas calendario `DATE`. | Aprobada | Fase 1 |
 | 14 | D-16 | Unicidad del número de serie | No único; advertir y reportar duplicados. | Aprobada | Fase 4 |
-| 15 | D-13 | Adjuntos, fotos o firmas | A en el MVP; B acotada desde fase 3: PDF/JPG/PNG en servicios de mantenimiento e inspecciones, con anulación auditada. | Aprobada | Fase 3 |
+| 15 | D-13 | Adjuntos, fotos o firmas | A en el MVP; B acotada desde fase 3: PDF/JPG/PNG en servicios de mantenimiento e inspecciones; ampliada en fase 4 a todos los movimientos, incluida la baja. | Aprobada | Fases 3 y 4 |
 | 16 | D-19 | Formatos de reporte | JSON + CSV en el MVP; PDF/Excel en fase 2. | Aprobada | Fase 7 |
 | 17 | D-20 | Notificaciones | Solo alertas en la aplicación; sin correo, WhatsApp ni SMS. | Aprobada | Fase 7 |
 | 18 | D-21 | Retención del historial | Conservación indefinida en el MVP; archivo solo si una política aprobada lo exige. | Aprobada | Transversal |
@@ -129,7 +129,7 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 | D-12 | A ampliada — fecha documentada + vida útil por tipo; `EQUIPO` usa la más temprana (2026-11-12) |
 | D-11 | A + C — solo fecha indicada y sin umbral inicial (2026-11-12) |
 | D-08b | A — sin aprobación de otro usuario en la aplicación; RBAC + auditoría (2026-11-12) |
-| D-13 | A — solo referencia textual en el MVP (2026-11-13); ampliada a B acotada en la fase 3: adjuntos PDF/JPG/PNG en servicios e inspecciones (2026-12-12) |
+| D-13 | A — solo referencia textual en el MVP (2026-11-13); ampliada a B acotada en la fase 3: adjuntos PDF/JPG/PNG en servicios e inspecciones (2026-12-12); ampliada a todos los movimientos en la fase 4 (2026-12-13) |
 | D-19 | A — JSON + CSV en el MVP; PDF/Excel en fase 2 (2026-11-13) |
 | D-20 | A — solo alertas en la aplicación; sin correo, WhatsApp ni SMS (2026-11-13) |
 | D-21 | A — conservación indefinida; sin purga ni anonimización en el MVP (2026-11-13) |
@@ -517,7 +517,16 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 - El QR sigue sin contener datos de archivos ni ubicación; los adjuntos no se exponen por URL pública.
 - Respaldo: `UPLOADS_DIR` debe incluirse en la copia de seguridad junto con la base de datos (ver `docs/respaldo-y-restauracion.md`).
 
-**Bloquea:** no bloquea el MVP; los archivos quedan para fase 2. **Estado:** aprobada (A en el MVP; B acotada desde la fase 3).
+**Ampliación aprobada (2026-12-13): opción B ampliada — movimientos, incluida la baja (fase 4).**
+
+- `AttachmentEntityType` incorpora `MOVEMENT` y cubre todos los tipos de movimiento: `INGRESO`, `SALIDA`, `TRASLADO`, `RETORNO_ALMACEN`, `ENVIO_MANTENIMIENTO`, `RETORNO_MANTENIMIENTO`, `BAJA` y `AJUSTE`. La baja es un movimiento, no una entidad aparte.
+- El adjunto sigue siendo **opcional**; `document_ref` conserva su obligatoriedad donde ya existe (ingreso, envío/retorno externo, baja y ajuste) y no se sustituye por un archivo.
+- Permisos: subir y anular con `movements.create`; listar y descargar con `movements.read`. `SEGURIDAD` puede adjuntar a movimientos que no creó; la acción queda auditada con autor y fecha.
+- Sin ventana temporal para adjuntar después del hecho. Si la política exige un plazo, se aprueba como decisión aparte.
+- Se mantienen formatos, firma binaria, 5 MB, 5 activos, duplicado por checksum, almacenamiento en `UPLOADS_DIR`, descarga autenticada y anulación con motivo sin borrado físico de la fase 3.
+- Retención indefinida alineada con D-21; no hay limpieza automática de archivos.
+
+**Bloquea:** no bloquea el MVP; los archivos quedan para fase 2. **Estado:** aprobada (A en el MVP; B acotada desde la fase 3; B ampliada a movimientos desde la fase 4).
 
 ---
 
@@ -1013,7 +1022,7 @@ Todos los supuestos iniciales quedaron confirmados por una decisión aprobada; l
 | S-10 | Solo fecha indicada; sin umbral inicial (D-11). | D-11 |
 | S-11 | La inspección no cambia condición automáticamente. | D-28 |
 | S-12 | No se permite baja con orden de mantenimiento activa. | D-17 |
-| S-13 | Documentos como referencia textual en el MVP; desde la fase 3 se admiten adjuntos PDF/JPG/PNG en servicios de mantenimiento e inspecciones (D-13). | D-13 |
+| S-13 | Documentos como referencia textual en el MVP; desde la fase 3 se admiten adjuntos PDF/JPG/PNG en servicios de mantenimiento e inspecciones, y desde la fase 4 en todos los movimientos (D-13). | D-13 |
 | S-14 | 10 000 activos, 100 000 movimientos y <100 usuarios; confirmado por el propietario (D-22). | D-22 |
 | S-15 | Español (Perú) con claves de traducción preparadas; formatos locales (D-30). | D-30 |
 | S-16 | Condición técnica como enum en MVP. | D-26 |
@@ -1059,6 +1068,16 @@ servicios ni dependencias operativas en el MVP.
 | S-12E-2 | Se recomienda servir frontend y API bajo el mismo origen; si se separan, `CORS_ORIGINS` contiene solo el origen real del frontend. | D-23 / 12B |
 | S-12E-3 | La capacitación y la aceptación formal de H9 las registra el propietario; el manual de usuario es el material de apoyo y no sustituye la demostración. | H9 |
 | S-12E-4 | El manual no incluye capturas con datos reales para no exponer información; usa nombres de pantalla y ejemplos ficticios. | Protección de datos |
+
+**Supuestos de implementación de la fase 4 (adjuntos de movimientos):**
+
+| ID | Supuesto | Base |
+|---|---|---|
+| S-4-1 | El adjunto en movimientos es opcional; `document_ref` sigue siendo la referencia textual obligatoria donde ya lo es. | D-13 / D-18 |
+| S-4-2 | Se mantienen los límites de la fase 3: PDF/JPEG/PNG por firma binaria, 5 MB por archivo, 5 adjuntos activos y duplicado por checksum dentro del mismo movimiento. | D-13 |
+| S-4-3 | No hay ventana temporal para adjuntar; la auditoría registra autor, fecha y motivo de anulación. | D-13 / D-21 |
+| S-4-4 | Un ajuste o reversa no copia los adjuntos del movimiento original, igual que en las correcciones de servicios e inspecciones. | D-13 |
+| S-4-5 | Los adjuntos se conservan indefinidamente y `UPLOADS_DIR` sigue incluido en el respaldo; no se automatiza limpieza. | D-21 / D-23 |
 
 ---
 

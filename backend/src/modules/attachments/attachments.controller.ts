@@ -45,8 +45,8 @@ const uploadBody = {
 };
 
 /**
- * Adjuntos de mantenimiento e inspecciones. Cada ruta declara el permiso del
- * módulo; el servicio vuelve a comprobar que el registro exista.
+ * Adjuntos de mantenimiento, inspecciones y movimientos. Cada ruta declara el
+ * permiso del módulo; el servicio vuelve a comprobar que el registro exista.
  */
 @ApiTags('attachments')
 @ApiBearerAuth()
@@ -182,6 +182,74 @@ export class AttachmentsController {
   ) {
     return this.attachments.void(
       AttachmentEntityType.INSPECTION,
+      id,
+      attachmentId,
+      dto.reason,
+      actor,
+      this.context(request),
+    );
+  }
+
+  @Get('movements/:id/attachments')
+  @RequirePermissions('movements.read')
+  @ApiOperation({ summary: 'Lista los adjuntos de un movimiento' })
+  listMovement(@Param('id') id: string) {
+    return this.attachments.list(AttachmentEntityType.MOVEMENT, id);
+  }
+
+  @Post('movements/:id/attachments')
+  @HttpCode(201)
+  @RequirePermissions('movements.create')
+  @UseInterceptors(FileInterceptor('file', uploadOptions))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody(uploadBody)
+  @ApiOperation({
+    summary: 'Adjunta un archivo a un movimiento, incluida la baja',
+  })
+  uploadMovement(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: RequestWithId,
+  ) {
+    return this.attachments.upload(
+      AttachmentEntityType.MOVEMENT,
+      id,
+      file,
+      actor,
+      this.context(request),
+    );
+  }
+
+  @Get('movements/:id/attachments/:attachmentId/download')
+  @RequirePermissions('movements.read')
+  @ApiOperation({ summary: 'Descarga un adjunto de un movimiento' })
+  async downloadMovement(
+    @Param('id') id: string,
+    @Param('attachmentId') attachmentId: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    const result = await this.attachments.download(
+      AttachmentEntityType.MOVEMENT,
+      id,
+      attachmentId,
+    );
+    this.sendFile(response, result);
+  }
+
+  @Post('movements/:id/attachments/:attachmentId/void')
+  @HttpCode(200)
+  @RequirePermissions('movements.create')
+  @ApiOperation({ summary: 'Anula un adjunto de un movimiento sin borrarlo' })
+  voidMovement(
+    @Param('id') id: string,
+    @Param('attachmentId') attachmentId: string,
+    @Body() dto: VoidAttachmentDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: RequestWithId,
+  ) {
+    return this.attachments.void(
+      AttachmentEntityType.MOVEMENT,
       id,
       attachmentId,
       dto.reason,

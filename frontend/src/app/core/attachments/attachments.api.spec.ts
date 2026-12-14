@@ -64,12 +64,14 @@ describe('AttachmentsApi', () => {
 
     service.list('INSPECTION', 'inspection-1').subscribe();
     service.list('MAINTENANCE_SERVICE', 'service-1').subscribe();
+    service.list('MOVEMENT', 'movement-1').subscribe();
 
     expect(get).toHaveBeenNthCalledWith(1, '/inspections/inspection-1/attachments');
     expect(get).toHaveBeenNthCalledWith(
       2,
       '/maintenance-services/service-1/attachments',
     );
+    expect(get).toHaveBeenNthCalledWith(3, '/movements/movement-1/attachments');
   });
 
   it('sube el archivo como multipart al registro correcto', () => {

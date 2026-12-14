@@ -49,7 +49,8 @@ export interface AttachmentDownload {
 }
 
 /**
- * Adjuntos de servicios de mantenimiento e inspecciones (fase 3A).
+ * Adjuntos de servicios de mantenimiento, inspecciones y movimientos (fases 3A
+ * y 4A).
  *
  * - El archivo se valida por firma binaria, no por extensión ni MIME declarado.
  * - Se escribe primero en disco y luego se confirma la fila en una transacción
@@ -331,6 +332,21 @@ export class AttachmentsService {
           404,
           ErrorCodes.INSPECTION_NOT_FOUND,
           'La inspección no existe.',
+        );
+      }
+      return;
+    }
+
+    if (entityType === AttachmentEntityType.MOVEMENT) {
+      const movement = await this.prisma.movement.findUnique({
+        where: { id: entityId },
+        select: { id: true },
+      });
+      if (movement === null) {
+        throw new ApiError(
+          404,
+          ErrorCodes.MOVEMENT_NOT_FOUND,
+          'El movimiento no existe.',
         );
       }
       return;

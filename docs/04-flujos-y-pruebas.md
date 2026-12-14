@@ -58,7 +58,7 @@
 | PT-14 | Doble clic o lectura duplicada | No se crea movimiento repetido sin control. |
 | PT-15 | Cámara denegada | Se ofrece código manual/lector externo. |
 | PT-16 | Sin umbral configurado | No aparece “por vencer”; solo vencido, vigente o sin fecha (D-11). |
-| PT-17 | Intentar adjuntar un archivo a un movimiento | No existe carga de archivos en movimientos; solo se acepta referencia textual. Los adjuntos existen para servicios e inspecciones (D-13, fase 3). |
+| PT-17 | Adjuntar, descargar y anular un archivo en un movimiento (incluida la baja) | Se valida la firma, el tamaño y el límite; se exige `movements.create` para escribir y `movements.read` para leer; la anulación pide motivo y conserva el archivo (D-13, fases 3 y 4). |
 | PT-18 | Exportar un reporte a CSV | Descarga con los mismos filtros de la consulta; sin permiso, se rechaza (D-19). |
 | PT-19 | Revisar alertas vencidas | Se ven en la aplicación; no se envía correo, WhatsApp ni SMS (D-20). |
 | PT-20 | Consultar historial antiguo o auditoría | Los registros siguen completos; no existe purga ni archivo (D-21). |

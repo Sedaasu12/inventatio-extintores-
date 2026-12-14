@@ -76,7 +76,7 @@ objetos, frames ni conexiones externas. Es una excepción acotada y documentada.
 - El QR contiene solo el `asset_code`; escanearlo no concede acceso. Resolver un
   código exige autenticación, permiso y respeta el límite de consultas.
 
-### Adjuntos (fase 3)
+### Adjuntos (fases 3 y 4)
 
 - El tipo real se decide por **firma binaria**; el `Content-Type` y la extensión
   del cliente no autorizan una subida. Se rechazan archivos vacíos y mayores de
@@ -86,6 +86,9 @@ objetos, frames ni conexiones externas. Es una excepción acotada y documentada.
   `UPLOADS_DIR`.
 - La respuesta de la API nunca expone la ruta física ni el contenido en JSON; la
   descarga exige sesión, permiso del módulo y responde con `no-store`.
+- Aplica a servicios de mantenimiento, inspecciones y movimientos (incluida la
+  baja). Escribir exige el permiso del módulo y leer exige el permiso de lectura;
+  `SEGURIDAD` puede adjuntar a movimientos que no creó y la acción queda auditada.
 - No hay URL pública ni acceso por QR. Los adjuntos no se borran físicamente:
   anular cambia el estado y deja auditoría.
 

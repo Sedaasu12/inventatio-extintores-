@@ -7,6 +7,8 @@ import {
 } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { ApiClientError } from '../../../core/api/api-error';
+import { AttachmentsApi } from '../../../core/attachments/attachments.api';
+import { PermissionService } from '../../../core/permissions/permission.service';
 import { MovementsApi } from '../movements.api';
 import { Movement } from '../movements.models';
 import { MovementDetailPage } from './movement-detail-page';
@@ -47,10 +49,19 @@ class MovementsApiStub {
   get = vi.fn<(id: string) => Observable<Movement>>();
 }
 
+class AttachmentsApiStub {
+  list = vi.fn(() => of([]));
+  upload = vi.fn();
+  void = vi.fn();
+  download = vi.fn();
+  save = vi.fn();
+}
+
 function setup(
   movement: Movement = MOVEMENT,
   params: Record<string, string> = { id: 'mov-1' },
   query: Record<string, string> = {},
+  canManage = true,
 ): {
   fixture: ComponentFixture<MovementDetailPage>;
   page: MovementDetailPage;
@@ -72,6 +83,14 @@ function setup(
     providers: [
       provideRouter([]),
       { provide: MovementsApi, useValue: api },
+      { provide: AttachmentsApi, useValue: new AttachmentsApiStub() },
+      {
+        provide: PermissionService,
+        useValue: {
+          has: (permission: string) =>
+            canManage && permission === 'movements.create',
+        },
+      },
       { provide: ActivatedRoute, useValue: route },
     ],
   });
@@ -141,5 +160,21 @@ describe('MovementDetailPage', () => {
     expect(
       host.querySelector('a[href="/app/extintores/ext-1"]'),
     ).not.toBeNull();
+  });
+
+  it('muestra el panel de adjuntos con permiso de escritura', () => {
+    const { fixture, page } = setup();
+
+    expect(page.canManageAttachments()).toBe(true);
+    expect(text(fixture)).toContain('Adjuntos');
+    expect(text(fixture)).toContain('Subir adjunto');
+  });
+
+  it('deja el panel de adjuntos en solo lectura sin movements.create', () => {
+    const { fixture, page } = setup(MOVEMENT, { id: 'mov-1' }, {}, false);
+
+    expect(page.canManageAttachments()).toBe(false);
+    expect(text(fixture)).toContain('Adjuntos');
+    expect(text(fixture)).not.toContain('Subir adjunto');
   });
 });

@@ -13,9 +13,9 @@ export interface AttachmentDownload {
 }
 
 /**
- * Acceso a los adjuntos de mantenimiento e inspecciones. El servidor decide
- * qué se puede ver o modificar según el permiso de cada módulo; el cliente no
- * reutiliza una ruta de un tipo de registro para el otro.
+ * Acceso a los adjuntos de mantenimiento, inspecciones y movimientos. El
+ * servidor decide qué se puede ver o modificar según el permiso de cada módulo;
+ * el cliente no reutiliza una ruta de un tipo de registro para el otro.
  */
 @Injectable({ providedIn: 'root' })
 export class AttachmentsApi {
@@ -91,7 +91,11 @@ export class AttachmentsApi {
     entityId: string,
   ): string {
     const resource =
-      entityType === 'INSPECTION' ? 'inspections' : 'maintenance-services';
+      entityType === 'INSPECTION'
+        ? 'inspections'
+        : entityType === 'MOVEMENT'
+          ? 'movements'
+          : 'maintenance-services';
     return `/${resource}/${entityId}/attachments`;
   }
 }

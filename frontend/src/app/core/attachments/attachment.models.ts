@@ -1,8 +1,11 @@
 /**
- * Contrato de adjuntos (fase 3A/3B). Los límites son los del backend; el
- * cliente los usa para avisar antes de enviar, no para autorizar.
+ * Contrato de adjuntos (fases 3A/3B y 4A/4B). Los límites son los del backend;
+ * el cliente los usa para avisar antes de enviar, no para autorizar.
  */
-export type AttachmentEntityType = 'MAINTENANCE_SERVICE' | 'INSPECTION';
+export type AttachmentEntityType =
+  | 'MAINTENANCE_SERVICE'
+  | 'INSPECTION'
+  | 'MOVEMENT';
 
 export type AttachmentStatus = 'ACTIVE' | 'VOIDED';
 

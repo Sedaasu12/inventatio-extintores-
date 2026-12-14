@@ -335,6 +335,101 @@ paths:
       summary: Anula un adjunto de inspección sin borrarlo
       tags:
         - attachments
+  /api/v1/movements/{id}/attachments:
+    get:
+      operationId: AttachmentsController_listMovement
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista los adjuntos de un movimiento
+      tags:
+        - attachments
+    post:
+      operationId: AttachmentsController_uploadMovement
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Adjunta un archivo a un movimiento, incluida la baja
+      tags:
+        - attachments
+  /api/v1/movements/{id}/attachments/{attachmentId}/download:
+    get:
+      operationId: AttachmentsController_downloadMovement
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: attachmentId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Descarga un adjunto de un movimiento
+      tags:
+        - attachments
+  /api/v1/movements/{id}/attachments/{attachmentId}/void:
+    post:
+      operationId: AttachmentsController_voidMovement
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: attachmentId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidAttachmentDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Anula un adjunto de un movimiento sin borrarlo
+      tags:
+        - attachments
   /api/v1/users:
     get:
       operationId: UsersController_list

@@ -98,7 +98,7 @@ Nombre resultante: `site-<base>-<AAAAMMDDTHHMMSSZ>.sql.enc`.
 > procedimientos ni eventos. Si se añaden en el futuro, amplíe las banderas y los
 > privilegios del usuario de respaldo.
 
-### Adjuntos de la fase 3
+### Adjuntos de las fases 3 y 4
 
 `scripts/backup.sh` respalda la base de datos, no el directorio de archivos. Si
 `UPLOADS_DIR` contiene adjuntos, el respaldo debe incluir también ese directorio

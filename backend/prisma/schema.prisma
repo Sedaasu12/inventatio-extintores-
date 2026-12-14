@@ -115,6 +115,7 @@ enum DueDateSourceType {
 enum AttachmentEntityType {
   MAINTENANCE_SERVICE
   INSPECTION
+  MOVEMENT
 }
 
 enum AttachmentStatus {

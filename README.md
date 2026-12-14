@@ -71,6 +71,11 @@ descarga autenticada y anulación con motivo auditado, sin borrado físico. El
 alcance y las reglas están en D-13; el almacenamiento local se configura con
 `UPLOADS_DIR` y debe respaldarse junto con la base de datos.
 
+La fase 4 extiende esos adjuntos a todos los movimientos, incluida la baja, con
+los mismos límites y permisos (`movements.create` para escribir y `movements.read`
+para leer). El panel aparece en el detalle del movimiento; el adjunto sigue siendo
+opcional y `documentRef` conserva su obligatoriedad.
+
 | Componente | Tecnología |
 |---|---|
 | Frontend | Angular 21 + TypeScript |
@@ -186,7 +191,7 @@ cron/systemd, copia externa, recuperación de producción y RPO/RTO) está en
 
 ### Almacenamiento de adjuntos
 
-Los adjuntos de la fase 3 se guardan en disco, no en MySQL. Define `UPLOADS_DIR`
+Los adjuntos de las fases 3 y 4 se guardan en disco, no en MySQL. Define `UPLOADS_DIR`
 con una ruta absoluta fuera del repositorio (por ejemplo
 `/var/lib/site/uploads`); si se omite, el backend usa `uploads/` relativo a su
 directorio de trabajo. El archivo se escribe primero en un temporal y se renombra
@@ -197,8 +202,8 @@ trazabilidad de carga/anulación.
   permisos de lectura restringidos para el resto de usuarios del sistema.
 - El respaldo debe incluir `UPLOADS_DIR` además de la base de datos; un respaldo
   solo de MySQL deja los adjuntos inutilizables.
-- La descarga exige sesión con `maintenance.read` o `inspections.read`; no hay
-  URL pública ni acceso por el QR.
+- La descarga exige sesión con `maintenance.read`, `inspections.read` o
+  `movements.read`; no hay URL pública ni acceso por el QR.
 - Al anular un adjunto, el archivo permanece en disco para conservar la
   evidencia. La limpieza física, si una política aprobada la exige, se hace
   fuera de la aplicación con registro de la operación.
@@ -280,7 +285,8 @@ inactivo; `imports.spec.ts` cubre la carga inicial CSV contra la API real,
 comprueba que el dry-run no escribe y que un archivo inválido se rechaza;
 `corrections.spec.ts` corrige una inspección y un servicio, comprueba que el
 original se conserva y que una segunda corrección se bloquea; `attachments.spec.ts`
-sube, descarga y anula un adjunto de inspección con motivo auditado. Son 56 pruebas.
+sube, descarga y anula un adjunto de inspección y otro de movimiento con motivo
+auditado. Son 57 pruebas.
 axe valida WCAG 2.1/2.2 AA. En CI, el trabajo `e2e` levanta MySQL 8.4, migra, siembra, compila el
 backend, instala Chromium y ejecuta la suite; si falla, publica el reporte HTML
 como artefacto.
@@ -617,7 +623,7 @@ scripts/          Verificación, reset de base de datos y rendimiento
 - `docs/reglas-de-negocio.md` — reglas del negocio.
 - `docs/modelo-entidad-relacion.md` — modelo de datos propuesto.
 - `docs/diseno-api.md` — contratos de la API.
-- `docs/api/openapi.yaml` — contrato OpenAPI generado (61 rutas, 26 esquemas);
+- `docs/api/openapi.yaml` — contrato OpenAPI generado (72 rutas, 88 operaciones, 29 esquemas);
   regenerar con `npm run openapi:export` en `backend/`.
 - `docs/plan-implementacion.md` — fases de implementación.
 - `docs/plan-de-pruebas.md` — estrategia y casos de prueba.

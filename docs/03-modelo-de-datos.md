@@ -15,7 +15,7 @@ Este es un modelo lógico de partida. Debe revisarse antes de generar la migraci
 | `external_parties` | id, name, party_type, contact, active | Proveedores/talleres/contrapartes externas. |
 | `movements` | id, extinguisher_id, movement_type, origin_location_id, destination_location_id, external_party_id, moved_at, requested_by, authorized_by, delivered_by, received_by, reason, document_ref, notes, created_by, created_at | Historial inmutable de movimientos; responsables como snapshot de nombre y sin flujo de aprobación (D-08b). |
 | `inspections` | id, extinguisher_id, inspected_at, inspector_id, result, checklist_data, next_due_date, notes, created_by | Inspecciones y su evidencia. |
-| `attachments` | id, entity_type, entity_id, file_name, mime_type, size_bytes, checksum_sha256, storage_key, status, uploaded_by_id, uploaded_at, voided_by_id, voided_at, void_reason | Adjuntos PDF/JPG/PNG de servicios de mantenimiento e inspecciones (fase 3); sin borrado físico. |
+| `attachments` | id, entity_type, entity_id, file_name, mime_type, size_bytes, checksum_sha256, storage_key, status, uploaded_by_id, uploaded_at, voided_by_id, voided_at, void_reason | Adjuntos PDF/JPG/PNG de servicios de mantenimiento, inspecciones y movimientos, incluida la baja (fases 3 y 4); sin borrado físico. |
 | `maintenance_records` | id, extinguisher_id, service_type, performed_at, provider_id, certificate_no, result, next_due_date, cost, notes, created_by | Mantenimiento, recarga, reparación y prueba. |
 | `alert_settings` | id, event_type, days_before, enabled, scope | Parámetros de alertas configurables. |
 | `alerts` | id, extinguisher_id, event_type, target_date, alert_status, generated_at, resolved_at | Reservada para fase 2; no se usa en el MVP: las alertas se calculan desde `due_dates` (D-11). |
@@ -29,10 +29,10 @@ Este es un modelo lógico de partida. Debe revisarse antes de generar la migraci
 - Un movimiento pertenece a un extintor y referencia origen/destino cuando sea interno; si el destino es externo, referencia `external_party`.
 - Un proveedor puede ejecutar muchos servicios.
 - Un usuario puede registrar muchos movimientos, inspecciones y servicios.
-- Un adjunto referencia un servicio de mantenimiento o una inspección mediante
-  `entity_type` + `entity_id` (relación polimórfica validada en el servicio); el
-  archivo vive en `UPLOADS_DIR` y la base solo conserva la clave, el checksum y la
-  trazabilidad.
+- Un adjunto referencia un servicio de mantenimiento, una inspección o un
+  movimiento (incluida la baja) mediante `entity_type` + `entity_id` (relación
+  polimórfica validada en el servicio); el archivo vive en `UPLOADS_DIR` y la base
+  solo conserva la clave, el checksum y la trazabilidad.
 
 ## Restricciones recomendadas
 - `asset_code` único e inmutable.
@@ -41,8 +41,8 @@ Este es un modelo lógico de partida. Debe revisarse antes de generar la migraci
 - Claves foráneas y restricciones de integridad.
 - No usar borrado en cascada para historial de movimientos o servicios.
 - Si un extintor se da de baja, conservar su ficha y su historial.
-- Los adjuntos de la fase 3 se guardan en `attachments` con `storage_key` único,
-  checksum SHA-256 indexado, estado `ACTIVE`/`VOIDED` e índices por
+- Los adjuntos de las fases 3 y 4 se guardan en `attachments` con `storage_key`
+  único, checksum SHA-256 indexado, estado `ACTIVE`/`VOIDED` e índices por
   `(entity_type, entity_id, uploaded_at)`. No se borran físicamente: anular
   cambia el estado, conserva el archivo y registra auditoría (D-13).
 - No modelar tablas de notificaciones, suscripciones ni colas de envío en el MVP: las alertas son consultas calculadas y no salen de la aplicación (D-20).
