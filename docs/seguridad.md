@@ -92,6 +92,21 @@ objetos, frames ni conexiones externas. Es una excepción acotada y documentada.
 - No hay URL pública ni acceso por QR. Los adjuntos no se borran físicamente:
   anular cambia el estado y deja auditoría.
 
+### Captura de fotos desde cámara (fase 6)
+
+- La cámara solo se activa por acción explícita del usuario y solo en contexto
+  seguro; no se solicita al cargar la página ni se conserva entre pantallas.
+- La foto se reduce y se recodifica como JPEG en el navegador, lo que descarta
+  EXIF y geolocalización. No se guardan originales ni copias locales, y el
+  archivo no se persiste hasta que el usuario pulsa **Subir adjunto**.
+- La captura no concede permisos: la carga sigue exigiendo el permiso del módulo
+  y el servidor revalida firma binaria, tamaño y máximo de adjuntos activos.
+- Si el permiso de cámara se deniega, se informa al usuario y el selector de
+  archivos sigue disponible; el error de cámara no se confunde con un fallo de
+  red ni con un error de la API.
+- El video se detiene al capturar, cancelar, quitar la foto, subir o destruir el
+  panel, y no se conservan pistas activas en segundo plano.
+
 ### Notificaciones por correo (fase 5)
 
 - Todas las rutas `/notifications/email/*` exigen `alerts.settings`; escanear un

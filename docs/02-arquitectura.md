@@ -32,6 +32,7 @@ El frontend nunca se conecta directamente a MySQL. Toda operación pasa por la A
 - Registro de movimiento.
 - Ubicaciones.
 - Inspecciones y servicios técnicos.
+- Adjuntos y captura de fotos desde la cámara del navegador.
 - Alertas.
 - Reportes.
 - Administración de usuarios, catálogos y notificaciones por correo.
@@ -78,6 +79,7 @@ Cada alerta muestra: extintor, ubicación, categoría de fecha, fecha objetivo, 
 - Migraciones de Prisma versionadas y ejecutadas en orden.
 - Docker Compose puede ser opcional para desarrollo; el proyecto también debe documentar una instalación local de MySQL para no depender del uso de contenedores.
 - Adjuntos (fases 3 y 4): los archivos se guardan en disco local configurable con `UPLOADS_DIR`, con escritura temporal y renombrado atómico; MySQL conserva metadatos, checksum y trazabilidad. Cubren servicios de mantenimiento, inspecciones y movimientos, incluida la baja. La descarga es autenticada por streaming y no hay URL pública ni borrado físico (D-13).
+- Captura de fotos (fase 6): un servicio Angular encapsula `getUserMedia` y un `canvas` reduce la imagen a JPEG (lado mayor 1600 px) antes de reutilizar el endpoint de adjuntos. No hay cambios de API ni de esquema; el navegador exige contexto seguro y el servidor sigue validando firma, tamaño y permisos (D-13).
 - Correo (fase 5): `@nestjs/schedule` comprueba cada minuto la hora local `America/Lima`; la ejecución es idempotente por día y la cola `email_outbox` tiene clave única por día y destinatario. En desarrollo y pruebas el transporte es en memoria; en producción se exige SMTP por variables de entorno. La configuración es un singleton desactivado por defecto (D-20 / S-5-3).
 
 ## 9. Despliegue y respaldo (D-23)

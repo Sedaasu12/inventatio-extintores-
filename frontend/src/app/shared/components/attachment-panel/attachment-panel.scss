@@ -142,3 +142,53 @@
 .attachments__upload > .site-button {
   align-self: flex-start;
 }
+
+.attachments__camera {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.attachments__camera-start,
+.attachments__camera-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.attachments__camera-start .attachments__field-hint {
+  margin: 0;
+}
+
+.attachments__camera-video {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--site-radius);
+  background: #000;
+  object-fit: cover;
+}
+
+.attachments__camera-video--hidden {
+  display: none;
+}
+
+.attachments__photo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.attachments__photo-image {
+  width: 100%;
+  max-width: 220px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+
+.attachments__photo-caption {
+  display: flex;
+  gap: 0.5rem;
+}

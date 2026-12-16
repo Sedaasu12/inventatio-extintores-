@@ -9,6 +9,10 @@ import {
 } from '../../../core/attachments/attachment.models';
 import { AttachmentsApi } from '../../../core/attachments/attachments.api';
 import { AttachmentPanelComponent } from './attachment-panel';
+import {
+  CameraCaptureError,
+  CameraCaptureService,
+} from '../../../core/camera/camera-capture.service';
 
 const ATTACHMENT: AttachmentView = {
   id: 'attachment-1',
@@ -44,6 +48,26 @@ class AttachmentsApiStub {
   save = vi.fn(() => of(undefined));
 }
 
+const PHOTO = new File(['jpeg'], 'foto-20261215-090507.jpg', {
+  type: 'image/jpeg',
+});
+const STREAM = { id: 'stream' } as unknown as MediaStream;
+
+class CameraServiceStub {
+  supported = false;
+  stream: MediaStream = STREAM;
+  photo: File = PHOTO;
+  failure: unknown = null;
+  isSupported = vi.fn(() => this.supported);
+  start = vi.fn((): Promise<MediaStream> =>
+    this.failure === null
+      ? Promise.resolve(this.stream)
+      : Promise.reject(this.failure),
+  );
+  stop = vi.fn<(stream: MediaStream | null) => void>();
+  capture = vi.fn((): Promise<File> => Promise.resolve(this.photo));
+}
+
 function selectFile(file: File | null): Event {
   return {
     target: { files: { item: () => file }, value: '' },
@@ -53,17 +77,23 @@ function selectFile(file: File | null): Event {
 function setup(options: {
   rows?: AttachmentView[];
   canManage?: boolean;
+  camera?: CameraServiceStub;
 } = {}): {
   fixture: ComponentFixture<AttachmentPanelComponent>;
   page: AttachmentPanelComponent;
   api: AttachmentsApiStub;
+  camera: CameraServiceStub;
 } {
   const api = new AttachmentsApiStub();
   api.list.mockReturnValue(of(options.rows ?? [ATTACHMENT]));
+  const camera = options.camera ?? new CameraServiceStub();
 
   TestBed.configureTestingModule({
     imports: [AttachmentPanelComponent],
-    providers: [{ provide: AttachmentsApi, useValue: api }],
+    providers: [
+      { provide: AttachmentsApi, useValue: api },
+      { provide: CameraCaptureService, useValue: camera },
+    ],
   });
 
   const fixture = TestBed.createComponent(AttachmentPanelComponent);
@@ -72,7 +102,7 @@ function setup(options: {
   fixture.componentRef.setInput('canManage', options.canManage ?? true);
   fixture.detectChanges();
 
-  return { fixture, page: fixture.componentInstance, api };
+  return { fixture, page: fixture.componentInstance, api, camera };
 }
 
 function text(fixture: ComponentFixture<AttachmentPanelComponent>): string {
@@ -80,6 +110,16 @@ function text(fixture: ComponentFixture<AttachmentPanelComponent>): string {
 }
 
 describe('AttachmentPanelComponent', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    URL.createObjectURL = vi.fn(() => 'blob:photo');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('lista los adjuntos con su autor, tamaño y estado', () => {
     const { fixture } = setup();
 
@@ -265,5 +305,104 @@ describe('AttachmentPanelComponent', () => {
     expect(text(fixture)).toContain(
       'No tienes permiso para realizar esta acción.',
     );
+  });
+
+  describe('captura con cámara', () => {
+    it('oculta la acción cuando el navegador no la admite', () => {
+      const { fixture, camera } = setup();
+
+      expect(camera.isSupported).toHaveBeenCalled();
+      expect(text(fixture)).not.toContain('Tomar foto');
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('video'),
+      ).toBeNull();
+    });
+
+    it('muestra la acción cuando la cámara está disponible', () => {
+      const camera = new CameraServiceStub();
+      camera.supported = true;
+
+      const { fixture } = setup({ camera });
+
+      expect(text(fixture)).toContain('Tomar foto');
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('video'),
+      ).not.toBeNull();
+    });
+
+    it('captura, previsualiza y sube la foto por el endpoint existente', async () => {
+      const camera = new CameraServiceStub();
+      camera.supported = true;
+      const { fixture, page, api } = setup({ camera, rows: [] });
+      api.upload.mockReturnValue(
+        of({
+          ...ATTACHMENT,
+          fileName: PHOTO.name,
+          mimeType: 'image/jpeg',
+        }),
+      );
+
+      await page.startCamera();
+      fixture.detectChanges();
+
+      expect(camera.isSupported).toHaveBeenCalled();
+      expect(camera.start).toHaveBeenCalledOnce();
+      expect(page.cameraState()).toBe('active');
+
+      await page.capturePhoto();
+      fixture.detectChanges();
+
+      expect(camera.capture).toHaveBeenCalledOnce();
+      expect(page.selectedFile()).toBe(PHOTO);
+      expect(page.previewUrl()).toBe('blob:photo');
+      expect(camera.stop).toHaveBeenCalledWith(STREAM);
+      expect(text(fixture)).toContain('Foto capturada. Revise la vista previa.');
+
+      page.upload();
+      fixture.detectChanges();
+
+      expect(api.upload).toHaveBeenCalledWith(
+        'INSPECTION',
+        'inspection-1',
+        PHOTO,
+      );
+      expect(page.selectedFile()).toBeNull();
+      expect(page.previewUrl()).toBeNull();
+      expect(text(fixture)).toContain('Adjunto agregado.');
+    });
+
+    it('mantiene el selector de archivos y explica el permiso denegado', async () => {
+      const camera = new CameraServiceStub();
+      camera.supported = true;
+      camera.failure = new CameraCaptureError('denied', 'NotAllowedError');
+      const { fixture, page } = setup({ camera });
+
+      await page.startCamera();
+      fixture.detectChanges();
+
+      expect(page.cameraState()).toBe('error');
+      expect(page.cameraError()).toContain('No se pudo acceder a la cámara');
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('#attachment-file'),
+      ).not.toBeNull();
+      expect(text(fixture)).toContain('Tomar foto');
+    });
+
+    it('detiene la cámara al cancelar y al destruir el panel', async () => {
+      const camera = new CameraServiceStub();
+      camera.supported = true;
+      const { fixture, page } = setup({ camera });
+
+      await page.startCamera();
+      page.cancelCamera();
+
+      expect(camera.stop).toHaveBeenCalledWith(STREAM);
+      expect(page.cameraState()).toBe('idle');
+
+      await page.startCamera();
+      fixture.destroy();
+
+      expect(camera.stop).toHaveBeenCalledTimes(2);
+    });
   });
 });

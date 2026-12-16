@@ -267,6 +267,26 @@ binaria opcional. Abra el detalle del movimiento (historial del activo o
 - El adjunto es opcional: la referencia documental (`documentRef`) sigue siendo
   obligatoria donde ya lo es (ingreso, mantenimiento externo, baja y ajuste).
 
+### 8.8 Capturar una foto con la cámara
+
+Desde la fase 6, el panel **Adjuntos** permite fotografiar la evidencia con la
+cámara del dispositivo, sin salir de la aplicación.
+
+1. Abra el panel **Adjuntos** del servicio, la inspección o el movimiento.
+2. Pulse **Tomar foto** y permita el acceso a la cámara cuando el navegador lo
+   pida. La acción solo aparece en navegadores compatibles y en conexión segura
+   (HTTPS o `localhost`).
+3. Encuadre el documento y pulse **Capturar foto**. La imagen se reduce y se
+   convierte a JPG; verá una vista previa antes de enviarla.
+4. Si la foto no sirve, pulse **Repetir foto**. Para descartarla, **Quitar**.
+5. Pulse **Subir adjunto**. La foto pasa a la lista con su autor, fecha y tamaño.
+
+La foto es un adjunto normal: cuenta para el máximo de cinco activos, se descarga
+con sesión y se anula con motivo. La aplicación no guarda la foto en el teléfono,
+no conserva la cámara encendida y descarta los metadatos de geolocalización al
+reducir la imagen. Si la cámara no está disponible, use **Agregar adjunto** para
+escoger un archivo PDF, JPG o PNG.
+
 ## 9. Mantenimiento
 
 Requiere `maintenance.manage` (`ADMIN`, `ALMACEN`, `SEGURIDAD` para consultar y
@@ -287,8 +307,9 @@ operar según la matriz).
    ejecutor no cambian. No se puede corregir dos veces el mismo servicio.
 5. **Adjuntar evidencia:** en la orden, use **Adjuntos** en el servicio para
    abrir su panel. Se admiten PDF, JPG y PNG de hasta 5 MB, con un máximo de cinco
-   adjuntos activos por servicio. La descarga exige sesión. **Anular** pide un
-   motivo y conserva el archivo y el registro para auditoría; no hay borrado
+   adjuntos activos por servicio. También puede usar **Tomar foto** si el
+   dispositivo tiene cámara (ver 8.8). La descarga exige sesión. **Anular** pide
+   un motivo y conserva el archivo y el registro para auditoría; no hay borrado
    físico.
 
 Las fechas de mantenimiento y recarga son independientes de la fecha del equipo y
@@ -307,7 +328,8 @@ Requiere `inspections.create` (`ADMIN` o `SEGURIDAD`).
    enlazada; la original se conserva y no puede corregirse dos veces.
 5. **Adjuntos:** el detalle incluye el panel **Adjuntos**. Los límites y reglas
    son los mismos que en mantenimiento; la corrección de una inspección no copia
-   los adjuntos del registro original.
+   los adjuntos del registro original. También puede capturar la evidencia con
+   **Tomar foto** (ver 8.8).
 
 Una inspección no cambia automáticamente la condición técnica: si corresponde un
 cambio, regístrelo por separado con su motivo. El sistema no deduce resultados ni

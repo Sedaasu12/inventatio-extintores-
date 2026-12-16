@@ -385,6 +385,20 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-MAIL-14 | E2E navegador | Activar, guardar, enviar prueba y ejecutar | La pantalla refleja el resultado y la cola sin exponer datos sensibles. | D-20 / D-33 |
 | T-MAIL-15 | Integración | Validar la configuración | Rechaza `sendHour=24` y `sendMinute=60` sin guardar cambios. | D-20 / S-5-2 |
 
+### 4.8c Captura de fotos desde cámara (fase 6)
+
+| ID | Nivel | Acción | Resultado esperado | Requisito |
+|---|---|---|---|---|
+| T-CAM-01 | Unitario | Consultar soporte de cámara | Sin `getUserMedia` o con contexto inseguro devuelve `false`; con ambos devuelve `true`. | S-6-1 |
+| T-CAM-02 | Unitario | Iniciar cámara | Pide `facingMode` trasero y `audio: false`; permiso denegado → `denied`; sin dispositivo u ocupada → `unavailable`. | S-6-1 |
+| T-CAM-03 | Unitario | Detener la pista | Detiene todas las pistas; `null` y una segunda llamada no fallan. | S-6-1 |
+| T-CAM-04 | Unitario | Codificar el fotograma | Lado mayor 1600 px, tipo `image/jpeg`, nombre `foto-AAAAMMDD-HHmmss.jpg`; una imagen menor no se amplía. | S-6-2 / S-6-4 |
+| T-CAM-05 | Unitario | Fotograma que supera 5 MB | Baja la calidad y luego la escala hasta caber; si ninguna combinación cabe, responde `tooLarge`. | S-6-2 |
+| T-CAM-06 | Componente | Panel sin soporte o con permiso denegado | La acción **Tomar foto** se oculta sin soporte; con denegación muestra el error y mantiene el selector de archivos. | S-6-1 |
+| T-CAM-07 | Componente | Capturar, previsualizar y subir | La foto queda seleccionada, se previsualiza, se sube por el endpoint de adjuntos y la cámara se detiene. | S-6-2 / D-13 |
+| T-CAM-08 | Componente | Cancelar o destruir el panel | No queda ninguna pista activa; no se solicita la cámara al cargar. | S-6-1 |
+| T-CAM-09 | E2E navegador | Capturar con cámara simulada, subir y verificar | El adjunto queda `image/jpeg` activo con nombre generado; axe sin infracciones y el flujo existente sigue pasando. | S-6-2 / D-13 |
+
 ### 4.9 Dashboard, reportes y auditoría
 
 | ID | Nivel | Acción | Resultado esperado | Requisito |

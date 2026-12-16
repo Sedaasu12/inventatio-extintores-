@@ -82,6 +82,12 @@ envío por persona y día, cola persistente y configuración desactivada por def
 En desarrollo y pruebas el correo se simula en memoria; en producción se configura
 SMTP con las variables `MAIL_*` (ver `.env.production.example`).
 
+La fase 6 añade **Tomar foto** al panel de adjuntos: la cámara del navegador
+captura la evidencia, la imagen se reduce a JPEG (máximo 1600 px de lado mayor) y
+se sube por el mismo endpoint de adjuntos. No cambia el esquema ni los permisos;
+el selector de archivos sigue disponible como alternativa y la cámara solo
+funciona en contexto seguro.
+
 | Componente | Tecnología |
 |---|---|
 | Frontend | Angular 21 + TypeScript |

@@ -528,7 +528,29 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 - Se mantienen formatos, firma binaria, 5 MB, 5 activos, duplicado por checksum, almacenamiento en `UPLOADS_DIR`, descarga autenticada y anulación con motivo sin borrado físico de la fase 3.
 - Retención indefinida alineada con D-21; no hay limpieza automática de archivos.
 
-**Bloquea:** no bloquea el MVP; los archivos quedan para fase 2. **Estado:** aprobada (A en el MVP; B acotada desde la fase 3; B ampliada a movimientos desde la fase 4).
+**Ampliación técnica (2026-12-15): captura desde cámara (fase 6).**
+
+- La cámara del navegador es un **medio de captura del adjunto existente**; no
+  crea un tipo de evidencia, permiso, tabla ni endpoint nuevos.
+- Se usa `getUserMedia` con cámara trasera preferida y solo en contexto seguro
+  (HTTPS o `localhost`). El selector de archivos sigue disponible como
+  alternativa y nunca se oculta por completo.
+- La foto se reduce a un lado mayor de 1600 px, se recodifica como JPEG con
+  calidad descendente y, si aún supera los 5 MB, se reduce la escala. Si ninguna
+  combinación cabe, se rechaza y se ofrece el selector.
+- La recodificación en `canvas` descarta los metadatos EXIF, incluida la
+  geolocalización. No se guardan originales, miniaturas ni copias locales: la
+  foto vive en memoria hasta subirse.
+- El nombre lo genera la aplicación (`foto-AAAAMMDD-HHmmss.jpg`); el usuario
+  puede repetir la captura antes de subir, pero no editarla, recortarla ni
+  anotarla.
+- La cámara no se solicita al cargar la página ni queda activa en segundo plano:
+  la pista se detiene al capturar, cancelar, quitar la foto, subir o salir del
+  panel.
+- Se mantienen íntegras las reglas anteriores: firma binaria, 5 MB, 5 adjuntos
+  activos, checksum, permisos, descarga autenticada y anulación con motivo.
+
+**Bloquea:** no bloquea el MVP; los archivos quedan para fase 2. **Estado:** aprobada (A en el MVP; B acotada desde la fase 3; B ampliada a movimientos desde la fase 4; captura desde cámara desde la fase 6).
 
 ---
 
@@ -1130,6 +1152,17 @@ servicios ni dependencias operativas en el MVP.
 | S-5-4 | El correo incluye como máximo 200 ítems detallados y el total; el resto se resume con un enlace. No se envían series, documentos, ubicaciones ni terceros. | D-20 / D-33 |
 | S-5-5 | La fase 5 no incluye correo inmediato por movimiento, WhatsApp/SMS, suscripciones individuales ni recuperación de contraseña por correo. | D-20 |
 | S-5-6 | Se auditan cambios de configuración, ejecuciones manuales/programadas y envíos de prueba **sin guardar el cuerpo**; se conserva el resultado y el error acotado. Retención indefinida (D-21). | D-21 |
+
+**Supuestos de implementación de la fase 6 (captura de fotos desde cámara):**
+
+| ID | Supuesto | Base |
+|---|---|---|
+| S-6-1 | La captura usa la cámara del navegador (`getUserMedia`); no se incorpora app nativa ni SDK de cámara. Sin soporte o fuera de contexto seguro se oculta la acción y queda el selector de archivos. | D-13 / RF-21 |
+| S-6-2 | La foto se recodifica en el cliente como JPEG (lado mayor 1600 px, calidad 0,85→0,4 y escala 1→0,6) para acercarse al límite de 5 MB; el servidor vuelve a validar firma, tamaño y permisos. | D-13 |
+| S-6-3 | La recodificación en `canvas` elimina EXIF/GPS; no se implementa borrado de metadatos en servidor ni almacenamiento del original. | D-13 / privacidad |
+| S-6-4 | El archivo se nombra `foto-AAAAMMDD-HHmmss.jpg`; no se permite renombrar, recortar ni editar la imagen antes de subir. | D-13 |
+| S-6-5 | La cámara solo produce imágenes JPEG; los PDF siguen entrando por el selector. No se captura video ni audio. | D-13 |
+| S-6-6 | No hay auditoría nueva: la carga, la descarga y la anulación conservan los eventos y permisos de los adjuntos. | D-13 |
 
 ---
 

@@ -192,6 +192,105 @@
             </p>
           </div>
 
+          @if (cameraSupported()) {
+            <div class="attachments__camera">
+              @if (showCameraStart()) {
+                <div class="attachments__camera-start">
+                  <button
+                    type="button"
+                    class="site-button site-button--secondary"
+                    [disabled]="uploading()"
+                    (click)="startCamera()"
+                  >
+                    {{ 'attachments.camera.start' | t }}
+                  </button>
+                  <p class="attachments__field-hint">
+                    {{ 'attachments.camera.startHint' | t }}
+                  </p>
+                </div>
+              }
+
+              @if (cameraState() === 'starting') {
+                <p class="attachments__field-hint" role="status">
+                  {{ 'attachments.camera.starting' | t }}
+                </p>
+              }
+
+              <video
+                #cameraVideo
+                class="attachments__camera-video"
+                [class.attachments__camera-video--hidden]="
+                  cameraState() !== 'active' &&
+                  cameraState() !== 'capturing'
+                "
+                [attr.aria-label]="'attachments.camera.videoLabel' | t"
+                autoplay
+                muted
+                playsinline
+                (loadeddata)="onVideoReady()"
+              ></video>
+
+              @if (
+                cameraState() === 'active' || cameraState() === 'capturing'
+              ) {
+                <p class="attachments__field-hint">
+                  {{ 'attachments.camera.active' | t }}
+                </p>
+                <div class="attachments__camera-actions">
+                  <button
+                    type="button"
+                    class="site-button"
+                    [disabled]="
+                      cameraState() === 'capturing' || !videoReady()
+                    "
+                    (click)="capturePhoto()"
+                  >
+                    {{
+                      (cameraState() === 'capturing'
+                        ? 'attachments.camera.capturing'
+                        : 'attachments.camera.capture'
+                      ) | t
+                    }}
+                  </button>
+                  <button
+                    type="button"
+                    class="site-button site-button--secondary"
+                    [disabled]="cameraState() === 'capturing'"
+                    (click)="cancelCamera()"
+                  >
+                    {{ 'attachments.camera.cancel' | t }}
+                  </button>
+                </div>
+              }
+
+              @if (cameraError(); as message) {
+                <p class="attachments__field-error" role="alert">
+                  {{ message }}
+                </p>
+              }
+            </div>
+          }
+
+          @if (previewUrl(); as url) {
+            <figure class="attachments__photo">
+              <img
+                class="attachments__photo-image"
+                [src]="url"
+                [alt]="'attachments.camera.previewAlt' | t"
+              />
+              <figcaption class="attachments__photo-caption">
+                <button
+                  type="button"
+                  class="site-button site-button--secondary"
+                  [disabled]="uploading()"
+                  (click)="retakePhoto()"
+                >
+                  {{ 'attachments.camera.retake' | t }}
+                </button>
+              </figcaption>
+            </figure>
+          }
+
           @if (selectedFile(); as file) {
             <p class="attachments__selected">
               {{ 'attachments.upload.selected' | t }}:

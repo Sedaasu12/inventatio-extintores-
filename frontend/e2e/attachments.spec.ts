@@ -10,6 +10,8 @@ import {
 
 test.describe.configure({ mode: 'serial' });
 
+test.use({ permissions: ['camera'] });
+
 const runId = Date.now().toString(36);
 const serial = `ATT-${runId}`;
 const futureYear = new Date().getFullYear() + 2;
@@ -286,4 +288,56 @@ test('adjunta y anula la evidencia de un movimiento', async ({
   expect(rows[0]?.entityType).toBe('MOVEMENT');
   expect(rows[0]?.status).toBe('VOIDED');
   expect(rows[0]?.voidReason).toBe('El vale no corresponde al movimiento.');
+});
+
+test('captura una foto con la cámara y la sube como evidencia', async ({
+  page,
+  request,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto(`/app/inspecciones/${inspectionId}`);
+
+  await expect(
+    page.getByRole('heading', { name: 'Adjuntos', level: 2 }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Tomar foto' }).click();
+  await expect(
+    page.getByText(
+      'Cámara activa. Encuadre el documento y capture la foto.',
+    ),
+  ).toBeVisible();
+
+  const capture = page.getByRole('button', { name: 'Capturar foto' });
+  await expect(capture).toBeEnabled({ timeout: 15_000 });
+  await capture.click();
+
+  await expect(
+    page.getByText('Foto capturada. Revise la vista previa.'),
+  ).toBeVisible();
+  await expect(
+    page.getByAltText('Vista previa de la foto capturada'),
+  ).toBeVisible();
+
+  await expectNoA11yViolations(page);
+
+  await page.getByRole('button', { name: 'Subir adjunto' }).click();
+  await expect(page.getByText('Adjunto agregado.')).toBeVisible();
+  await expect(page.getByText('1 de 5 adjuntos activos.')).toBeVisible();
+
+  const list = await request.get(
+    `${API_URL}/inspections/${inspectionId}/attachments`,
+    { headers: bearer(adminToken) },
+  );
+  expect(list.status()).toBe(200);
+  const rows = (await list.json()) as Array<{
+    fileName: string;
+    mimeType: string;
+    status: string;
+  }>;
+  const photo = rows.find(
+    (row) => row.mimeType === 'image/jpeg' && row.status === 'ACTIVE',
+  );
+  expect(photo, 'la foto debe quedar como adjunto JPEG activo').toBeDefined();
+  expect(photo!.fileName).toMatch(/^foto-\d{8}-\d{6}\.jpg$/);
 });

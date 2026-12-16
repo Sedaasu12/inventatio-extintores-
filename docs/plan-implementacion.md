@@ -3011,3 +3011,118 @@ cierre documental/E2E (5C).
   el borrador de este plan; las rutas existentes usan `admin`.
 - **Verificación:** resultados en `docs/evidencias/fase-5.md`; pruebas
   T-MAIL-01..15 en `docs/plan-de-pruebas.md` §4.8b.
+
+---
+
+## 28. Sexta fase - captura de fotos desde cámara en adjuntos (6A y 6B)
+
+**Objetivo:** permitir que la evidencia fotográfica de inspecciones, servicios de
+mantenimiento y movimientos se capture con la cámara del dispositivo desde la
+propia aplicación, sin abrir la galería ni depender de una app nativa. Se
+implementa en dos entregas: componente y pruebas unitarias (6A) y E2E,
+documentación y evidencia (6B).
+
+### Decisiones aplicadas
+
+- **D-13 ampliada (2026-12-15, ampliación técnica):** la cámara es un medio de
+  captura del adjunto existente, no un tipo nuevo de evidencia. No se agregan
+  endpoints, permisos, tablas, columnas ni reglas de negocio: se reutilizan
+  `POST /{recurso}/:id/attachments`, los límites de 5 MB y 5 activos, la
+  detección por firma binaria, el checksum y la anulación con motivo.
+- **Supuestos S-6-1..S-6-6:** captura en el navegador con `getUserMedia`,
+  re-codificación a JPEG en el cliente, nombre generado por la aplicación, sin
+  anotaciones ni recortes, cámara disponible solo para imágenes y fallback
+  permanente al selector de archivos.
+
+### Implementación 6A - componente, servicio y pruebas unitarias
+
+- **Servicio:** `CameraCaptureService` encapsula `getUserMedia` (cámara
+  trasera preferida, sin audio), la detención de pistas y la codificación.
+  Distingue `unsupported`, `denied`, `unavailable`, `tooLarge` y `error` para
+  que la interfaz explique qué hacer.
+- **Codificación:** la imagen se dibuja en un `canvas` con lado mayor máximo de
+  1600 px y se codifica como JPEG con calidad descendente; si aún supera los
+  5 MB se reduce la escala. El resultado es un `File` `image/jpeg` con nombre
+  `foto-AAAAMMDD-HHmmss.jpg`. La re-codificación descarta los metadatos EXIF,
+  incluida la geolocalización.
+- **Interfaz:** el panel de adjuntos existente gana la acción **Tomar foto**
+  cuando el navegador la admite. Muestra vista previa en vivo, estado
+  anunciado, **Capturar foto**, **Cancelar cámara**, **Repetir foto** y la
+  miniatura de la foto capturada antes de subirla. El selector de archivos
+  sigue visible y operativo en todo momento.
+- **Ciclo de vida:** el flujo de la cámara se detiene al capturar, cancelar,
+  quitar la foto, subir o destruir el componente; no se solicita la cámara al
+  cargar la página ni se conserva la vista previa en memoria.
+- **Accesibilidad:** etiquetas explícitas, `aria-label` en el video, mensajes
+  `role="status"`/`role="alert"`, botones deshabilitados mientras se procesa y
+  foco devuelto al botón de inicio al cancelar.
+- **Sin backend:** no hay migración ni cambios de API; el servidor sigue
+  validando firma binaria, tamaño y permisos.
+
+### Implementación 6B - E2E, documentación y cierre
+
+- **E2E:** Chromium con dispositivo de cámara simulado (`--use-fake-device-for-
+  media-stream`, `--use-fake-ui-for-media-stream` y permiso `camera`) captura
+  una foto real del flujo, la sube y comprueba por API que quedó como
+  `image/jpeg`. Una segunda prueba sin cámara verifica que el selector de
+  archivos sigue disponible.
+- **Documentación:** manual de usuario, requerimientos, matriz de pruebas,
+  decisiones y evidencia de la fase.
+- **Evidencia:** `docs/evidencias/fase-6.md` con comandos y resultados reales.
+
+### Archivos previstos
+
+| Archivo | Cambio |
+|---|---|
+| `frontend/src/app/core/camera/camera-capture.service.ts` | Acceso a cámara, codificación JPEG y errores tipados. |
+| `frontend/src/app/core/camera/photo.ts` | Cálculo de escala, nombre y límites de la foto. |
+| `frontend/src/app/core/camera/*.spec.ts` | Pruebas unitarias del servicio y de los ayudantes. |
+| `frontend/src/app/shared/components/attachment-panel/*` | Acción de cámara, vista previa y estados. |
+| `frontend/src/app/core/i18n/es-PE.ts` | Claves de cámara y errores. |
+| `frontend/src/app/shared/components/attachment-panel/attachment-panel.spec.ts` | Flujo de captura, permisos y fallback. |
+| `frontend/e2e/attachments.spec.ts` | Captura real con cámara simulada y subida. |
+| `frontend/playwright.config.ts` | Argumentos de cámara simulada. |
+| `docs/*` | Decisiones, plan, pruebas, requerimientos y manual. |
+
+### Criterios de aceptación
+
+1. La acción **Tomar foto** solo aparece si `getUserMedia` existe y el contexto
+   es seguro; si no, el selector de archivos sigue siendo la vía de carga.
+2. Una foto capturada se envía por el endpoint de adjuntos existente, respeta
+   el máximo de 5 MB y 5 activos, y el servidor la registra como `image/jpeg`.
+3. El permiso denegado, la ausencia de cámara y un error de codificación se
+   explican en español y nunca se presentan como éxito.
+4. La pista de cámara se detiene en todos los caminos y no queda activa al
+   salir del panel ni después de subir.
+5. La captura no modifica reglas, permisos, auditoría ni datos del extintor.
+6. La pantalla conserva accesibilidad: etiquetas, estados anunciados, foco y
+   contraste; la suite axe del flujo sigue sin infracciones.
+7. Lint, typecheck, pruebas unitarias, E2E y build se ejecutan y se registran en
+   la evidencia de la fase.
+
+### Pendiente
+
+- Firma electrónica, anotaciones sobre la foto, recorte/rotación manual y
+  almacenamiento en la nube siguen fuera de esta fase.
+- La calidad y el tamaño final dependen de la cámara y del navegador del
+  dispositivo; la validación definitiva requiere una prueba manual en el
+  equipo de campo.
+- La captura directa desde la app no sustituye el escaneo QR ni la lectura del
+  lector USB; son flujos independientes.
+
+### Resultado (2026-12-15)
+
+- **Entregado:** 6A (servicio de cámara, codificación JPEG, integración en el
+  panel, i18n y pruebas unitarias) y 6B (E2E con cámara simulada, documentación
+  y evidencia).
+- **Sin backend:** no hubo migración, endpoint, permiso ni cambio de esquema; la
+  foto se envía por `POST /{recurso}/:id/attachments` y el servidor sigue
+  validando firma binaria, tamaño y máximo de adjuntos.
+- **Ajuste detectado en pruebas:** la reducción por escala debía aplicarse al
+  límite de 1600 px, no al fotograma original; se corrigió antes de cerrar la
+  fase (la primera pasada de pruebas unitarias falló y la segunda pasó).
+- **Robustez:** la captura se habilita cuando el video ya entrega fotogramas
+  (`loadeddata`); esto evita fotos vacías en móviles y en el E2E con cámara
+  simulada.
+- **Verificación:** resultados en `docs/evidencias/fase-6.md`; pruebas
+  T-CAM-01..09 en `docs/plan-de-pruebas.md` §4.8c.

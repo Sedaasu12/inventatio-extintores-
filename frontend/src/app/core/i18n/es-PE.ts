@@ -1549,6 +1549,29 @@ export const ES_PE = {
   'attachments.success.uploaded': 'Adjunto agregado.',
   'attachments.success.voided':
     'Adjunto anulado; el archivo y el registro se conservan.',
+  'attachments.camera.start': 'Tomar foto',
+  'attachments.camera.startHint':
+    'Use la cámara del dispositivo. La foto se reduce y se envía como JPG.',
+  'attachments.camera.starting': 'Activando cámara…',
+  'attachments.camera.active':
+    'Cámara activa. Encuadre el documento y capture la foto.',
+  'attachments.camera.videoLabel': 'Vista previa de la cámara',
+  'attachments.camera.capture': 'Capturar foto',
+  'attachments.camera.capturing': 'Capturando…',
+  'attachments.camera.cancel': 'Cancelar cámara',
+  'attachments.camera.captured': 'Foto capturada. Revise la vista previa.',
+  'attachments.camera.previewAlt': 'Vista previa de la foto capturada',
+  'attachments.camera.retake': 'Repetir foto',
+  'attachments.camera.error.denied':
+    'No se pudo acceder a la cámara. Revise el permiso del navegador o use «Agregar adjunto».',
+  'attachments.camera.error.unavailable':
+    'No se encontró una cámara disponible. Use «Agregar adjunto».',
+  'attachments.camera.error.unsupported':
+    'Este navegador no permite capturar fotos desde la cámara. Use «Agregar adjunto».',
+  'attachments.camera.error.tooLarge':
+    'La foto sigue superando el máximo de {max} después de reducirla. Use «Agregar adjunto».',
+  'attachments.camera.error.generic':
+    'No se pudo capturar la foto. Use «Agregar adjunto».',
 
   'inspections.title': 'Inspecciones',
   'inspections.subtitle':
