@@ -357,13 +357,33 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-ALE-15 | Integración | `EQUIPO` sin documentada ni calculable | `SIN_FECHA_CONFIGURADA`; no se inventa fecha. | D-12 / RF-ALE-08 |
 | T-ALE-16 | Integración | Inspección/servicio sin `nextDueDate` | La categoría queda `SIN_FECHA_CONFIGURADA`; el servidor no calcula un intervalo. | D-11 / BR-108A |
 | T-ALE-17 | Integración | Instalación sin umbrales sembrados | `alert_settings.days_before` nulo; no aparecen `POR_VENCER`. | D-11 / BR-125A |
-| T-ALE-18 | Integración | Consultar alertas con cualquier rol que tenga `alerts.read` | Las alertas se ven en la app; no se genera correo, WhatsApp ni SMS. | D-20 / BR-131A |
-| T-ALE-19 | Integración | Buscar endpoint de suscripción o envío de alertas | 404; el MVP no expone canal externo. | D-20 / BR-131A |
+| T-ALE-18 | Integración | Consultar alertas con cualquier rol que tenga `alerts.read` | Las alertas se ven en la app; el envío de correo es independiente y no altera el cálculo. | D-20 / D-33 / BR-131A |
+| T-ALE-19 | Integración | Buscar endpoint de suscripción individual | 404; la fase 5 no crea suscripciones ni listas externas (los endpoints de administración están bajo `/notifications/email`). | D-20 / D-33 / BR-131A |
 | T-ALE-20 | Integración | Paginar y ordenar alertas | El servidor pagina y ordena; filtros inválidos responden 422. | RF-ALE-06 |
 | T-ALE-21 | Integración | Orden abierta con retorno previsto vencido | Fila `RETORNO_MANTENIMIENTO` con `expectedReturnDate`, `VENCIDO` y `sourceType = MAINTENANCE_ORDER`. | RF-MAN-07 |
 | T-ALE-22 | Integración | Umbral de retorno y categoría deshabilitada | Reclasifica a `POR_VENCER` sin cambiar la fecha de la orden; al deshabilitar desaparece. | D-11 / BR-130 |
 | T-ALE-23 | Integración | Orden sin fecha prevista o cerrada | No genera alerta de retorno. | RF-MAN-07 |
 | T-ALE-24 | Integración | Configuración de retorno sin fila | Se expone habilitada y sin umbral, como las demás categorías. | D-11 / BR-125A |
+
+### 4.8b Notificaciones por correo (fase 5)
+
+| ID | Nivel | Acción | Resultado esperado | Requisito |
+|---|---|---|---|---|
+| T-MAIL-01 | Unitario | Configuración sin fila | Valores efectivos: 07:00, `VENCIDO`/`POR_VENCER`, desactivada; no se inventa hora. | D-20 / S-5-2 |
+| T-MAIL-02 | Unitario | Construir digest con activos repetidos | Un ítem por `assetCode + categoría + estado`; total correcto. | S-5-1 |
+| T-MAIL-03 | Unitario | Plantilla texto y HTML | Incluye código, categoría, fecha, estado y enlace; no incluye serie, documento, ubicación ni tercero. | D-20 / S-5-4 |
+| T-MAIL-04 | Unitario | Digest con más de 200 ítems | Se detallan 200 y se informa el total restante. | S-5-4 |
+| T-MAIL-05 | Integración | Destinatarios | Solo usuarios activos con `alerts.read` y correo; se excluyen inactivos, sin permiso y sin correo. | D-33 |
+| T-MAIL-06 | Integración | Ejecutar dos veces el mismo día | La clave única evita duplicados; no se envía dos veces al mismo destinatario. | S-5-1 |
+| T-MAIL-07 | Integración | Configuración desactivada | No genera outbox ni envía; `POST /run` responde conflicto controlado. | D-20 |
+| T-MAIL-08 | Integración | Sin destinatarios | La ejecución termina `NO_RECIPIENTS`, sin error 500 ni filas de outbox. | D-33 |
+| T-MAIL-09 | Integración | Sin alertas | La ejecución termina `NO_ALERTS`; no envía correo vacío. | D-20 |
+| T-MAIL-10 | Integración | Envío de prueba | Llega solo al correo del actor; sin `alerts.settings` responde 403. | D-33 / S-5-3 |
+| T-MAIL-11 | Integración | Fallo del transporte | Incrementa intentos, conserva la fila y registra error acotado; no expone secretos ni cuerpo. | S-5-3 / S-5-6 |
+| T-MAIL-12 | Integración | Cambiar configuración y consultar outbox | Cambio auditado, sin cuerpo; la cola se pagina y filtra por fecha/estado. | S-5-6 |
+| T-MAIL-13 | Unitario | Hora local y borde de medianoche | La ejecución usa `America/Lima`; no depende de UTC del servidor. | D-15 / S-5-2 |
+| T-MAIL-14 | E2E navegador | Activar, guardar, enviar prueba y ejecutar | La pantalla refleja el resultado y la cola sin exponer datos sensibles. | D-20 / D-33 |
+| T-MAIL-15 | Integración | Validar la configuración | Rechaza `sendHour=24` y `sendMinute=60` sin guardar cambios. | D-20 / S-5-2 |
 
 ### 4.9 Dashboard, reportes y auditoría
 

@@ -563,6 +563,83 @@ export const ES_PE = {
   'admin.nav.locations': 'Ubicaciones',
   'admin.nav.catalogs': 'Catálogos',
   'admin.nav.audit': 'Auditoría',
+  'admin.nav.notifications': 'Notificaciones por correo',
+
+  'admin.notifications.title': 'Notificaciones por correo',
+  'admin.notifications.subtitle':
+    'Resumen diario de alertas para los usuarios activos con permiso de alertas.',
+  'admin.notifications.scopeHint':
+    'El correo se envía como máximo una vez al día por destinatario. Las alertas de la aplicación siguen disponibles aunque el resumen esté desactivado.',
+  'admin.notifications.loading': 'Cargando la configuración…',
+  'admin.notifications.settingsTitle': 'Configuración del resumen diario',
+  'admin.notifications.settingsDescription':
+    'La hora se interpreta en America/Lima. Si el resumen está desactivado no se envía ningún correo.',
+  'admin.notifications.enabled': 'Activar el resumen diario',
+  'admin.notifications.enabledHint':
+    'Mientras esté desactivado, la ejecución manual responde un conflicto controlado.',
+  'admin.notifications.sendTime': 'Hora de envío (America/Lima)',
+  'admin.notifications.sendTimeHint':
+    'Entre 00:00 y 23:59. El programador comprueba la hora cada minuto.',
+  'admin.notifications.sendTimeInvalid':
+    'Indica una hora válida entre 00:00 y 23:59.',
+  'admin.notifications.categories': 'Categorías incluidas',
+  'admin.notifications.includeExpired': 'Vencidos',
+  'admin.notifications.includeDueSoon': 'Por vencer',
+  'admin.notifications.categoriesHint':
+    'Los días de anticipación de «Por vencer» provienen de los umbrales de alerta configurados.',
+  'admin.notifications.lastRunTitle': 'Última ejecución',
+  'admin.notifications.lastRun':
+    'Ejecutado el {date} para el día {digestDate}.',
+  'admin.notifications.lastRunNever':
+    'Todavía no se ha ejecutado el resumen.',
+  'admin.notifications.lastRunError': 'Último error: {error}',
+  'admin.notifications.save': 'Guardar configuración',
+  'admin.notifications.saving': 'Guardando…',
+  'admin.notifications.saved': 'Configuración guardada.',
+  'admin.notifications.sendTest': 'Enviar correo de prueba',
+  'admin.notifications.sendingTest': 'Enviando prueba…',
+  'admin.notifications.testSent':
+    'Correo de prueba enviado a {email} con {count} alertas.',
+  'admin.notifications.testHint':
+    'El correo de prueba se envía únicamente a tu dirección.',
+  'admin.notifications.run': 'Ejecutar ahora',
+  'admin.notifications.running': 'Ejecutando…',
+  'admin.notifications.runDisabled':
+    'Activa y guarda el resumen diario para poder ejecutarlo.',
+  'admin.notifications.runResult':
+    'Resultado {status}: {items} alertas, {recipients} destinatarios, {sent} enviados, {failed} fallidos y {pending} pendientes.',
+  'admin.notifications.outboxTitle': 'Cola de salida',
+  'admin.notifications.outboxSubtitle':
+    'Registro de correos generados. No se elimina; los fallidos conservan el error acotado.',
+  'admin.notifications.outboxLoading': 'Cargando la cola…',
+  'admin.notifications.outboxEmptyTitle': 'Sin correos en la cola',
+  'admin.notifications.outboxEmpty':
+    'Todavía no se ha generado ningún correo.',
+  'admin.notifications.outboxEmptyFiltered':
+    'No hay correos que coincidan con los filtros seleccionados.',
+  'admin.notifications.outboxResults':
+    'Mostrando {count} de {total} correos.',
+  'admin.notifications.outboxCaption':
+    'Cola de salida del resumen diario',
+  'admin.notifications.columns.digestDate': 'Día',
+  'admin.notifications.columns.recipient': 'Destinatario',
+  'admin.notifications.columns.items': 'Alertas',
+  'admin.notifications.columns.status': 'Estado',
+  'admin.notifications.columns.attempts': 'Intentos',
+  'admin.notifications.columns.sentAt': 'Enviado',
+  'admin.notifications.columns.error': 'Último error',
+  'admin.notifications.filters.status': 'Estado',
+  'admin.notifications.filters.allStatuses': 'Todos los estados',
+  'admin.notifications.filters.digestDate': 'Día del resumen',
+  'admin.notifications.noValue': '—',
+  'admin.notifications.digestStatus.SENT': 'Enviado',
+  'admin.notifications.digestStatus.PARTIAL': 'Parcial',
+  'admin.notifications.digestStatus.FAILED': 'Fallido',
+  'admin.notifications.digestStatus.NO_ALERTS': 'Sin alertas',
+  'admin.notifications.digestStatus.NO_RECIPIENTS': 'Sin destinatarios',
+  'admin.notifications.outboxStatus.PENDING': 'Pendiente',
+  'admin.notifications.outboxStatus.SENT': 'Enviado',
+  'admin.notifications.outboxStatus.FAILED': 'Fallido',
 
   'admin.locations.title': 'Ubicaciones',
   'admin.locations.subtitle':
@@ -1979,6 +2056,7 @@ export const ES_PE = {
   'page.title.adminCatalogPartyCreate': 'Nueva contraparte externa',
   'page.title.adminCatalogPartyEdit': 'Editar contraparte externa',
   'page.title.adminAudit': 'Auditoría',
+  'page.title.adminNotifications': 'Notificaciones por correo',
   'page.title.extinguisherDetail': 'Ficha del extintor',
   'page.title.extinguisherCreate': 'Nuevo extintor',
   'page.title.extinguisherEdit': 'Editar extintor',
@@ -2056,6 +2134,10 @@ export const ES_PE = {
   'errors.codes.ATTACHMENT_DUPLICATE':
     'El mismo archivo ya está adjunto a este registro.',
   'errors.codes.ATTACHMENT_ALREADY_VOIDED': 'El adjunto ya está anulado.',
+  'errors.codes.EMAIL_DIGEST_DISABLED':
+    'Activa el resumen diario antes de ejecutarlo.',
+  'errors.codes.EMAIL_DELIVERY_FAILED':
+    'No se pudo enviar el correo de prueba. Revisa la configuración SMTP.',
 } as const;
 
 export type TranslationKey = keyof typeof ES_PE;

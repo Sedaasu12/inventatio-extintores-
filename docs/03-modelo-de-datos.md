@@ -18,6 +18,8 @@ Este es un modelo lógico de partida. Debe revisarse antes de generar la migraci
 | `attachments` | id, entity_type, entity_id, file_name, mime_type, size_bytes, checksum_sha256, storage_key, status, uploaded_by_id, uploaded_at, voided_by_id, voided_at, void_reason | Adjuntos PDF/JPG/PNG de servicios de mantenimiento, inspecciones y movimientos, incluida la baja (fases 3 y 4); sin borrado físico. |
 | `maintenance_records` | id, extinguisher_id, service_type, performed_at, provider_id, certificate_no, result, next_due_date, cost, notes, created_by | Mantenimiento, recarga, reparación y prueba. |
 | `alert_settings` | id, event_type, days_before, enabled, scope | Parámetros de alertas configurables. |
+| `email_notification_settings` | id, enabled, send_hour, send_minute, include_expired, include_due_soon, last_run_date, last_run_at, last_run_status, last_error, updated_by_id | Configuración singleton del resumen diario por correo; desactivada por defecto a las 07:00 (D-20 / S-5-2). |
+| `email_outbox` | id, digest_date, recipient_user_id, recipient_email, recipient_name, subject, item_count, items, status, attempts, last_error, sent_at | Cola persistente y deduplicada del resumen diario; único por día y destinatario; sin cuerpo completo del correo en auditoría (D-20 / D-33). |
 | `alerts` | id, extinguisher_id, event_type, target_date, alert_status, generated_at, resolved_at | Reservada para fase 2; no se usa en el MVP: las alertas se calculan desde `due_dates` (D-11). |
 | `audit_logs` | id, user_id, entity, entity_id, action, before_data, after_data, created_at | Auditoría de acciones sensibles. |
 | `devices` | id, code, label, assigned_user_id, last_sync_at, active | Dispositivos que pueden operar sin conexión; ventana de 7 días y control de sincronización (D-14). |
@@ -29,6 +31,7 @@ Este es un modelo lógico de partida. Debe revisarse antes de generar la migraci
 - Un movimiento pertenece a un extintor y referencia origen/destino cuando sea interno; si el destino es externo, referencia `external_party`.
 - Un proveedor puede ejecutar muchos servicios.
 - Un usuario puede registrar muchos movimientos, inspecciones y servicios.
+- Un usuario activo con `alerts.read` puede ser destinatario de muchos correos del resumen diario; la configuración del resumen es una fila singleton y la cola conserva el correo y el nombre como instantánea aunque el usuario cambie después (D-33).
 - Un adjunto referencia un servicio de mantenimiento, una inspección o un
   movimiento (incluida la baja) mediante `entity_type` + `entity_id` (relación
   polimórfica validada en el servicio); el archivo vive en `UPLOADS_DIR` y la base
@@ -45,7 +48,10 @@ Este es un modelo lógico de partida. Debe revisarse antes de generar la migraci
   único, checksum SHA-256 indexado, estado `ACTIVE`/`VOIDED` e índices por
   `(entity_type, entity_id, uploaded_at)`. No se borran físicamente: anular
   cambia el estado, conserva el archivo y registra auditoría (D-13).
-- No modelar tablas de notificaciones, suscripciones ni colas de envío en el MVP: las alertas son consultas calculadas y no salen de la aplicación (D-20).
+- El resumen diario por correo (fase 5) usa una configuración singleton y una
+  cola `email_outbox` deduplicada por `(digest_date, recipient_email)` con índices
+  por estado/fecha; no hay tabla de suscripciones ni lista externa. La auditoría
+  guarda contadores y error acotado, nunca el cuerpo del mensaje (D-20 / D-33).
 - No modelar tablas de archivo histórico ni jobs de purga: la retención es indefinida en el MVP (D-21).
 - No modelar una tabla de borradores offline en el servidor: los borradores viven cifrados en el dispositivo y solo se persisten al confirmarse, con `client_uuid`, `capture_mode`, `device_id` y `synced_at` (D-14).
 - No modelar cabecera de lote ni tabla de ítems de lote: la selección múltiple de la interfaz genera un movimiento por activo (D-25).

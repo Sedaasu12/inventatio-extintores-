@@ -146,6 +146,20 @@ enum IdempotencyStatus {
   COMPLETED
 }
 
+enum EmailDigestStatus {
+  SENT
+  PARTIAL
+  FAILED
+  NO_ALERTS
+  NO_RECIPIENTS
+}
+
+enum EmailOutboxStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
 // ---------------------------------------------------------------------------
 // Identidad y acceso
 // ---------------------------------------------------------------------------
@@ -165,25 +179,27 @@ model User {
   updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
   deactivatedAt       DateTime? @map("deactivated_at") @db.DateTime(3)
 
-  createdBy            User?                @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  createdUsers         User[]               @relation("UserCreatedBy")
+  createdBy            User?                      @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdUsers         User[]                     @relation("UserCreatedBy")
   userRoles            UserRole[]
-  assignedUserRoles    UserRole[]           @relation("UserRoleAssignedBy")
+  assignedUserRoles    UserRole[]                 @relation("UserRoleAssignedBy")
   refreshTokens        RefreshToken[]
   idempotencyRecords   IdempotencyRecord[]
-  locationsCreated     Location[]           @relation("LocationCreatedBy")
-  extinguishersCreated Extinguisher[]       @relation("ExtinguisherCreatedBy")
-  devices              Device[]             @relation("DeviceAssignedUser")
-  movementsCreated     Movement[]           @relation("MovementCreatedBy")
-  ordersCreated        MaintenanceOrder[]   @relation("MaintenanceOrderCreatedBy")
-  servicesPerformed    MaintenanceService[] @relation("ServicePerformedBy")
-  servicesCreated      MaintenanceService[] @relation("ServiceCreatedBy")
-  inspectionsPerformed Inspection[]         @relation("InspectionInspector")
-  inspectionsCreated   Inspection[]         @relation("InspectionCreatedBy")
-  alertSettingsUpdated AlertSetting[]       @relation("AlertSettingUpdatedBy")
-  auditLogs            AuditLog[]           @relation("AuditLogActor")
-  attachmentsUploaded  Attachment[]         @relation("AttachmentUploadedBy")
-  attachmentsVoided    Attachment[]         @relation("AttachmentVoidedBy")
+  locationsCreated     Location[]                 @relation("LocationCreatedBy")
+  extinguishersCreated Extinguisher[]             @relation("ExtinguisherCreatedBy")
+  devices              Device[]                   @relation("DeviceAssignedUser")
+  movementsCreated     Movement[]                 @relation("MovementCreatedBy")
+  ordersCreated        MaintenanceOrder[]         @relation("MaintenanceOrderCreatedBy")
+  servicesPerformed    MaintenanceService[]       @relation("ServicePerformedBy")
+  servicesCreated      MaintenanceService[]       @relation("ServiceCreatedBy")
+  inspectionsPerformed Inspection[]               @relation("InspectionInspector")
+  inspectionsCreated   Inspection[]               @relation("InspectionCreatedBy")
+  alertSettingsUpdated AlertSetting[]             @relation("AlertSettingUpdatedBy")
+  auditLogs            AuditLog[]                 @relation("AuditLogActor")
+  attachmentsUploaded  Attachment[]               @relation("AttachmentUploadedBy")
+  attachmentsVoided    Attachment[]               @relation("AttachmentVoidedBy")
+  emailSettingsUpdated EmailNotificationSetting[] @relation("EmailNotificationSettingUpdatedBy")
+  emailOutboxEntries   EmailOutbox[]              @relation("EmailOutboxRecipient")
 
   @@index([active])
   @@index([deactivatedAt])
@@ -683,4 +699,57 @@ model CodeCounter {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
 
   @@map("code_counters")
+}
+
+// ---------------------------------------------------------------------------
+// Notificaciones por correo (fase 5)
+// ---------------------------------------------------------------------------
+
+/// Configuración global del resumen diario. Una sola fila con
+/// `singleton_key = 'default'`; no hay preferencias individuales (D-33).
+model EmailNotificationSetting {
+  id             String             @id @db.Char(36)
+  singletonKey   String             @unique @default("default") @map("singleton_key") @db.VarChar(20)
+  enabled        Boolean            @default(false)
+  sendHour       Int                @default(7) @map("send_hour") @db.UnsignedTinyInt
+  sendMinute     Int                @default(0) @map("send_minute") @db.UnsignedTinyInt
+  includeExpired Boolean            @default(true) @map("include_expired")
+  includeDueSoon Boolean            @default(true) @map("include_due_soon")
+  lastRunDate    DateTime?          @map("last_run_date") @db.Date
+  lastRunAt      DateTime?          @map("last_run_at") @db.DateTime(3)
+  lastRunStatus  EmailDigestStatus? @map("last_run_status")
+  lastError      String?            @map("last_error") @db.VarChar(500)
+  updatedById    String?            @map("updated_by_id") @db.Char(36)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  updatedBy User? @relation("EmailNotificationSettingUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@map("email_notification_settings")
+}
+
+/// Un registro por destinatario y día calendario. La clave única evita
+/// duplicados aunque el programador o una ejecución manual se repitan.
+model EmailOutbox {
+  id              String            @id @db.Char(36)
+  digestDate      DateTime          @map("digest_date") @db.Date
+  recipientUserId String?           @map("recipient_user_id") @db.Char(36)
+  recipientEmail  String            @map("recipient_email") @db.VarChar(255)
+  recipientName   String            @map("recipient_name") @db.VarChar(150)
+  subject         String            @db.VarChar(200)
+  itemCount       Int               @map("item_count") @db.UnsignedInt
+  items           Json              @db.Json
+  status          EmailOutboxStatus @default(PENDING)
+  attempts        Int               @default(0) @db.UnsignedInt
+  lastError       String?           @map("last_error") @db.VarChar(500)
+  sentAt          DateTime?         @map("sent_at") @db.DateTime(3)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  recipientUser User? @relation("EmailOutboxRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
+
+  @@unique([digestDate, recipientEmail], map: "email_outbox_digest_recipient_key")
+  @@index([status, digestDate])
+  @@index([digestDate])
+  @@map("email_outbox")
 }

@@ -43,3 +43,25 @@ export function todayInTimeZone(
 ): string {
   return dateInTimeZone(now, timeZone);
 }
+
+/**
+ * Hora y minuto locales de un instante en la zona configurada. Se usa para
+ * decidir si ya es la hora del resumen diario sin depender del reloj del
+ * servidor (D-15 / S-5-2).
+ */
+export function timeInTimeZone(
+  instant: Date,
+  timeZone: string,
+): { hour: number; minute: number } {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(instant);
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0');
+  const minute = Number(
+    parts.find((part) => part.type === 'minute')?.value ?? '0',
+  );
+  return { hour, minute };
+}

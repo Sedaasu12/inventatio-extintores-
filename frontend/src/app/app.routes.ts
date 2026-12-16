@@ -600,6 +600,16 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/notificaciones',
+        title: 'page.title.adminNotifications',
+        canActivate: [permissionGuard],
+        data: { permission: 'alerts.settings' },
+        loadComponent: () =>
+          import('./features/admin/notifications/notifications-page').then(
+            (m) => m.NotificationsPage,
+          ),
+      },
+      {
         path: 'movimientos',
         title: 'page.title.movements',
         canActivate: [permissionGuard],

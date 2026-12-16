@@ -67,6 +67,14 @@ repositorio, por ejemplo en `/etc/site/api.env`, con propietario `site` y permis
 | `PUBLIC_ORIGIN` | `https://site.example.com` | Obligatorio si la redirección está activa. |
 | `RATE_LIMIT_LOGIN`, `RATE_LIMIT_QR_*` | Según operación | Límites en memoria; con varias instancias requieren un almacén compartido. |
 | `UPLOADS_DIR` | `/var/lib/site/uploads` | Directorio de adjuntos (fases 3 y 4). Ruta absoluta, fuera del repositorio y respaldada junto con MySQL. |
+| `MAIL_TRANSPORT` | `smtp` | En producción solo se admite `smtp`; desarrollo y pruebas usan `memory` (S-5-3). |
+| `MAIL_HOST` | Servidor SMTP | Obligatorio con `smtp`; el arranque falla si falta. |
+| `MAIL_PORT` | `587` | Ajuste el puerto del proveedor; con TLS implícito (465) use `MAIL_SECURE=true`. |
+| `MAIL_SECURE` | `false` | `true` para TLS implícito; `false` para STARTTLS. |
+| `MAIL_USER`, `MAIL_PASSWORD` | Credenciales SMTP | Se informan juntos o ninguno. |
+| `MAIL_FROM` | `SITE <no-reply@dominio>` | Obligatorio en producción. |
+| `MAIL_MAX_ATTEMPTS` | `3` | Reintentos por fila antes de marcarla `FAILED`. |
+| `MAIL_SCHEDULER_ENABLED` | `true` | `false` en instancias que no deban ejecutar el resumen (pruebas o réplicas). |
 
 Generación de secretos:
 
@@ -321,7 +329,7 @@ errores 5xx sostenidos, respaldo fallido, disco > 80 %, certificado a menos de
 
 | Frecuencia | Tarea |
 |---|---|
-| Diaria | Revisar que el respaldo terminó con código 0 y su log; revisar alertas de vencimiento y conflictos de sincronización. |
+| Diaria | Revisar que el respaldo terminó con código 0 y su log; revisar alertas de vencimiento, conflictos de sincronización y, si el resumen por correo está activo, la cola de salida (pendientes y fallidos). |
 | Semanal | Revisar espacio en disco, errores del journal, intentos de login anómalos y dispositivos offline inactivos. |
 | Mensual | Revisar usuarios y roles activos, auditoría de acciones sensibles y dependencias (`npm audit --omit=dev`). |
 | Según política | Ensayo de restauración en una base limpia; rotación de secretos y de la clave de respaldo; revisión de certificados. |
@@ -329,6 +337,25 @@ errores 5xx sostenidos, respaldo fallido, disco > 80 %, certificado a menos de
 No existe purga automática de historial, movimientos ni auditoría (D-21). La
 retención de respaldos está desactivada por defecto (S-12D-1); cualquier borrado
 debe ser una decisión documentada del responsable.
+
+### 10.1 Resumen diario por correo (fase 5)
+
+- **Activación:** un administrador con `alerts.settings` lo activa en
+  **Administración → Notificaciones por correo**. Mientras esté desactivado no se
+  genera ni envía ningún correo, aunque el programador siga activo.
+- **Hora y categorías:** la hora se interpreta en `America/Lima`. Las categorías
+  `VENCIDO` y `POR_VENCER` son independientes; el umbral de «por vencer» procede
+  de los umbrales de alerta, no de este formulario.
+- **Ejecución:** el programador revisa cada minuto y ejecuta una sola vez por día
+  y destinatario. Si ya se ejecutó, solo reintenta filas pendientes hasta
+  `MAIL_MAX_ATTEMPTS`.
+- **Ejecución manual:** el botón **Ejecutar ahora** exige que el resumen esté
+  activo; el correo de prueba se envía solo al usuario autenticado.
+- **Cola:** `email_outbox` conserva cada envío, su estado y el error acotado. No se
+  borra; el cuerpo del mensaje no se guarda en la auditoría.
+- **Diagnóstico:** si hay fallos, revise `journalctl -u site-api` y la cola en la
+  pantalla; verifique host, puerto, TLS y credenciales SMTP. Un error de
+  autenticación del proveedor no se reintenta indefinidamente.
 
 ## 11. Respaldo y restauración
 
@@ -419,6 +446,11 @@ en otro servidor, deje los archivos en la ruta configurada por el backend.
 
 - No hay *point-in-time recovery* ni binlogs: el RPO depende del respaldo diario.
 - El límite de login/QR es en memoria y asume una sola instancia.
+- El programador del resumen usa un bloqueo en memoria: con varias instancias,
+  todas comprueban la hora, pero la clave única de la cola evita duplicados; el
+  reintento de pendientes también es idempotente.
+- El resumen no procesa rebotes ni quejas del proveedor SMTP; esos eventos deben
+  revisarse en el proveedor o en la cola de salida.
 - La copia fuera del sitio no es automática; es un paso operativo (S-12D-2).
 - La restauración no es transaccional: una interrupción deja la base destino a
   medias y exige repetirla.

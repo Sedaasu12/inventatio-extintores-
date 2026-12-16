@@ -19,6 +19,7 @@ El frontend nunca se conecta directamente a MySQL. Toda operación pasa por la A
 - `inspections`: inspecciones periódicas y resultados.
 - `maintenance`: mantenimiento, recarga, reparación y pruebas.
 - `alerts`: reglas y alertas por fecha.
+- `notifications`: resumen diario de alertas por correo, configuración, cola de salida y programador (fase 5).
 - `reports`: consultas agregadas y exportaciones.
 - `audit`: registro de cambios críticos.
 
@@ -33,7 +34,7 @@ El frontend nunca se conecta directamente a MySQL. Toda operación pasa por la A
 - Inspecciones y servicios técnicos.
 - Alertas.
 - Reportes.
-- Administración de usuarios y catálogos.
+- Administración de usuarios, catálogos y notificaciones por correo.
 - Localización: un solo idioma activo (español Perú) con textos en claves de traducción (D-30).
 
 ## 4. Decisión QR / código de barras
@@ -65,7 +66,7 @@ No confundir “ubicación” con “condición técnica”. Un extintor podría
 ## 7. Alertas
 Las alertas se calculan al consultar, desde las fechas objetivo (`due_dates`) y los umbrales configurados (`alert_settings`); no se persisten filas duplicadas ni se requiere un job que las genere (D-11). El umbral de aviso es configurable por tipo de evento; 30 días es solo un ejemplo de configuración, no una norma universal. Sin umbral configurado no se genera `POR_VENCER` (D-11).
 
-Las alertas se muestran solo dentro de la aplicación (dashboard, ficha y reportes); el MVP no envía correo, WhatsApp ni SMS (D-20).
+Las alertas se muestran en la aplicación (dashboard, ficha y reportes) y siguen siendo el canal principal (D-20). Desde la fase 5 se añade un resumen diario por correo que complementa —no sustituye— esas alertas: se envía como máximo una vez al día por destinatario, reutiliza la misma clasificación y umbrales, y está desactivado hasta que un administrador lo active. No hay correo inmediato por movimiento; WhatsApp, SMS y las suscripciones individuales quedan fuera (D-20 / D-33).
 
 Cada alerta muestra: extintor, ubicación, categoría de fecha, fecha objetivo, días restantes/atraso y responsable sugerido.
 
@@ -77,6 +78,7 @@ Cada alerta muestra: extintor, ubicación, categoría de fecha, fecha objetivo, 
 - Migraciones de Prisma versionadas y ejecutadas en orden.
 - Docker Compose puede ser opcional para desarrollo; el proyecto también debe documentar una instalación local de MySQL para no depender del uso de contenedores.
 - Adjuntos (fases 3 y 4): los archivos se guardan en disco local configurable con `UPLOADS_DIR`, con escritura temporal y renombrado atómico; MySQL conserva metadatos, checksum y trazabilidad. Cubren servicios de mantenimiento, inspecciones y movimientos, incluida la baja. La descarga es autenticada por streaming y no hay URL pública ni borrado físico (D-13).
+- Correo (fase 5): `@nestjs/schedule` comprueba cada minuto la hora local `America/Lima`; la ejecución es idempotente por día y la cola `email_outbox` tiene clave única por día y destinatario. En desarrollo y pruebas el transporte es en memoria; en producción se exige SMTP por variables de entorno. La configuración es un singleton desactivado por defecto (D-20 / S-5-3).
 
 ## 9. Despliegue y respaldo (D-23)
 

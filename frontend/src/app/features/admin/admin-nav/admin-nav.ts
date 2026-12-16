@@ -36,6 +36,11 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     labelKey: 'admin.nav.audit',
     permission: 'audit.read',
   },
+  {
+    path: '/app/admin/notificaciones',
+    labelKey: 'admin.nav.notifications',
+    permission: 'alerts.settings',
+  },
 ];
 
 /**

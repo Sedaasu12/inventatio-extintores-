@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 
 export type NodeEnv = 'development' | 'test' | 'production';
+export type MailTransportKind = 'memory' | 'smtp';
 
 export interface AppEnv {
   nodeEnv: NodeEnv;
@@ -21,6 +22,15 @@ export interface AppEnv {
   qrRateLimitUser: number;
   qrRateLimitIp: number;
   qrRateLimitWindowSeconds: number;
+  mailTransport: MailTransportKind;
+  mailHost: string | null;
+  mailPort: number;
+  mailSecure: boolean;
+  mailUser: string | null;
+  mailPassword: string | null;
+  mailFrom: string;
+  mailMaxAttempts: number;
+  mailSchedulerEnabled: boolean;
 }
 
 const DEFAULT_PORT = 3000;
@@ -36,6 +46,9 @@ const DEFAULT_LOGIN_RATE_WINDOW_SECONDS = 60;
 const DEFAULT_QR_RATE_LIMIT_USER = 60;
 const DEFAULT_QR_RATE_LIMIT_IP = 300;
 const DEFAULT_QR_RATE_WINDOW_SECONDS = 60;
+const DEFAULT_MAIL_PORT = 587;
+const DEFAULT_MAIL_FROM = 'SITE <no-reply@site.local>';
+const DEFAULT_MAIL_MAX_ATTEMPTS = 3;
 const MIN_PRODUCTION_SECRET_LENGTH = 32;
 
 function fail(message: string): never {
@@ -269,6 +282,93 @@ function parseJwtSecret(value: string | undefined, nodeEnv: NodeEnv): string {
 }
 
 /**
+ * En producción el correo real es obligatorio; desarrollo y pruebas usan un
+ * transporte en memoria para no depender de un servidor SMTP.
+ */
+function parseMailTransport(
+  value: string | undefined,
+  nodeEnv: NodeEnv,
+): MailTransportKind {
+  const candidate = value?.trim().toLowerCase() ?? '';
+  if (candidate === '') {
+    return nodeEnv === 'production' ? 'smtp' : 'memory';
+  }
+  if (candidate === 'memory') {
+    if (nodeEnv === 'production') {
+      return fail('MAIL_TRANSPORT must be smtp in production');
+    }
+    return 'memory';
+  }
+  if (candidate === 'smtp') {
+    return 'smtp';
+  }
+  return fail(`MAIL_TRANSPORT must be memory or smtp (received "${value}")`);
+}
+
+function parseMailHost(
+  value: string | undefined,
+  transport: MailTransportKind,
+): string | null {
+  const candidate = value?.trim() ?? '';
+  if (candidate === '') {
+    if (transport === 'smtp') {
+      return fail('MAIL_HOST is required when MAIL_TRANSPORT is smtp');
+    }
+    return null;
+  }
+  return candidate;
+}
+
+function parseMailPort(value: string | undefined): number {
+  const candidate = value?.trim() ?? '';
+  if (candidate === '') {
+    return DEFAULT_MAIL_PORT;
+  }
+  const port = Number(candidate);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    return fail(
+      `MAIL_PORT must be an integer between 1 and 65535 (received "${value}")`,
+    );
+  }
+  return port;
+}
+
+function parseMailFrom(
+  value: string | undefined,
+  nodeEnv: NodeEnv,
+  transport: MailTransportKind,
+): string {
+  const candidate = value?.trim() ?? '';
+  if (candidate === '') {
+    if (transport === 'smtp' && nodeEnv === 'production') {
+      return fail('MAIL_FROM is required in production');
+    }
+    return DEFAULT_MAIL_FROM;
+  }
+  if (!/^[^@\s]+@[^@\s]+$/.test(candidate) && !candidate.includes('<')) {
+    return fail(
+      'MAIL_FROM must be an email address or "Name <address>" (received invalid value)',
+    );
+  }
+  return candidate;
+}
+
+function parseMailCredential(
+  user: string | undefined,
+  password: string | undefined,
+): { user: string | null; password: string | null } {
+  const userValue = user?.trim() ?? '';
+  const passwordValue = password?.trim() ?? '';
+  if (userValue === '' && passwordValue === '') {
+    return { user: null, password: null };
+  }
+  if (userValue === '' || passwordValue === '') {
+    return fail('MAIL_USER and MAIL_PASSWORD must be provided together');
+  }
+  return { user: userValue, password: passwordValue };
+}
+
+/**
  * Reads and validates the process environment.
  * Never logs or returns secrets; only validates their shape.
  */
@@ -287,6 +387,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       'PUBLIC_ORIGIN is required in production when HTTPS_REDIRECT is enabled',
     );
   }
+
+  const mailTransport = parseMailTransport(source.MAIL_TRANSPORT, nodeEnv);
+  const mailHost = parseMailHost(source.MAIL_HOST, mailTransport);
+  const mailCredentials = parseMailCredential(
+    source.MAIL_USER,
+    source.MAIL_PASSWORD,
+  );
 
   return {
     nodeEnv,
@@ -338,6 +445,23 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       source.RATE_LIMIT_QR_WINDOW_SECONDS,
       DEFAULT_QR_RATE_WINDOW_SECONDS,
       'RATE_LIMIT_QR_WINDOW_SECONDS',
+    ),
+    mailTransport,
+    mailHost,
+    mailPort: parseMailPort(source.MAIL_PORT),
+    mailSecure: parseBoolean(source.MAIL_SECURE, false, 'MAIL_SECURE'),
+    mailUser: mailCredentials.user,
+    mailPassword: mailCredentials.password,
+    mailFrom: parseMailFrom(source.MAIL_FROM, nodeEnv, mailTransport),
+    mailMaxAttempts: parsePositiveInteger(
+      source.MAIL_MAX_ATTEMPTS,
+      DEFAULT_MAIL_MAX_ATTEMPTS,
+      'MAIL_MAX_ATTEMPTS',
+    ),
+    mailSchedulerEnabled: parseBoolean(
+      source.MAIL_SCHEDULER_ENABLED,
+      nodeEnv !== 'test',
+      'MAIL_SCHEDULER_ENABLED',
     ),
   };
 }

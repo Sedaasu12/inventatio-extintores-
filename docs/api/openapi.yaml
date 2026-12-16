@@ -145,6 +145,71 @@ paths:
       summary: Configura el umbral de una categoría de alerta
       tags:
         - alerts
+  /api/v1/notifications/email/settings:
+    get:
+      operationId: NotificationsController_getSettings
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Consulta la configuración del resumen por correo
+      tags:
+        - notifications
+    put:
+      operationId: NotificationsController_updateSettings
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmailSettingsDto'
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Actualiza la configuración del resumen por correo
+      tags:
+        - notifications
+  /api/v1/notifications/email/outbox:
+    get:
+      operationId: NotificationsController_listOutbox
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Lista la cola de salida paginada del correo
+      tags:
+        - notifications
+  /api/v1/notifications/email/test:
+    post:
+      operationId: NotificationsController_sendTest
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Envía un correo de prueba solo al usuario autenticado
+      tags:
+        - notifications
+  /api/v1/notifications/email/run:
+    post:
+      operationId: NotificationsController_run
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Ejecuta manualmente el resumen diario
+      tags:
+        - notifications
   /api/v1/maintenance-services/{id}/attachments:
     get:
       operationId: AttachmentsController_listMaintenance
@@ -1656,6 +1721,9 @@ components:
       type: object
       properties: {}
     UpdateAlertSettingDto:
+      type: object
+      properties: {}
+    UpdateEmailSettingsDto:
       type: object
       properties: {}
     VoidAttachmentDto:

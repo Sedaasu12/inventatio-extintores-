@@ -92,6 +92,22 @@ objetos, frames ni conexiones externas. Es una excepción acotada y documentada.
 - No hay URL pública ni acceso por QR. Los adjuntos no se borran físicamente:
   anular cambia el estado y deja auditoría.
 
+### Notificaciones por correo (fase 5)
+
+- Todas las rutas `/notifications/email/*` exigen `alerts.settings`; escanear un
+  QR o consultar alertas no concede acceso a la administración del correo.
+- Los destinatarios se resuelven en el servidor: usuarios activos con
+  `alerts.read` y correo válido. No hay listas externas ni suscripciones (D-33).
+- El correo solo incluye código de activo, categoría, fecha objetivo, estado/días
+  y enlace; nunca serie, documento, ubicación, tercero ni datos personales.
+- El correo de prueba se envía únicamente al usuario autenticado.
+- Las credenciales SMTP viven en variables de entorno y nunca se guardan en la
+  base ni en la auditoría. Los errores de entrega se acotan a 500 caracteres y no
+  incluyen secretos.
+- La auditoría registra `EMAIL_SETTINGS_UPDATED`, `EMAIL_DIGEST_RUN` y
+  `EMAIL_TEST_SENT` con contadores, estado y error acotado; no guarda el cuerpo
+  del mensaje.
+
 ## 2. Configuración de producción
 
 Variables relevantes (ver `.env.example`):
@@ -108,6 +124,12 @@ Variables relevantes (ver `.env.example`):
 | `PUBLIC_ORIGIN` | `https://dominio.example` | Origen canónico de la redirección; obligatorio si `HTTPS_REDIRECT=true`. |
 | `RATE_LIMIT_LOGIN` | Según operación | Intentos de login por ventana. |
 | `RATE_LIMIT_QR_*` | Según operación | Límite de resolución de QR por usuario/IP. |
+| `MAIL_TRANSPORT` | `smtp` | En producción solo se admite SMTP; `memory` se rechaza. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_SECURE` | Servidor SMTP | Host obligatorio, puerto 587 por defecto y TLS implícito opcional. |
+| `MAIL_USER`, `MAIL_PASSWORD` | Credenciales SMTP | Se informan juntos o ninguno; nunca se versionan. |
+| `MAIL_FROM` | Remitente verificado | Obligatorio en producción. |
+| `MAIL_MAX_ATTEMPTS` | `3` | Reintentos acotados por correo. |
+| `MAIL_SCHEDULER_ENABLED` | `true` | `false` en instancias que no deban ejecutar el resumen. |
 
 Recomendaciones de despliegue (D-23):
 

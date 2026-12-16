@@ -89,6 +89,15 @@ export interface AlertRowView extends AlertRowSeed {
   externalParty: { id: string; code: string; name: string } | null;
 }
 
+/** Fila mínima del resumen por correo: sin ubicación, tercero ni documento. */
+export interface AlertDigestRow {
+  assetCode: string;
+  eventType: DueDateEventType;
+  dueDate: string | null;
+  status: AlertStatus;
+  daysRemaining: number | null;
+}
+
 export interface AlertSettingPayload {
   eventType: DueDateEventType;
   daysBefore: number | null;
@@ -231,6 +240,44 @@ export class AlertsService {
         })),
       totals,
     };
+  }
+
+  /**
+   * Filas del resumen diario por correo. Reutiliza `buildRows` para no
+   * duplicar la clasificación ni los umbrales; solo devuelve los estados
+   * solicitados y nunca incluye ubicación, tercero ni documento (D-33).
+   */
+  async digestRows(
+    statuses: readonly AlertStatus[],
+  ): Promise<AlertDigestRow[]> {
+    const allowed = new Set<AlertStatus>(statuses);
+    const rows = await this.buildRows({});
+    const order: Record<AlertStatus, number> = {
+      VENCIDO: 0,
+      POR_VENCER: 1,
+      VIGENTE: 2,
+      SIN_FECHA_CONFIGURADA: 3,
+    };
+    return rows
+      .filter((row) => allowed.has(row.status))
+      .sort((left, right) => {
+        const byStatus = order[left.status] - order[right.status];
+        if (byStatus !== 0) {
+          return byStatus;
+        }
+        const byDate = (left.dueDate ?? '').localeCompare(right.dueDate ?? '');
+        if (byDate !== 0) {
+          return byDate;
+        }
+        return left.assetCode.localeCompare(right.assetCode);
+      })
+      .map((row) => ({
+        assetCode: row.assetCode,
+        eventType: row.eventType,
+        dueDate: row.dueDate,
+        status: row.status,
+        daysRemaining: row.daysRemaining,
+      }));
   }
 
   async getSettings(): Promise<{ data: AlertSettingPayload[] }> {

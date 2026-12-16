@@ -2126,7 +2126,7 @@ Cada puerta requiere evidencia de pruebas y revisión de los documentos actualiz
 
 - Adjuntos, fotos y firmas (los adjuntos de servicios, inspecciones y movimientos se entregaron en las fases 3 y 4; firma electrónica y fotos capturadas desde cámara siguen pendientes).
 - Exportación PDF/Excel.
-- Notificaciones por correo.
+- Notificaciones por correo (resumen diario entregado en la fase 5; correo inmediato, WhatsApp/SMS y suscripciones individuales siguen fuera).
 - Importación masiva y conciliación (interfaz entregada en la fase 2E).
 - Cabecera de lote con documento único (la selección múltiple ya está en el MVP con movimientos individuales, D-25).
 - Catálogo administrable de condiciones.
@@ -2895,3 +2895,119 @@ backend (4A), frontend (4B) y cierre documental/E2E (4C).
   la operación lo pide.
 - La retención y la purga física requieren una política aprobada (D-21); no se
   automatizan.
+
+---
+
+## 27. Quinta fase - resumen diario de alertas por correo (5A, 5B y 5C)
+
+**Objetivo:** enviar un resumen diario de alertas por correo a los usuarios
+autorizados, sin sustituir las alertas de la aplicación ni duplicar el cálculo
+de umbrales. Se implementa en tres entregas: backend (5A), frontend (5B) y
+cierre documental/E2E (5C).
+
+### Decisiones aplicadas
+
+- **D-20 ampliada (2026-12-14), opción B acotada:** resumen diario por correo,
+  un máximo de un envío por destinatario y día; sin correo inmediato por
+  movimiento.
+- **D-33 aprobada (2026-12-14):** destinatarios = usuarios activos con permiso
+  `alerts.read` y correo. Sin tabla de suscripciones ni lista externa.
+- **Categorías:** `VENCIDO` y `POR_VENCER`, configurables; el umbral de
+  `POR_VENCER` sigue viniendo de `alert-settings` (D-11).
+- **Supuestos S-5-1..S-5-6:** deduplicación en base por destinatario/fecha,
+  configuración inicial 07:00 desactivada, SMTP por entorno y transporte en
+  memoria en desarrollo/pruebas, máximo 200 ítems detallados, sin canales
+  adicionales y auditoría sin cuerpo del mensaje.
+- **Privacidad:** el correo solo incluye código, categoría, fecha, estado/días
+  restantes y enlace; nunca serie, documento, ubicación o tercero.
+
+### Implementación 5A - backend
+
+- **Modelo y migración:** `EmailNotificationSetting` (singleton), `EmailOutbox`
+  (cola con clave única `digest_date + recipient_email`) y enums
+  `EmailDigestStatus` / `EmailOutboxStatus`; migración
+  `backend/prisma/migrations/0005_email_notifications/migration.sql`.
+- **Configuración:** `MAIL_TRANSPORT` (`memory` | `smtp`), `MAIL_HOST`,
+  `MAIL_PORT`, `MAIL_SECURE`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`,
+  `MAIL_MAX_ATTEMPTS` y `MAIL_SCHEDULER_ENABLED`. En producción se exige SMTP
+  con host y remitente.
+- **Servicio:** `NotificationsModule` con transporte de correo, plantilla
+  texto/HTML, resolución de destinatarios, construcción del digest, outbox,
+  reintentos acotados y auditoría.
+- **Reutilización de alertas:** `AlertsService` expone las filas del digest; la
+  clasificación y los umbrales se calculan una sola vez con `buildRows`.
+- **Rutas:** `GET/PUT /notifications/email/settings`,
+  `GET /notifications/email/outbox`, `POST /notifications/email/test` y
+  `POST /notifications/email/run`, todas con `alerts.settings`.
+- **Programador:** comprobación cada minuto de la hora local; ejecución
+  idempotente por día y reintento de filas pendientes hasta el máximo. En
+  pruebas se desactiva con `MAIL_SCHEDULER_ENABLED=false`.
+- **Auditoría:** `EMAIL_SETTINGS_UPDATED`, `EMAIL_DIGEST_RUN` y
+  `EMAIL_TEST_SENT`; se guardan contadores, estado y error acotado, nunca el
+  cuerpo.
+
+### Implementación 5B - frontend
+
+- **Pantalla:** `/app/admin/notificaciones` con activar/desactivar,
+  hora, categorías, último resultado, cola de salida y botones de guardar,
+  enviar prueba y ejecutar ahora.
+- **Permisos:** visible y accesible solo con `alerts.settings`; sin botones
+  cuando falta el permiso.
+- **i18n y accesibilidad:** claves en español (Perú), estados vacíos, errores
+  traducidos, foco y etiquetas accesibles.
+
+### Implementación 5C - cierre
+
+- **E2E de navegador:** activar la configuración, guardar, enviar prueba y
+  ejecutar el resumen contra el backend real con transporte en memoria.
+- **Documentación:** decisiones, plan, pruebas, operación, seguridad y manual
+  de usuario.
+- **Evidencia:** `docs/evidencias/fase-5.md` con comandos y resultados reales.
+
+### Archivos previstos
+
+| Archivo | Cambio |
+|---|---|
+| `backend/prisma/schema.prisma`, `backend/prisma/migrations/0005_email_notifications/migration.sql` | Modelos, enums y migración. |
+| `backend/src/config/env.ts` | Variables de correo y programador. |
+| `backend/src/app.module.ts` | `ScheduleModule` y `NotificationsModule`. |
+| `backend/src/modules/alerts/alerts.service.ts` | Filas del digest reutilizando `buildRows`. |
+| `backend/src/modules/notifications/*` | Configuración, transporte, plantilla, outbox, programador, servicio, controlador y DTO. |
+| `backend/src/common/errors/error-codes.ts` | Códigos de correo deshabilitado y fallo de transporte. |
+| `backend/test/notifications.e2e-spec.ts` | Configuración, permisos, prueba, ejecución y deduplicación. |
+| `backend/src/modules/notifications/*.spec.ts` | Plantilla, deduplicación, fechas y reintentos. |
+| `frontend/src/app/features/admin/notifications/*` | Pantalla, servicio, i18n y pruebas. |
+| `frontend/e2e/notifications.spec.ts` | Flujo de administración y envío. |
+| `docs/*` | Decisiones, alcance, arquitectura, modelo, API, pruebas, operación y manual. |
+
+### Criterios de aceptación
+
+1. Con la configuración desactivada no se envía nada; con la configuración
+   activada se genera como máximo un correo por destinatario y día.
+2. Dos ejecuciones el mismo día no duplican filas ni correos.
+3. Un usuario sin `alerts.read`, inactivo o sin correo no recibe el resumen.
+4. El correo no contiene serie, documento, ubicación ni tercero.
+5. El envío de prueba solo llega al correo del usuario autenticado.
+6. Los errores de SMTP se registran y reintentan hasta el máximo sin borrar la
+   fila ni exponer secretos.
+7. Lint, typecheck, pruebas unitarias, integración, E2E y build se ejecutan y
+   se registran en la evidencia de la fase.
+
+### Pendiente
+
+- Correo inmediato por movimiento, WhatsApp/SMS, suscripciones individuales y
+  recuperación de contraseña por correo siguen fuera de la fase 5.
+- El proveedor SMTP concreto y el dominio de envío los define operación; el
+  código solo consume variables de entorno.
+- La planta de correo masivo y la gestión de rebotes quedan para una fase
+  posterior si el volumen lo exige.
+
+### Resultado (2026-12-14)
+
+- **Entregado:** 5A (backend, migración `0005` y 5 rutas), 5B (pantalla en
+  `/app/admin/notificaciones`) y 5C (E2E, documentación y evidencia).
+- **Desviación de ruta:** la pantalla se montó bajo el prefijo real del área de
+  administración (`/app/admin/...`), no en `/app/administracion/...` como decía
+  el borrador de este plan; las rutas existentes usan `admin`.
+- **Verificación:** resultados en `docs/evidencias/fase-5.md`; pruebas
+  T-MAIL-01..15 en `docs/plan-de-pruebas.md` §4.8b.

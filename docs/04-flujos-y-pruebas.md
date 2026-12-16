@@ -60,7 +60,7 @@
 | PT-16 | Sin umbral configurado | No aparece “por vencer”; solo vencido, vigente o sin fecha (D-11). |
 | PT-17 | Adjuntar, descargar y anular un archivo en un movimiento (incluida la baja) | Se valida la firma, el tamaño y el límite; se exige `movements.create` para escribir y `movements.read` para leer; la anulación pide motivo y conserva el archivo (D-13, fases 3 y 4). |
 | PT-18 | Exportar un reporte a CSV | Descarga con los mismos filtros de la consulta; sin permiso, se rechaza (D-19). |
-| PT-19 | Revisar alertas vencidas | Se ven en la aplicación; no se envía correo, WhatsApp ni SMS (D-20). |
+| PT-19 | Revisar alertas vencidas y recibir el resumen diario | Las alertas se ven en la aplicación; si el resumen está activo, cada destinatario autorizado recibe como máximo un correo por día, sin duplicados ni datos de terceros (D-20 / D-33). |
 | PT-20 | Consultar historial antiguo o auditoría | Los registros siguen completos; no existe purga ni archivo (D-21). |
 | PT-21 | Entrar por HTTP sin TLS o restaurar el respaldo diario | El acceso se fuerza a HTTPS; la restauración cumple RPO 24 h / RTO 4 h (D-23). |
 | PT-22 | Preparar un movimiento sin red y sincronizar | El borrador no cambia la ubicación hasta confirmarse; si el origen cambió, se rechaza como conflicto (D-14). |
@@ -68,7 +68,15 @@
 | PT-24 | Registrar un servicio con costo opcional | Se guarda importe y moneda; no hay totales ni reporte financiero; sin costo, la moneda queda nula (D-29). |
 | PT-25 | Recorrer la interfaz con un usuario nuevo | Todos los textos están en español (Perú), las fechas se ven `dd/mm/aaaa` y los montos con `S/`; no hay selector de idioma y ningún texto está escrito directamente en la pantalla (D-30). |
 
-## 7. Cierre de cada entrega
+## 7. Resumen diario por correo (fase 5)
+1. Un administrador con `alerts.settings` abre **Administración → Notificaciones por correo**.
+2. Define hora local, categorías (`VENCIDO` y/o `POR_VENCER`) y activa el resumen; mientras esté desactivado no se envía nada.
+3. El programador comprueba cada minuto; al llegar la hora genera como máximo un correo por destinatario y día. Dos ejecuciones del mismo día no duplican filas.
+4. Los destinatarios son los usuarios activos con permiso `alerts.read` y correo; el envío de prueba llega solo al usuario autenticado.
+5. Los fallos de SMTP se registran con error acotado y se reintentan hasta el máximo sin borrar la fila; la cola se consulta con filtros por estado y día.
+6. Las alertas de la aplicación siguen disponibles aunque el resumen esté desactivado o el correo falle.
+
+## 8. Cierre de cada entrega
 - Migración ejecutada desde una base vacía.
 - Pruebas automatizadas y resultado reportado.
 - Frontend y backend compilados.

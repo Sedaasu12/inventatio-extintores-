@@ -1,0 +1,351 @@
+<section class="admin" aria-labelledby="notifications-title">
+  <header class="admin__header">
+    <div>
+      <h1 id="notifications-title" class="admin__title">
+        {{ 'admin.notifications.title' | t }}
+      </h1>
+      <p class="admin__subtitle">
+        {{ 'admin.notifications.subtitle' | t }}
+      </p>
+    </div>
+  </header>
+
+  <app-admin-nav />
+
+  <p class="admin__hint">{{ 'admin.notifications.scopeHint' | t }}</p>
+
+  @if (loading()) {
+    <p class="admin__loading" role="status">
+      {{ 'admin.notifications.loading' | t }}
+    </p>
+  } @else if (loadError(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else {
+    @if (actionMessage(); as message) {
+      <div class="site-alert notifications__success" role="status">
+        <p>{{ message }}</p>
+      </div>
+    }
+    @if (actionError(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    <form
+      class="notifications__card"
+      [formGroup]="settingsForm"
+      (ngSubmit)="save()"
+      novalidate
+      aria-labelledby="notifications-settings-title"
+    >
+      <h2 id="notifications-settings-title" class="admin__filters-title">
+        {{ 'admin.notifications.settingsTitle' | t }}
+      </h2>
+      <p class="admin__hint">
+        {{ 'admin.notifications.settingsDescription' | t }}
+      </p>
+
+      <div class="notifications__grid">
+        <div class="site-field notifications__toggle">
+          <label for="email-enabled">
+            <input
+              id="email-enabled"
+              type="checkbox"
+              formControlName="enabled"
+              aria-describedby="email-enabled-hint"
+            />
+            {{ 'admin.notifications.enabled' | t }}
+          </label>
+          <p id="email-enabled-hint" class="site-field__hint">
+            {{ 'admin.notifications.enabledHint' | t }}
+          </p>
+        </div>
+
+        <div class="site-field">
+          <label for="email-send-time">
+            {{ 'admin.notifications.sendTime' | t }}
+          </label>
+          <input
+            id="email-send-time"
+            type="time"
+            formControlName="sendTime"
+            [attr.aria-invalid]="onSendTimeInvalid()"
+            aria-describedby="email-send-time-hint"
+          />
+          <p id="email-send-time-hint" class="site-field__hint">
+            {{ 'admin.notifications.sendTimeHint' | t }}
+          </p>
+          @if (onSendTimeInvalid()) {
+            <p class="site-field__error" role="alert">
+              {{ 'admin.notifications.sendTimeInvalid' | t }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <fieldset class="notifications__categories">
+        <legend class="notifications__legend">
+          {{ 'admin.notifications.categories' | t }}
+        </legend>
+        <div class="notifications__category-options">
+          <div class="site-field notifications__toggle">
+            <label for="email-include-expired">
+              <input
+                id="email-include-expired"
+                type="checkbox"
+                formControlName="includeExpired"
+              />
+              {{ 'admin.notifications.includeExpired' | t }}
+            </label>
+          </div>
+          <div class="site-field notifications__toggle">
+            <label for="email-include-due-soon">
+              <input
+                id="email-include-due-soon"
+                type="checkbox"
+                formControlName="includeDueSoon"
+              />
+              {{ 'admin.notifications.includeDueSoon' | t }}
+            </label>
+          </div>
+        </div>
+        <p class="site-field__hint">
+          {{ 'admin.notifications.categoriesHint' | t }}
+        </p>
+      </fieldset>
+
+      <div class="notifications__last-run" aria-live="polite">
+        <h3 class="notifications__subheading">
+          {{ 'admin.notifications.lastRunTitle' | t }}
+        </h3>
+        @if (settings(); as current) {
+          @if (current.lastRunAt !== null) {
+            <p class="notifications__last-run-text">
+              {{
+                'admin.notifications.lastRun'
+                  | t
+                    : {
+                        date: (current.lastRunAt | appDate: 'dd/MM/yyyy HH:mm'),
+                        digestDate: calendarDate(current.lastRunDate)
+                      }
+              }}
+              @if (current.lastRunStatus !== null) {
+                <app-status-chip
+                  [label]="digestStatusLabel(current.lastRunStatus)"
+                  [tone]="digestStatusTone(current.lastRunStatus)"
+                />
+              }
+            </p>
+            @if (current.lastError !== null) {
+              <p class="notifications__error-text">
+                {{
+                  'admin.notifications.lastRunError'
+                    | t: { error: current.lastError }
+                }}
+              </p>
+            }
+          } @else {
+            <p class="notifications__last-run-text">
+              {{ 'admin.notifications.lastRunNever' | t }}
+            </p>
+          }
+        }
+      </div>
+
+      <div class="notifications__actions">
+        <button
+          type="submit"
+          class="site-button"
+          [disabled]="!dirty() || saving()"
+        >
+          @if (saving()) {
+            {{ 'admin.notifications.saving' | t }}
+          } @else {
+            {{ 'admin.notifications.save' | t }}
+          }
+        </button>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          [disabled]="testing()"
+          (click)="sendTest()"
+        >
+          @if (testing()) {
+            {{ 'admin.notifications.sendingTest' | t }}
+          } @else {
+            {{ 'admin.notifications.sendTest' | t }}
+          }
+        </button>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          [disabled]="!canRun()"
+          (click)="run()"
+        >
+          @if (running()) {
+            {{ 'admin.notifications.running' | t }}
+          } @else {
+            {{ 'admin.notifications.run' | t }}
+          }
+        </button>
+      </div>
+      <p class="site-field__hint">{{ 'admin.notifications.testHint' | t }}</p>
+      @if (settings()?.enabled !== true) {
+        <p class="site-field__hint" role="note">
+          {{ 'admin.notifications.runDisabled' | t }}
+        </p>
+      }
+    </form>
+
+    <section
+      class="notifications__outbox"
+      aria-labelledby="notifications-outbox-title"
+    >
+      <h2 id="notifications-outbox-title" class="admin__filters-title">
+        {{ 'admin.notifications.outboxTitle' | t }}
+      </h2>
+      <p class="admin__hint">
+        {{ 'admin.notifications.outboxSubtitle' | t }}
+      </p>
+
+      <form
+        class="admin__filters"
+        [formGroup]="outboxForm"
+        (ngSubmit)="applyOutboxFilters()"
+        aria-labelledby="notifications-outbox-filters-title"
+      >
+        <h3
+          id="notifications-outbox-filters-title"
+          class="admin__filters-title"
+        >
+          {{ 'admin.filters.title' | t }}
+        </h3>
+
+        <div class="admin__filters-grid">
+          <div class="site-field">
+            <label for="outbox-status">
+              {{ 'admin.notifications.filters.status' | t }}
+            </label>
+            <select id="outbox-status" formControlName="status">
+              @for (option of outboxStatusOptions; track option.value) {
+                <option [value]="option.value">
+                  {{ option.labelKey | t }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="site-field">
+            <label for="outbox-digest-date">
+              {{ 'admin.notifications.filters.digestDate' | t }}
+            </label>
+            <input
+              id="outbox-digest-date"
+              type="date"
+              formControlName="digestDate"
+            />
+          </div>
+        </div>
+
+        <div class="admin__filters-actions">
+          <button type="submit" class="site-button">
+            {{ 'admin.filters.apply' | t }}
+          </button>
+          <button
+            type="button"
+            class="site-button site-button--secondary"
+            [disabled]="!hasOutboxFilters()"
+            (click)="clearOutboxFilters()"
+          >
+            {{ 'admin.filters.clear' | t }}
+          </button>
+        </div>
+      </form>
+
+      <div
+        class="admin__results"
+        aria-live="polite"
+        [attr.aria-busy]="outboxLoading()"
+      >
+        @if (outboxError(); as message) {
+          <div class="site-alert" role="alert">
+            <p>{{ message }}</p>
+            <button
+              type="button"
+              class="site-button site-button--secondary"
+              (click)="retryOutbox()"
+            >
+              {{ 'common.retry' | t }}
+            </button>
+          </div>
+        } @else if (outboxLoading()) {
+          <p class="admin__loading" role="status">
+            {{ 'admin.notifications.outboxLoading' | t }}
+          </p>
+        } @else if (outboxRows().length === 0) {
+          <app-empty-state
+            [title]="'admin.notifications.outboxEmptyTitle' | t"
+            [message]="outboxEmptyMessage()"
+          />
+        } @else {
+          <p class="admin__summary">{{ outboxSummary() }}</p>
+
+          <app-data-table
+            [caption]="tableCaption()"
+            [columns]="columns()"
+            [rows]="outboxRows()"
+            [rowTemplate]="outboxRow"
+          />
+
+          <app-pagination
+            [page]="outboxMeta().page"
+            [pageSize]="outboxMeta().pageSize"
+            [total]="outboxMeta().total"
+            (pageChange)="changePage($event)"
+          />
+        }
+      </div>
+    </section>
+  }
+</section>
+
+<ng-template #outboxRow let-row>
+  @let entry = $any(row);
+  <tr>
+    <td>{{ calendarDate(entry.digestDate) }}</td>
+    <td>
+      <span class="notifications__recipient">{{ entry.recipientName }}</span>
+      <span class="notifications__recipient-email">
+        {{ entry.recipientEmail }}
+      </span>
+    </td>
+    <td class="notifications__cell--end">{{ entry.itemCount }}</td>
+    <td>
+      <app-status-chip
+        [label]="outboxStatusLabel(entry.status)"
+        [tone]="outboxStatusTone(entry.status)"
+      />
+    </td>
+    <td class="notifications__cell--end">{{ entry.attempts }}</td>
+    <td>
+      @if (entry.sentAt !== null) {
+        {{ entry.sentAt | appDate: 'dd/MM/yyyy HH:mm' }}
+      } @else {
+        {{ 'admin.notifications.noValue' | t }}
+      }
+    </td>
+    <td class="notifications__error-text">
+      {{ entry.lastError ?? ('admin.notifications.noValue' | t) }}
+    </td>
+  </tr>
+</ng-template>

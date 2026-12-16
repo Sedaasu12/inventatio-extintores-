@@ -614,7 +614,20 @@ Respuesta `201` con inspección y fecha objetivo actualizada; no cambia la condi
 | PUT | `/alert-settings/:eventType` | `alerts.settings` | Configura `daysBefore` y `enabled`; no se siembran valores por defecto (D-11). |
 | GET | `/dashboard/summary` | `dashboard.read` | Totales, estados, condiciones, mantenimiento y alertas. |
 
-> **Sin canal externo (D-20):** las alertas se consultan solo en la aplicación. El MVP no expone endpoints de suscripción, envío de correo, WhatsApp ni SMS, y no configura SMTP. El autoservicio de recuperación de contraseña por correo tampoco existe (D-06b).
+> **Canal externo acotado (D-20 / D-33):** las alertas de la aplicación siguen siendo el canal principal. Desde la fase 5 se expone el resumen diario por correo, con un máximo de un envío por destinatario y día; no hay suscripciones, correo inmediato, WhatsApp ni SMS. El autoservicio de recuperación de contraseña por correo tampoco existe (D-06b).
+
+#### Resumen diario por correo (fase 5)
+
+| Método | Ruta | Permiso | Descripción |
+|---|---|---|---|
+| GET | `/notifications/email/settings` | `alerts.settings` | Configuración singleton; desactivada por defecto a las 07:00. |
+| PUT | `/notifications/email/settings` | `alerts.settings` | Actualiza activación, hora, minutos y categorías; deja auditoría. |
+| GET | `/notifications/email/outbox` | `alerts.settings` | Cola paginada; filtros por estado y día del resumen. |
+| POST | `/notifications/email/test` | `alerts.settings` | Envía una prueba solo al usuario autenticado. |
+| POST | `/notifications/email/run` | `alerts.settings` | Ejecuta el resumen si está activo; idempotente por día. |
+
+La cola `email_outbox` conserva destinatario, día, número de alertas, estado,
+intentos y error acotado; nunca el cuerpo del mensaje en la auditoría.
 
 #### Ejemplo de alertas
 
@@ -998,6 +1011,7 @@ backend/
       maintenance/
       inspections/
       alerts/
+      notifications/
       dashboard/
       reports/
       audit/
@@ -1017,6 +1031,7 @@ backend/
 | `maintenance` | Órdenes, servicios, envío/retorno. |
 | `inspections` | Inspecciones y fechas objetivo. |
 | `alerts` | Cálculo, umbrales, resumen. |
+| `notifications` | Resumen diario por correo, configuración, outbox y programador. |
 | `dashboard` | Agregados de inicio. |
 | `reports` | Consultas y exportación. |
 | `audit` | Registro y consulta de auditoría. |
@@ -1143,6 +1158,7 @@ frontend/
 | `/app/alertas` | Alertas | `alerts.read` |
 | `/app/reportes` | Reportes | `reports.read` |
 | `/app/admin/...` | Administración | Permisos específicos |
+| `/app/admin/notificaciones` | Resumen diario por correo | `alerts.settings` |
 
 `pendingPasswordChangeGuard` se aplica como `canActivateChild` de `/app`: mientras
 `mustChangePassword` sea verdadero solo permite `/app/cambiar-contrasena`. Cualquier
@@ -1270,6 +1286,11 @@ RATE_LIMIT_LOGIN_WINDOW_SECONDS=60
 RATE_LIMIT_QR_USER=60
 RATE_LIMIT_QR_IP=300
 RATE_LIMIT_QR_WINDOW_SECONDS=60
+UPLOADS_DIR=/var/lib/site/uploads
+MAIL_TRANSPORT=memory
+MAIL_SCHEDULER_ENABLED=true
+# MAIL_HOST / MAIL_PORT / MAIL_SECURE / MAIL_USER / MAIL_PASSWORD / MAIL_FROM
+# MAIL_MAX_ATTEMPTS
 ```
 
 Se publica `.env.example` con valores ficticios; `.env` va en `.gitignore`. Nunca se incluyen secretos en el frontend.

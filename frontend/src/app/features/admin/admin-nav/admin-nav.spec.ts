@@ -61,12 +61,23 @@ describe('AdminNavComponent', () => {
     ]);
   });
 
+  it('muestra notificaciones solo con alerts.settings', () => {
+    const page = setup(['users.read', 'alerts.settings']);
+
+    expect(page.items().map((item) => item.labelKey)).toEqual([
+      'admin.nav.users',
+      'admin.nav.roles',
+      'admin.nav.notifications',
+    ]);
+  });
+
   it('ordena todas las secciones cuando hay permisos completos', () => {
     const page = setup([
       'users.read',
       'locations.read',
       'catalogs.read',
       'audit.read',
+      'alerts.settings',
     ]);
 
     expect(page.items().map((item) => item.labelKey)).toEqual([
@@ -75,6 +86,7 @@ describe('AdminNavComponent', () => {
       'admin.nav.locations',
       'admin.nav.catalogs',
       'admin.nav.audit',
+      'admin.nav.notifications',
     ]);
   });
 

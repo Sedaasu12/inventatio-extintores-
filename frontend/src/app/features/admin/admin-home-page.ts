@@ -41,6 +41,9 @@ export class AdminHomePage implements OnInit {
     if (this.permissions.has('audit.read')) {
       return '/app/admin/auditoria';
     }
+    if (this.permissions.has('alerts.settings')) {
+      return '/app/admin/notificaciones';
+    }
     return '/app/sin-permiso';
   }
 }

@@ -20,3 +20,8 @@ process.env.RATE_LIMIT_LOGIN_WINDOW_SECONDS = '60';
 process.env.RATE_LIMIT_QR_USER = '2';
 process.env.RATE_LIMIT_QR_IP = '300';
 process.env.RATE_LIMIT_QR_WINDOW_SECONDS = '60';
+// Fase 5: transporte en memoria y programador apagado para no enviar correo real
+// ni ejecutar el resumen durante las pruebas.
+process.env.MAIL_TRANSPORT = 'memory';
+process.env.MAIL_SCHEDULER_ENABLED = 'false';
+process.env.MAIL_MAX_ATTEMPTS = '3';

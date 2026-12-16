@@ -1,0 +1,113 @@
+.notifications__success {
+  border-left-color: #166534;
+  background: var(--site-success-soft);
+}
+
+.notifications__card,
+.notifications__outbox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.notifications__outbox {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.notifications__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.notifications__toggle label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+
+.notifications__categories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.75rem 1rem 0.9rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-bg);
+}
+
+.notifications__legend {
+  padding: 0 0.35rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.notifications__category-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.notifications__last-run {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--site-primary);
+  border-radius: 0 var(--site-radius) var(--site-radius) 0;
+  background: var(--site-primary-soft);
+}
+
+.notifications__subheading {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.notifications__last-run-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.notifications__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.notifications__recipient {
+  display: block;
+  font-weight: 600;
+}
+
+.notifications__recipient-email {
+  display: block;
+  color: var(--site-muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.notifications__cell--end {
+  text-align: right;
+}
+
+.notifications__error-text {
+  max-width: 40ch;
+  margin: 0;
+  color: #7c1d16;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}

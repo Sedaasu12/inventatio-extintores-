@@ -66,6 +66,14 @@ describe('AdminHomePage', () => {
     });
   });
 
+  it('entra a notificaciones si solo puede configurarlas', () => {
+    const { navigateByUrl } = setup(['alerts.settings']);
+
+    expect(navigateByUrl).toHaveBeenCalledWith('/app/admin/notificaciones', {
+      replaceUrl: true,
+    });
+  });
+
   it('cae en sin permiso cuando no tiene ninguna lectura administrativa', () => {
     const { navigateByUrl } = setup([]);
 

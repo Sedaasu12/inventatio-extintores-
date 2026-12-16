@@ -65,6 +65,15 @@ describe('loadEnv', () => {
       qrRateLimitUser: 15,
       qrRateLimitIp: 90,
       qrRateLimitWindowSeconds: 30,
+      mailTransport: 'memory',
+      mailHost: null,
+      mailPort: 587,
+      mailSecure: false,
+      mailUser: null,
+      mailPassword: null,
+      mailFrom: 'SITE <no-reply@site.local>',
+      mailMaxAttempts: 3,
+      mailSchedulerEnabled: false,
     });
   });
 
@@ -110,12 +119,15 @@ describe('loadEnv', () => {
       DATABASE_URL: 'mysql://user:pass@db:3306/site',
       JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
       PUBLIC_ORIGIN: 'https://site.example.test',
+      MAIL_HOST: 'smtp.example.test',
+      MAIL_FROM: 'SITE <no-reply@site.example.test>',
     });
 
     expect(env.cookieSecure).toBe(true);
     expect(env.trustProxyHops).toBe(1);
     expect(env.forceHttps).toBe(true);
     expect(env.publicOrigin).toBe('https://site.example.test');
+    expect(env.mailTransport).toBe('smtp');
   });
 
   it('exige PUBLIC_ORIGIN si la redirección HTTPS está activa', () => {
@@ -133,6 +145,8 @@ describe('loadEnv', () => {
         DATABASE_URL: 'mysql://user:pass@db:3306/site',
         JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
         HTTPS_REDIRECT: 'false',
+        MAIL_HOST: 'smtp.example.test',
+        MAIL_FROM: 'SITE <no-reply@site.example.test>',
       }),
     ).not.toThrow();
   });
@@ -145,8 +159,38 @@ describe('loadEnv', () => {
         JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
         PUBLIC_ORIGIN: 'https://site.example.test',
         COOKIE_SECURE: 'false',
+        MAIL_HOST: 'smtp.example.test',
+        MAIL_FROM: 'SITE <no-reply@site.example.test>',
       }),
     ).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('exige SMTP en producción y valida sus variables', () => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'mysql://user:pass@db:3306/site',
+        JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
+        PUBLIC_ORIGIN: 'https://site.example.test',
+        MAIL_TRANSPORT: 'memory',
+      }),
+    ).toThrow(/MAIL_TRANSPORT/);
+
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'mysql://user:pass@db:3306/site',
+        JWT_ACCESS_SECRET: 'un-secreto-de-produccion-con-32-caracteres',
+        PUBLIC_ORIGIN: 'https://site.example.test',
+      }),
+    ).toThrow(/MAIL_HOST/);
+
+    expect(() => loadEnv({ MAIL_USER: 'usuario' })).toThrow(/MAIL_PASSWORD/);
+
+    const local = loadEnv({ MAIL_TRANSPORT: 'smtp', MAIL_HOST: 'smtp.local' });
+    expect(local.mailTransport).toBe('smtp');
+    expect(local.mailMaxAttempts).toBe(3);
+    expect(local.mailSchedulerEnabled).toBe(true);
   });
 
   it('rechaza orígenes CORS comodín o con ruta', () => {

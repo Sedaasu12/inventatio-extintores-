@@ -76,6 +76,12 @@ los mismos límites y permisos (`movements.create` para escribir y `movements.re
 para leer). El panel aparece en el detalle del movimiento; el adjunto sigue siendo
 opcional y `documentRef` conserva su obligatoriedad.
 
+La fase 5 añade un resumen diario de alertas por correo en
+`/app/admin/notificaciones`: destinatarios activos con `alerts.read`, máximo un
+envío por persona y día, cola persistente y configuración desactivada por defecto.
+En desarrollo y pruebas el correo se simula en memoria; en producción se configura
+SMTP con las variables `MAIL_*` (ver `.env.production.example`).
+
 | Componente | Tecnología |
 |---|---|
 | Frontend | Angular 21 + TypeScript |

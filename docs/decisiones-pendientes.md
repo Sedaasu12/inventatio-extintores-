@@ -1,6 +1,6 @@
 # Decisiones pendientes — SITE
 
-> **Estado:** todas las decisiones del registro están **aprobadas y aplicadas** al 2026-11-14 (§2.1, §2.2 y §2.4). No quedan decisiones abiertas ni supuestos por defecto pendientes de confirmar.
+> **Estado:** todas las decisiones del registro están **aprobadas y aplicadas** al 2026-12-14 (§2.1, §2.2 y §2.4), incluida D-33 (destinatarios del correo de alertas). No quedan decisiones abiertas ni supuestos por defecto pendientes de confirmar.
 >
 > **Regla:** si en el futuro surge una decisión nueva, se registra aquí con recomendación, supuesto por defecto y fase bloqueada; no se implementa como regla del negocio hasta que el propietario la apruebe.
 
@@ -23,7 +23,7 @@
 
 ## 2. Decisiones bloqueantes prioritarias
 
-Estado al 2026-11-14. El registro formal de aprobaciones está en §2.2 a §2.4; esta tabla resume el estado vigente.
+Estado al 2026-12-14. El registro formal de aprobaciones está en §2.2 a §2.4; esta tabla resume el estado vigente.
 
 | Orden | ID | Tema | Decisión / recomendación vigente | Estado | Bloquea |
 |---:|---|---|---|---|---|
@@ -43,7 +43,7 @@ Estado al 2026-11-14. El registro formal de aprobaciones está en §2.2 a §2.4;
 | 14 | D-16 | Unicidad del número de serie | No único; advertir y reportar duplicados. | Aprobada | Fase 4 |
 | 15 | D-13 | Adjuntos, fotos o firmas | A en el MVP; B acotada desde fase 3: PDF/JPG/PNG en servicios de mantenimiento e inspecciones; ampliada en fase 4 a todos los movimientos, incluida la baja. | Aprobada | Fases 3 y 4 |
 | 16 | D-19 | Formatos de reporte | JSON + CSV en el MVP; PDF/Excel en fase 2. | Aprobada | Fase 7 |
-| 17 | D-20 | Notificaciones | Solo alertas en la aplicación; sin correo, WhatsApp ni SMS. | Aprobada | Fase 7 |
+| 17 | D-20 | Notificaciones | Solo alertas en la aplicación en el MVP; desde fase 5, resumen diario por correo a usuarios con `alerts.read` (D-33). | Aprobada | Fase 7 / 5 |
 | 18 | D-21 | Retención del historial | Conservación indefinida en el MVP; archivo solo si una política aprobada lo exige. | Aprobada | Transversal |
 | 19 | D-22 | Volumen esperado | 10 000 activos, 100 000 movimientos y <100 usuarios; revisar si se supera 10×. | Aprobada | Transversal |
 | 20 | D-23 | Despliegue y respaldo | Híbrido: app en nube + MySQL propio; RPO 24 h / RTO 4 h. | Aprobada | Fase 12 |
@@ -51,6 +51,7 @@ Estado al 2026-11-14. El registro formal de aprobaciones está en §2.2 a §2.4;
 | 22 | D-25 | Movimientos por lote | Selección múltiple en UI; movimientos individuales; sin cabecera de lote. | Aprobada | Fase 5/10 |
 | 23 | D-29 | Costos de mantenimiento | Costo y moneda opcionales; sin reporte financiero en el MVP. | Aprobada | Fase 6 |
 | 24 | D-30 | Idioma y localización | Español (Perú) con claves de traducción preparadas; formatos locales. | Aprobada | Fase 8/10 |
+| 25 | D-33 | Destinatarios del correo de alertas | Usuarios activos con permiso `alerts.read` y correo; sin tabla de suscripciones. | Aprobada | Fase 5 |
 
 ---
 
@@ -131,7 +132,7 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 | D-08b | A — sin aprobación de otro usuario en la aplicación; RBAC + auditoría (2026-11-12) |
 | D-13 | A — solo referencia textual en el MVP (2026-11-13); ampliada a B acotada en la fase 3: adjuntos PDF/JPG/PNG en servicios e inspecciones (2026-12-12); ampliada a todos los movimientos en la fase 4 (2026-12-13) |
 | D-19 | A — JSON + CSV en el MVP; PDF/Excel en fase 2 (2026-11-13) |
-| D-20 | A — solo alertas en la aplicación; sin correo, WhatsApp ni SMS (2026-11-13) |
+| D-20 | A — solo alertas en la aplicación; sin correo, WhatsApp ni SMS (2026-11-13); ampliada en la fase 5 con resumen diario por correo (2026-12-14) |
 | D-21 | A — conservación indefinida; sin purga ni anonimización en el MVP (2026-11-13) |
 | D-22 | A — 10 000 activos, 100 000 movimientos y <100 usuarios; revisar si se supera 10× (2026-11-14) |
 | D-23 | C — híbrido: app en nube + MySQL propio; RPO 24 h / RTO 4 h (2026-11-14) |
@@ -139,6 +140,7 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 | D-25 | A + C — selección múltiple en UI; movimientos individuales; sin cabecera de lote (2026-11-14) |
 | D-29 | A — costo y moneda opcionales; sin reporte financiero en el MVP (2026-11-14) |
 | D-30 | A — español (Perú) con claves de traducción preparadas; formatos locales (2026-11-14) |
+| D-33 | A — destinatarios: usuarios activos con permiso `alerts.read` y correo; sin tabla de suscripciones (2026-12-14) |
 
 ---
 
@@ -321,7 +323,7 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 - Se rechazan contraseñas comunes o triviales mediante una lista local versionada.
 - El usuario cambia su contraseña con la actual (`/auth/change-password`).
 - El reset administrativo lo ejecuta `ADMIN` con `users.manage` y obliga cambio en el siguiente ingreso.
-- Sin autoservicio de recuperación por correo: D-20 aprobó solo alertas en la aplicación y ningún canal de mensajería (2026-11-13); sin MFA en el MVP.
+- Sin autoservicio de recuperación de contraseña por correo (D-06b): el resumen diario de alertas de la fase 5 (D-20) no habilita recuperación, MFA ni mensajería transaccional de autenticación.
 - No se almacenan pistas de contraseña ni historial de contraseñas en el MVP.
 
 **Bloquea:** fase 2. **Estado:** aprobada.
@@ -695,7 +697,19 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 - El autoservicio de recuperación de contraseña por correo sigue fuera del MVP (D-06b); el reset continúa siendo administrativo.
 - Correo y otros canales quedan para fase 2, con proveedor, destinatarios y frecuencia definidos en una nueva decisión.
 
-**Bloquea:** no bloquea el MVP. **Estado:** aprobada.
+**Ampliación aprobada (2026-12-14): opción B acotada — resumen diario por correo (fase 5).**
+
+- El resumen diario **complementa** las alertas de la aplicación; no las sustituye ni cambia el cálculo de `alerts`.
+- Se envía como máximo **un correo por destinatario y día calendario local** (`America/Lima`), a la hora configurada (por defecto 07:00). No hay correo inmediato por movimiento en esta fase.
+- Categorías incluidas: `VENCIDO` y `POR_VENCER`; ambas configurables. Los umbrales de `POR_VENCER` siguen viniendo de `alert-settings` (D-11) y no se duplican.
+- Destinatarios según **D-33**: usuarios activos con permiso `alerts.read` y correo; sin lista externa ni suscripciones.
+- El correo contiene solo código de activo, categoría, fecha objetivo, estado/días restantes y un enlace a la aplicación. **No** incluye serie, documento, ubicación, tercero, nombres de responsables ni el cuerpo de alertas.
+- La configuración global (activar/desactivar, hora y categorías) se administra con `alerts.settings`. La pantalla de administración muestra el estado del último envío y la cola de salida.
+- SMTP se configura por variables de entorno; en desarrollo y pruebas se usa un transporte en memoria que no entrega correo real. Si SMTP no está configurado, el envío falla de forma controlada y queda registrado.
+- La cola de salida es persistente y se deduplica en base de datos por destinatario y fecha. Los reintentos son acotados (`MAIL_MAX_ATTEMPTS`, por defecto 3) y no borran filas.
+- WhatsApp, SMS, correo inmediato, suscripciones individuales y recuperación de contraseña por correo quedan **fuera** de la fase 5.
+
+**Bloquea:** no bloquea el MVP. **Estado:** aprobada (A en el MVP; B acotada desde la fase 5).
 
 ---
 
@@ -1004,6 +1018,33 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 
 ---
 
+### D-33 — ¿Quién recibe el resumen diario de alertas por correo?
+
+**Pregunta:** ¿Se envía a todos los usuarios, solo a quienes tienen permiso de alertas, a una lista de correos administrada o a una combinación?
+
+**Por qué importa:** define el modelo de datos (suscripciones o no), el gobierno de altas/bajas y el riesgo de enviar información de activos a personas sin acceso.
+
+**Opciones:**
+
+- A. Usuarios activos con permiso `alerts.read` y correo registrado.
+- B. Lista de correos autorizados independiente de los usuarios.
+- C. Unión de usuarios con `alerts.read` más una lista adicional.
+
+**Recomendación:** A. Reutiliza el control de acceso existente, no crea correos huérfanos y se puede ampliar después sin rehacer el envío.
+
+**Decisión aprobada (2026-12-14):** opción **A** — usuarios activos con permiso `alerts.read` y correo.
+
+- Los destinatarios se resuelven en cada ejecución desde `users`, sus roles y permisos; **no** se crea tabla de suscripciones, lista externa ni preferencia individual.
+- Un usuario inactivo, sin correo válido o sin `alerts.read` no recibe el resumen; retirar el permiso o desactivar la cuenta detiene el envío en la siguiente ejecución.
+- Si no hay destinatarios, la ejecución termina como `NO_RECIPIENTS` sin enviar y queda auditada.
+- El correo de prueba se envía **solo** al correo del usuario autenticado que lo solicita; no permite elegir otro destinatario.
+- La lista de destinatarios no se muestra en el cuerpo del correo ni se expone a otros usuarios.
+- Una lista de correos externos (opción B) o mixta (opción C) requeriría una decisión posterior con gobierno de altas, bajas y auditoría.
+
+**Bloquea:** fase 5 (envío por correo). **Estado:** aprobada.
+
+---
+
 ## 4. Supuestos adoptados y su decisión de origen
 
 Todos los supuestos iniciales quedaron confirmados por una decisión aprobada; la tabla conserva la trazabilidad supuesto → decisión.
@@ -1027,7 +1068,7 @@ Todos los supuestos iniciales quedaron confirmados por una decisión aprobada; l
 | S-15 | Español (Perú) con claves de traducción preparadas; formatos locales (D-30). | D-30 |
 | S-16 | Condición técnica como enum en MVP. | D-26 |
 | S-17 | Costos opcionales, sin reporte financiero (D-29). | D-29 |
-| S-18 | Sin notificaciones por correo, WhatsApp ni SMS en el MVP; solo alertas en la aplicación (D-20). | D-20 |
+| S-18 | Sin notificaciones por correo, WhatsApp ni SMS en el MVP; desde la fase 5 se añade un resumen diario por correo a usuarios con `alerts.read` (D-20/D-33). | D-20 / D-33 |
 | S-19 | Retención indefinida por defecto; sin borrado ni anonimización programada en el MVP (D-21). | D-21 |
 | S-20 | Un solo `ADMIN` puede ajustar; Seguridad puede baja/condición. | D-07/D-27 |
 | S-21 | El vencimiento del equipo combina fecha documentada y vida útil calculada por tipo; sin datos queda sin fecha. | D-12 |
@@ -1078,6 +1119,17 @@ servicios ni dependencias operativas en el MVP.
 | S-4-3 | No hay ventana temporal para adjuntar; la auditoría registra autor, fecha y motivo de anulación. | D-13 / D-21 |
 | S-4-4 | Un ajuste o reversa no copia los adjuntos del movimiento original, igual que en las correcciones de servicios e inspecciones. | D-13 |
 | S-4-5 | Los adjuntos se conservan indefinidamente y `UPLOADS_DIR` sigue incluido en el respaldo; no se automatiza limpieza. | D-21 / D-23 |
+
+**Supuestos de implementación de la fase 5 (notificaciones por correo):**
+
+| ID | Supuesto | Base |
+|---|---|---|
+| S-5-1 | La cola de salida guarda **un registro por destinatario y fecha**; una clave única en base impide duplicados aunque el proceso se ejecute dos veces. Los ítems se deduplican por `assetCode + categoría + estado`. | D-20 / D-33 |
+| S-5-2 | La configuración inicial es 07:00 `America/Lima`, categorías `VENCIDO` y `POR_VENCER`, y permanece **desactivada** hasta que un administrador la active. | D-20 / D-11 |
+| S-5-3 | SMTP se configura por variables de entorno; desarrollo y pruebas usan transporte en memoria. En producción se exige `MAIL_TRANSPORT=smtp`, host y remitente. Reintentos por defecto: 3. | D-20 |
+| S-5-4 | El correo incluye como máximo 200 ítems detallados y el total; el resto se resume con un enlace. No se envían series, documentos, ubicaciones ni terceros. | D-20 / D-33 |
+| S-5-5 | La fase 5 no incluye correo inmediato por movimiento, WhatsApp/SMS, suscripciones individuales ni recuperación de contraseña por correo. | D-20 |
+| S-5-6 | Se auditan cambios de configuración, ejecuciones manuales/programadas y envíos de prueba **sin guardar el cuerpo**; se conserva el resultado y el error acotado. Retención indefinida (D-21). | D-21 |
 
 ---
 

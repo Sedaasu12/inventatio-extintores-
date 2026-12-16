@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ScheduleModule } from '@nestjs/schedule';
 import { JwtAuthGuard } from './common/auth/jwt-auth.guard';
 import { PasswordChangeGuard } from './common/auth/password-change.guard';
 import { PermissionsGuard } from './common/auth/permissions.guard';
@@ -25,6 +26,7 @@ import { InspectionsModule } from './modules/inspections/inspections.module';
 import { LocationsModule } from './modules/locations/locations.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { MovementsModule } from './modules/movements/movements.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { UsersModule } from './modules/users/users.module';
@@ -37,6 +39,7 @@ import { PrismaModule } from './prisma/prisma.module';
       envFilePath: ['.env', '../.env'],
     }),
     AppConfigModule,
+    ScheduleModule.forRoot(),
     PrismaModule,
     JwtModule.registerAsync({
       global: true,
@@ -49,6 +52,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AuditModule,
     AuthModule,
     AlertsModule,
+    NotificationsModule,
     AttachmentsModule,
     UsersModule,
     CodeCounterModule,

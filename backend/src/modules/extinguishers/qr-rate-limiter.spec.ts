@@ -22,6 +22,15 @@ function env(overrides: Partial<AppEnv> = {}): AppEnv {
     qrRateLimitUser: 2,
     qrRateLimitIp: 300,
     qrRateLimitWindowSeconds: 60,
+    mailTransport: 'memory',
+    mailHost: null,
+    mailPort: 587,
+    mailSecure: false,
+    mailUser: null,
+    mailPassword: null,
+    mailFrom: 'SITE <no-reply@site.local>',
+    mailMaxAttempts: 3,
+    mailSchedulerEnabled: false,
     ...overrides,
   };
 }

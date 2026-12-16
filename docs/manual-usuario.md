@@ -40,6 +40,7 @@ permisos concretos, no el nombre del rol. Con la matriz inicial:
 | Adjuntar o anular evidencia en movimientos | Sí | Sí | Sí | No |
 | Ajustar una colocación | Sí | No | No | No |
 | Configurar umbrales de alerta | Sí | No | No | No |
+| Configurar y ejecutar el resumen diario por correo | Sí | No | No | No |
 | Exportar reportes | Sí | No | Sí | No |
 | Administrar usuarios, roles, ubicaciones y catálogos | Sí | No | No | No |
 | Ver auditoría | Sí | No | No | Sí |
@@ -74,7 +75,7 @@ El menú lateral muestra solo lo que sus permisos permiten:
 - **Alertas:** vencimientos calculados y, para `ADMIN`, umbrales.
 - **Sincronización:** operación sin conexión.
 - **Reportes:** inventario, movimientos, mantenimiento, inspecciones y bajas.
-- **Administración:** usuarios, roles, ubicaciones, catálogos y auditoría.
+- **Administración:** usuarios, roles, ubicaciones, catálogos, auditoría y notificaciones por correo.
 
 Los botones de acción respetan los permisos: si no ve **Dar de baja**, **Ajustar**
 o **Cambiar condición**, su rol no los permite.
@@ -326,8 +327,13 @@ vencida, por vencer o vigente, según los umbrales configurados.
 
 Los umbrales (**Configurar umbrales**, solo `ADMIN`) se definen por categoría con
 días de anticipación. No invente periodos: use la política aprobada, el
-certificado o la indicación del responsable. Las alertas se calculan al consultar;
-no envían correo ni WhatsApp en esta versión.
+certificado o la indicación del responsable. Las alertas se calculan al consultar.
+
+Si un administrador activa el **resumen diario por correo** (fase 5), los usuarios
+activos con permiso de alertas reciben como máximo un correo al día con los
+activos vencidos y por vencer. El resumen complementa las alertas de la pantalla:
+si está desactivado o el correo falla, las alertas siguen disponibles. No hay
+correo inmediato por movimiento ni WhatsApp/SMS.
 
 ## 12. Dashboard y reportes
 
@@ -386,6 +392,12 @@ Solo para `ADMIN` (y auditoría para `CONSULTA` según la matriz).
   inactiva no se ofrece en nuevas órdenes.
 - **Auditoría:** consulte las acciones sensibles con usuario, fecha y detalle. No
   se puede editar ni borrar desde la aplicación.
+- **Notificaciones por correo:** active o desactive el resumen diario, defina la
+  hora local y las categorías incluidas. **Guardar configuración** aplica los
+  cambios; **Enviar correo de prueba** llega solo a su dirección; **Ejecutar
+  ahora** exige que el resumen esté activo y no duplica el envío del día. La cola
+  de salida muestra día, destinatario, alertas, estado, intentos y último error, y
+  se filtra por estado y día.
 
 ## 15. Mensajes frecuentes y qué hacer
 
@@ -407,6 +419,8 @@ Solo para `ADMIN` (y auditoría para `CONSULTA` según la matriz).
 | `ATTACHMENT_LIMIT_REACHED` / `ATTACHMENT_DUPLICATE` | Ya hay cinco adjuntos activos o el mismo archivo está subido. | Anule un adjunto si procede o revise el existente. |
 | `ATTACHMENT_ALREADY_VOIDED` | El adjunto ya fue anulado. | Recargue el panel; no repita la anulación. |
 | `MOVEMENT_NOT_FOUND` | El movimiento no existe o fue reemplazado por un ajuste. | Recargue el historial del activo y abra el movimiento vigente. |
+| `EMAIL_DIGEST_DISABLED` | Se intentó ejecutar el resumen sin activarlo. | Active y guarde la configuración antes de ejecutar. |
+| `EMAIL_DELIVERY_FAILED` | El servidor SMTP rechazó o no aceptó el correo de prueba. | Revise host, puerto, TLS y credenciales con operación. |
 | «Error de red» | No se pudo contactar al servidor. | Verifique la conexión; si estaba guardando, confirme si el borrador quedó local. |
 | «Sin umbral» / «Sin fecha» | Falta configuración o dato de origen. | Complete la fecha o pida al administrador el umbral aprobado. |
 
