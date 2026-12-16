@@ -58,6 +58,7 @@ const MOVEMENT: Movement = {
   correctsMovementId: null,
   createdBy: { id: 'user-1', fullName: 'Ana Admin' },
   captureMode: 'ONLINE',
+  batch: null,
 };
 
 const LIST_RESPONSE: MovementListResponse = {

@@ -19,6 +19,10 @@ import { ApiError } from '../../common/errors/api-error';
 import { ErrorCodes } from '../../common/errors/error-codes';
 import type { RequestContext } from '../auth/auth.service';
 import {
+  CreateMovementBatchDto,
+  ListMovementBatchesQueryDto,
+} from './dto/movement-batches.dto';
+import {
   AdjustMovementDto,
   CreateMovementDto,
   ListMovementsQueryDto,
@@ -48,6 +52,20 @@ export class MovementsController {
     return this.movementsService.get(id);
   }
 
+  @Get('movement-batches')
+  @RequirePermissions('movements.read')
+  @ApiOperation({ summary: 'Listado paginado de lotes de movimiento' })
+  listBatches(@Query() query: ListMovementBatchesQueryDto) {
+    return this.movementsService.listBatches(query);
+  }
+
+  @Get('movement-batches/:id')
+  @RequirePermissions('movements.read')
+  @ApiOperation({ summary: 'Cabecera de lote con sus movimientos' })
+  getBatch(@Param('id') id: string) {
+    return this.movementsService.getBatch(id);
+  }
+
   @Get('extinguishers/:id/movements')
   @RequirePermissions('movements.read')
   @ApiOperation({ summary: 'Historial de un extintor' })
@@ -72,6 +90,28 @@ export class MovementsController {
   ) {
     const result = await this.movementsService.createMovement(
       id,
+      dto,
+      actor,
+      this.requireIdempotencyKey(idempotencyKey),
+      this.context(request),
+    );
+    return this.respond(result, response);
+  }
+
+  @Post('movement-batches')
+  @HttpCode(201)
+  @RequirePermissions('movements.create')
+  @ApiOperation({
+    summary: 'Registra un lote de movimientos operativos con documento único',
+  })
+  async createBatch(
+    @Body() dto: CreateMovementBatchDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Req() request: RequestWithId,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.movementsService.createBatch(
       dto,
       actor,
       this.requireIdempotencyKey(idempotencyKey),
@@ -138,10 +178,7 @@ export class MovementsController {
   private respond(
     result: {
       replayed: boolean;
-      body: {
-        movement: unknown;
-        extinguisher: unknown;
-      };
+      body: unknown;
     },
     response: Response,
   ) {

@@ -179,27 +179,28 @@ model User {
   updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
   deactivatedAt       DateTime? @map("deactivated_at") @db.DateTime(3)
 
-  createdBy            User?                      @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  createdUsers         User[]                     @relation("UserCreatedBy")
-  userRoles            UserRole[]
-  assignedUserRoles    UserRole[]                 @relation("UserRoleAssignedBy")
-  refreshTokens        RefreshToken[]
-  idempotencyRecords   IdempotencyRecord[]
-  locationsCreated     Location[]                 @relation("LocationCreatedBy")
-  extinguishersCreated Extinguisher[]             @relation("ExtinguisherCreatedBy")
-  devices              Device[]                   @relation("DeviceAssignedUser")
-  movementsCreated     Movement[]                 @relation("MovementCreatedBy")
-  ordersCreated        MaintenanceOrder[]         @relation("MaintenanceOrderCreatedBy")
-  servicesPerformed    MaintenanceService[]       @relation("ServicePerformedBy")
-  servicesCreated      MaintenanceService[]       @relation("ServiceCreatedBy")
-  inspectionsPerformed Inspection[]               @relation("InspectionInspector")
-  inspectionsCreated   Inspection[]               @relation("InspectionCreatedBy")
-  alertSettingsUpdated AlertSetting[]             @relation("AlertSettingUpdatedBy")
-  auditLogs            AuditLog[]                 @relation("AuditLogActor")
-  attachmentsUploaded  Attachment[]               @relation("AttachmentUploadedBy")
-  attachmentsVoided    Attachment[]               @relation("AttachmentVoidedBy")
-  emailSettingsUpdated EmailNotificationSetting[] @relation("EmailNotificationSettingUpdatedBy")
-  emailOutboxEntries   EmailOutbox[]              @relation("EmailOutboxRecipient")
+  createdBy              User?                      @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdUsers           User[]                     @relation("UserCreatedBy")
+  userRoles              UserRole[]
+  assignedUserRoles      UserRole[]                 @relation("UserRoleAssignedBy")
+  refreshTokens          RefreshToken[]
+  idempotencyRecords     IdempotencyRecord[]
+  locationsCreated       Location[]                 @relation("LocationCreatedBy")
+  extinguishersCreated   Extinguisher[]             @relation("ExtinguisherCreatedBy")
+  devices                Device[]                   @relation("DeviceAssignedUser")
+  movementsCreated       Movement[]                 @relation("MovementCreatedBy")
+  movementBatchesCreated MovementBatch[]            @relation("MovementBatchCreatedBy")
+  ordersCreated          MaintenanceOrder[]         @relation("MaintenanceOrderCreatedBy")
+  servicesPerformed      MaintenanceService[]       @relation("ServicePerformedBy")
+  servicesCreated        MaintenanceService[]       @relation("ServiceCreatedBy")
+  inspectionsPerformed   Inspection[]               @relation("InspectionInspector")
+  inspectionsCreated     Inspection[]               @relation("InspectionCreatedBy")
+  alertSettingsUpdated   AlertSetting[]             @relation("AlertSettingUpdatedBy")
+  auditLogs              AuditLog[]                 @relation("AuditLogActor")
+  attachmentsUploaded    Attachment[]               @relation("AttachmentUploadedBy")
+  attachmentsVoided      Attachment[]               @relation("AttachmentVoidedBy")
+  emailSettingsUpdated   EmailNotificationSetting[] @relation("EmailNotificationSettingUpdatedBy")
+  emailOutboxEntries     EmailOutbox[]              @relation("EmailOutboxRecipient")
 
   @@index([active])
   @@index([deactivatedAt])
@@ -489,6 +490,8 @@ model Movement {
   device                   Device?           @relation(fields: [deviceId], references: [id], onDelete: Restrict)
   maintenanceOrderSent     MaintenanceOrder? @relation("MaintenanceOrderSentMovement")
   maintenanceOrderReturn   MaintenanceOrder? @relation("MaintenanceOrderReturnMovement")
+  batch                    MovementBatch?    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  batchId                  String?           @map("batch_id") @db.Char(36)
 
   @@unique([extinguisherId, assetSequence])
   @@index([extinguisherId, movedAt])
@@ -499,8 +502,33 @@ model Movement {
   @@index([destinationExternalPartyId])
   @@index([createdById, createdAt])
   @@index([deviceId, syncedAt])
+  @@index([batchId])
   @@index([createdAt])
   @@map("movements")
+}
+
+model MovementBatch {
+  id           String       @id @db.Char(36)
+  batchCode    String       @unique @map("batch_code") @db.VarChar(20)
+  movementType MovementType @map("movement_type")
+  movedAt      DateTime     @map("moved_at") @db.DateTime(3)
+  documentRef  String       @map("document_ref") @db.VarChar(100)
+  reason       String       @db.VarChar(500)
+  notes        String?      @db.Text
+  requestedBy  String?      @map("requested_by") @db.VarChar(150)
+  authorizedBy String?      @map("authorized_by") @db.VarChar(150)
+  deliveredBy  String?      @map("delivered_by") @db.VarChar(150)
+  receivedBy   String?      @map("received_by") @db.VarChar(150)
+  createdById  String       @map("created_by") @db.Char(36)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+
+  createdBy User       @relation("MovementBatchCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  movements Movement[]
+
+  @@index([movementType, movedAt])
+  @@index([createdById, createdAt])
+  @@index([createdAt])
+  @@map("movement_batches")
 }
 
 model MaintenanceOrder {

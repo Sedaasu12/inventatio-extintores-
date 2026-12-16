@@ -6,7 +6,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { ApiClientError } from '../../../core/api/api-error';
 import { TranslationKey } from '../../../core/i18n/es-PE';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -30,9 +30,12 @@ import { MovementsApi } from '../movements.api';
 import { defaultMovedAt } from '../movement-datetime';
 import { newIdempotencyKey } from '../movement-idempotency';
 import {
-  CreateMovementPayload,
+  CreateMovementBatchPayload,
   MOVEMENT_TYPE_LABEL_KEYS,
-  MovementOperationResponse,
+  MovementBatch,
+  MovementBatchItemPayload,
+  MovementBatchItemResult,
+  MovementBatchOperationResponse,
   OPERATIONAL_MOVEMENT_TYPES,
   OperationalMovementType,
   toOperationalType,
@@ -56,7 +59,7 @@ interface TypeChoice extends BulkTypeAvailability {
 
 interface BulkResult {
   extinguisherId: string;
-  assetCode: string;
+  assetCode: string | null;
   ok: boolean;
   movementId: string | null;
   message: string;
@@ -77,10 +80,10 @@ function parseIds(value: string | null): string[] {
 }
 
 /**
- * Movimiento para varios activos. El backend no tiene lote: se envía una
- * solicitud por extintor, con su propio origen, `rowVersion` e idempotencia.
- * Los resultados son por activo; un fallo no revierte los movimientos ya
- * confirmados.
+ * Movimiento para varios activos. Desde la fase 7 se envía **una** solicitud de
+ * lote con el mismo tipo, fecha, destino y documento; el origen y `rowVersion`
+ * siguen siendo por activo. El resultado es por extintor y un rechazo de
+ * negocio no revierte los movimientos ya confirmados (D-25 / D-34).
  */
 @Component({
   selector: 'app-bulk-movement-page',
@@ -117,13 +120,17 @@ export class BulkMovementPage {
       '',
       [Validators.required, Validators.minLength(5), Validators.maxLength(500)],
     ],
-    documentRef: ['', [Validators.maxLength(100)]],
+    documentRef: [
+      '',
+      [Validators.required, Validators.minLength(1), Validators.maxLength(100)],
+    ],
     notes: ['', [Validators.maxLength(2000)]],
   });
 
   readonly items = signal<ExtinguisherDetail[]>([]);
   readonly locations = signal<LocationNode[]>([]);
   readonly results = signal<BulkResult[]>([]);
+  readonly createdBatches = signal<MovementBatch[]>([]);
   readonly selectedType = signal<OperationalMovementType | ''>('');
   readonly loading = signal(true);
   readonly submitting = signal(false);
@@ -322,78 +329,161 @@ export class BulkMovementPage {
       return;
     }
 
+    const items: MovementBatchItemPayload[] = [];
+    for (const item of pending) {
+      if (item.currentLocation === null) {
+        this.submitError.set(
+          this.i18n.translate('movement.unavailable.external'),
+        );
+        return;
+      }
+      items.push({
+        extinguisherId: item.id,
+        originLocationId: item.currentLocation.id,
+        rowVersion: item.rowVersion,
+      });
+    }
+
     this.submitError.set(null);
     this.submitting.set(true);
 
-    const requests = pending.map((item) => {
-      if (item.currentLocation === null) {
-        return of<BulkResult>({
-          extinguisherId: item.id,
-          assetCode: item.assetCode,
-          ok: false,
-          movementId: null,
-          message: this.i18n.translate('errors.generic'),
-        });
-      }
+    const payload: CreateMovementBatchPayload = {
+      type,
+      destinationLocationId: value.destinationLocationId,
+      movedAt: movedAt.toISOString(),
+      deliveredBy: value.deliveredBy.trim(),
+      receivedBy: value.receivedBy.trim(),
+      reason: value.reason.trim(),
+      documentRef: value.documentRef.trim(),
+      items,
+    };
+    if (type !== 'RETORNO_ALMACEN') {
+      payload.requestedBy = value.requestedBy.trim();
+    }
+    const notes = optionalText(value.notes);
+    if (notes !== undefined) {
+      payload.notes = notes;
+    }
 
-      const payload: CreateMovementPayload = {
-        type,
-        originLocationId: item.currentLocation.id,
-        destinationLocationId: value.destinationLocationId,
-        movedAt: movedAt.toISOString(),
-        deliveredBy: value.deliveredBy.trim(),
-        receivedBy: value.receivedBy.trim(),
-        reason: value.reason.trim(),
-        rowVersion: item.rowVersion,
-      };
-      if (type !== 'RETORNO_ALMACEN') {
-        payload.requestedBy = value.requestedBy.trim();
-      }
-      const documentRef = optionalText(value.documentRef);
-      if (documentRef !== undefined) {
-        payload.documentRef = documentRef;
-      }
-      const notes = optionalText(value.notes);
-      if (notes !== undefined) {
-        payload.notes = notes;
-      }
-
-      return this.api.create(item.id, payload, newIdempotencyKey()).pipe(
-        map<MovementOperationResponse, BulkResult>((response) => ({
-          extinguisherId: item.id,
-          assetCode: item.assetCode,
-          ok: true,
-          movementId: response.movement.id,
-          message: this.i18n.translate('bulkMovements.results.success'),
-        })),
-        catchError((error: unknown) =>
-          of<BulkResult>({
-            extinguisherId: item.id,
-            assetCode: item.assetCode,
-            ok: false,
-            movementId: null,
-            message:
-              error instanceof ApiClientError
-                ? this.i18n.translateError(error)
-                : this.i18n.translate('errors.generic'),
-          }),
-        ),
-      );
-    });
-
-    forkJoin(requests).subscribe((outcome) => {
-      this.submitting.set(false);
-      this.results.update((previous) => {
-        const merged = new Map(
-          previous.map((result) => [result.extinguisherId, result]),
-        );
-        for (const result of outcome) {
-          merged.set(result.extinguisherId, result);
+    this.api.createBatch(payload, newIdempotencyKey()).subscribe({
+      next: (response) => {
+        this.submitting.set(false);
+        this.applyBatchResponse(response);
+        this.ensureTypeForPending();
+      },
+      error: (error: unknown) => {
+        this.submitting.set(false);
+        const rejected = this.rejectedItems(error);
+        if (rejected.length > 0) {
+          this.mergeResults(rejected);
+          this.submitError.set(
+            this.i18n.translate('bulkMovements.results.noneCreated'),
+          );
+          this.ensureTypeForPending();
+          return;
         }
-        return [...merged.values()];
-      });
-      this.ensureTypeForPending();
+        this.submitError.set(
+          error instanceof ApiClientError
+            ? this.i18n.translateError(error)
+            : this.i18n.translate('errors.generic'),
+        );
+      },
     });
+  }
+
+  private applyBatchResponse(response: MovementBatchOperationResponse): void {
+    this.createdBatches.update((previous) =>
+      previous.some((batch) => batch.id === response.batch.id)
+        ? previous
+        : [...previous, response.batch],
+    );
+    this.mergeResults(
+      response.results.map((result) => this.toBulkResult(result)),
+    );
+  }
+
+  private toBulkResult(result: MovementBatchItemResult): BulkResult {
+    if (result.ok) {
+      return {
+        extinguisherId: result.extinguisherId,
+        assetCode: result.assetCode,
+        ok: true,
+        movementId: result.movementId,
+        message: this.i18n.translate('bulkMovements.results.success'),
+      };
+    }
+
+    return {
+      extinguisherId: result.extinguisherId,
+      assetCode:
+        result.assetCode ?? this.assetCodeOf(result.extinguisherId),
+      ok: false,
+      movementId: null,
+      message: this.i18n.translateError(
+        new ApiClientError(422, result.code, result.message),
+      ),
+    };
+  }
+
+  /**
+   * Un lote sin ningún activo válido responde 422 y detalla el error por
+   * activo en `details.items`; se muestran igual que los rechazos parciales.
+   */
+  private rejectedItems(error: unknown): BulkResult[] {
+    if (!(error instanceof ApiClientError)) {
+      return [];
+    }
+    const details = error.details;
+    if (typeof details !== 'object' || details === null) {
+      return [];
+    }
+    const items = (details as { items?: unknown }).items;
+    if (!Array.isArray(items)) {
+      return [];
+    }
+
+    return items.flatMap((item: unknown) => {
+      if (typeof item !== 'object' || item === null) {
+        return [];
+      }
+      const row = item as {
+        extinguisherId?: unknown;
+        assetCode?: unknown;
+        code?: unknown;
+        message?: unknown;
+      };
+      if (typeof row.extinguisherId !== 'string') {
+        return [];
+      }
+      return [
+        this.toBulkResult({
+          extinguisherId: row.extinguisherId,
+          assetCode:
+            typeof row.assetCode === 'string' ? row.assetCode : null,
+          ok: false,
+          code: typeof row.code === 'string' ? row.code : 'VALIDATION_ERROR',
+          message: typeof row.message === 'string' ? row.message : '',
+        }),
+      ];
+    });
+  }
+
+  private mergeResults(outcome: BulkResult[]): void {
+    this.results.update((previous) => {
+      const merged = new Map(
+        previous.map((result) => [result.extinguisherId, result]),
+      );
+      for (const result of outcome) {
+        merged.set(result.extinguisherId, result);
+      }
+      return [...merged.values()];
+    });
+  }
+
+  private assetCodeOf(id: string): string | null {
+    return (
+      this.items().find((item) => item.id === id)?.assetCode ?? null
+    );
   }
 
   private load(): void {

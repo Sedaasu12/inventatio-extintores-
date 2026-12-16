@@ -32,6 +32,7 @@
 | RF-26 | Registrar costo y moneda del servicio de mantenimiento de forma opcional. | Should | `cost` ≥ 0 y `currency` ISO 4217 cuando se informan; sin reporte financiero en el MVP (D-29). |
 | RF-27 | Presentar toda la interfaz en español (Perú) con formatos locales y textos en claves de traducción. | Must | Fechas `dd/mm/aaaa`, decimal `.` y moneda `S/`; sin selector de idioma; añadir otro idioma no exige reescribir pantallas (D-30). |
 | RF-28 | Enviar un resumen diario de alertas por correo a los usuarios autorizados y administrar su configuración. | Should | Destinatarios: usuarios activos con `alerts.read` y correo; máximo un envío por destinatario y día; categorías `VENCIDO`/`POR_VENCER`; SMTP por entorno; cola persistente y auditoría sin cuerpo (D-20 / D-33). |
+| RF-29 | Agrupar movimientos operativos con un documento único (lote). | Should | Cabecera `LOTE-000001` inmutable para `SALIDA`, `TRASLADO` y `RETORNO_ALMACEN`; `documentRef` obligatorio de 1–100 caracteres; cada activo conserva su movimiento, origen validado, secuencia y auditoría; sin cabecera si ningún activo se confirma (D-34). |
 
 ## 2. Requerimientos no funcionales
 - RNF-01 Seguridad: autenticación, autorización por rol y validación en backend.

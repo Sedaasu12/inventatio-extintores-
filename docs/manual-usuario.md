@@ -68,7 +68,8 @@ El menú lateral muestra solo lo que sus permisos permiten:
 
 - **Inicio:** dashboard operativo.
 - **Inventario:** listado y ficha de cada extintor.
-- **Movimientos:** historial global y movimiento a varios extintores.
+- **Movimientos:** historial global, lotes documentales y movimiento a varios
+  extintores.
 - **Escanear:** cámara QR y entrada manual/USB.
 - **Mantenimiento:** órdenes, servicios y retornos.
 - **Inspecciones:** registro y consulta.
@@ -286,6 +287,37 @@ con sesión y se anula con motivo. La aplicación no guarda la foto en el teléf
 no conserva la cámara encendida y descarta los metadatos de geolocalización al
 reducir la imagen. Si la cámara no está disponible, use **Agregar adjunto** para
 escoger un archivo PDF, JPG o PNG.
+
+### 8.9 Movimiento a varios extintores y lotes
+
+Desde la fase 7, una operación con varios activos se registra como **un lote**
+con un documento único. El lote no sustituye al movimiento individual: cada
+extintor conserva su origen validado, su secuencia, su auditoría y sus adjuntos.
+
+1. En **Inventario**, seleccione dos o más extintores y pulse **Registrar
+   movimiento**. También puede abrir **Movimientos** y usar **Ver lotes**.
+2. Elija el tipo (`SALIDA`, `TRASLADO` o `RETORNO_ALMACEN`), el destino, la fecha
+   y los responsables. La **referencia documental** es obligatoria: identifica el
+   lote y se copia como documento de cada movimiento.
+3. Confirme el lote. Verá el código `LOTE-000001` y el resultado por extintor.
+   Los activos válidos se confirman; los rechazados muestran su motivo y puede
+   reintentar solo esos.
+4. Abra el enlace del lote para ver la cabecera y todos los movimientos
+   enlazados, o abra cada movimiento desde la tabla.
+
+Reglas del lote:
+
+- El destino y la fecha son comunes; el **origen** se valida contra la ubicación
+  vigente de cada activo. Un activo con origen distinto, versión desactualizada o
+  estado no movible se rechaza sin revertir los demás.
+- Si **ningún** activo se confirma, no se crea la cabecera: no quedan documentos
+  sin respaldo.
+- La cabecera es inmutable: no se edita, no se anula y no admite adjuntos
+  propios. La evidencia binaria se adjunta en cada movimiento y una corrección se
+  registra con un **ajuste** justificado.
+- El lote se captura solo en línea. La operación sin conexión sigue generando un
+  borrador por activo, sin cabecera.
+- Se admiten entre 1 y 100 activos por lote, sin repetir el mismo extintor.
 
 ## 9. Mantenimiento
 

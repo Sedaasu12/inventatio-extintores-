@@ -229,9 +229,9 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-MOV-31 | Integración | `AJUSTE` por `ADMIN` sin `documentRef` | 422; no se crea el movimiento. | D-08b / BR-071 |
 | T-MOV-32 | Integración | Enviar un archivo o campo `attachments` en un movimiento | 422 por campo no permitido; no se almacena ningún archivo (D-13). | D-13 / BR-051C |
 | T-MOV-33 | Integración | `documentRef` de más de 100 caracteres | 422; la referencia es textual y limitada (D-13). | D-13 / BR-051C |
-| T-MOV-34 | Integración | Confirmar una selección múltiple de 5 activos con destinos válidos | Se crean 5 movimientos independientes, cada uno con su `asset_sequence` y auditoría; no se crea cabecera de lote | D-25 / BR-072A |
-| T-MOV-35 | Integración | Selección múltiple donde 1 activo tiene origen distinto | Los otros 4 se confirman y ese devuelve `ORIGIN_MISMATCH`; no hay rollback del conjunto | D-25 / BR-072B |
-| T-MOV-36 | Integración | Enviar `batchId` o una estructura de lote a la API | 422 por campo no permitido; el endpoint solo acepta un activo por petición | D-25 / BR-072A |
+| T-MOV-34 | Integración | Confirmar una selección múltiple de 5 activos con destinos válidos | Se crea una cabecera de lote y 5 movimientos individuales enlazados, cada uno con su `asset_sequence` y auditoría | D-25 / D-34 / BR-072A |
+| T-MOV-35 | Integración | Lote donde 1 activo tiene origen distinto | Los otros 4 se confirman con la cabecera y ese devuelve `ORIGIN_MISMATCH`; no hay rollback de los confirmados | D-25 / D-34 / BR-072B |
+| T-MOV-36 | Integración | Enviar `batchId` a `POST /extinguishers/:id/movements` | 422 por campo no permitido; el lote solo se crea con `POST /movement-batches` | D-34 / BR-072A |
 | T-MOV-37 | Integración | `AJUSTE` reactiva una baja con `correctsMovementId` | 201; `EN_ALMACEN` o `ASIGNADO` según destino; `retiredAt` nulo; historial conservado | BR-072 |
 | T-MOV-38 | Integración | Reactivar sin `correctsMovementId` o con un movimiento distinto de la `BAJA` | 422; no se crea el ajuste | BR-072 |
 | T-MOV-39 | Integración | `AJUSTE` a una entidad externa | 201; colocación `EXTERNAL`; estado `EN_MANTENIMIENTO`; un movimiento ordinario posterior devuelve 409 | BR-052 / D-31 |
@@ -398,6 +398,26 @@ Estructura D-02: `SEDE` es la raíz; `ALMACEN`, `TALLER` y `AREA` son hijos. Los
 | T-CAM-07 | Componente | Capturar, previsualizar y subir | La foto queda seleccionada, se previsualiza, se sube por el endpoint de adjuntos y la cámara se detiene. | S-6-2 / D-13 |
 | T-CAM-08 | Componente | Cancelar o destruir el panel | No queda ninguna pista activa; no se solicita la cámara al cargar. | S-6-1 |
 | T-CAM-09 | E2E navegador | Capturar con cámara simulada, subir y verificar | El adjunto queda `image/jpeg` activo con nombre generado; axe sin infracciones y el flujo existente sigue pasando. | S-6-2 / D-13 |
+
+### 4.8d Lotes de movimiento (fase 7)
+
+> **Implementación (fase 7, 2026-12-15):** T-BATCH-01 a T-BATCH-08 se ejecutan
+> en `backend/test/movement-batches.e2e-spec.ts`. La interfaz se cubre con
+> `frontend/e2e/movement-batches.spec.ts` y con el flujo masivo de
+> `frontend/e2e/extinguishers.spec.ts`.
+
+| ID | Nivel | Acción | Resultado esperado | Requisito |
+|---|---|---|---|---|
+| T-BATCH-01 | Integración | Crear un lote `SALIDA` con dos activos y documento único | 201; cabecera `LOTE-000001` con `itemCount = 2`; cada movimiento enlazado conserva origen, secuencia y documento | D-34 / BR-072A |
+| T-BATCH-02 | Integración | Un activo con origen distinto dentro del lote | Los válidos se confirman; el inválido devuelve `ORIGIN_MISMATCH`; no hay rollback de los confirmados | D-25 / D-34 / BR-072B |
+| T-BATCH-03 | Integración | Ningún activo válido en el lote | 422 con el error por ítem; no se crea cabecera ni movimientos | D-34 |
+| T-BATCH-04 | Integración | Activos repetidos o `documentRef` ausente/fuera de 1–100 | 422; no se escribe nada | S-7-1 / D-34 |
+| T-BATCH-05 | Integración | Crear sin `movements.create` y leer sin sesión/permiso | 403 al crear sin permiso; 401 al leer sin sesión; 200 al leer con `movements.read` | D-34 / D-07 |
+| T-BATCH-06 | Integración | Reintento idéntico con la misma `Idempotency-Key` | 200 con `Idempotent-Replay`; misma cabecera y movimientos sin duplicar; 409 si se reutiliza la clave con otro payload | S-7-4 |
+| T-BATCH-07 | Integración | Consultar el detalle y filtrar el listado por código/tipo/fecha | El detalle incluye la cabecera y los movimientos; el listado aplica filtros y paginación del servidor | RF-MOV-21 |
+| T-BATCH-08 | Integración | Lote `RETORNO_ALMACEN` con activos de almacenes distintos | 201; varios orígenes válidos; `requestedBy` se omite; la cabecera no lo conserva | S-7-2 / D-34 |
+| T-BATCH-09 | E2E navegador | Registrar un lote desde la selección múltiple y abrir su detalle | Un solo envío; se muestra el código `LOTE-`; el detalle enlaza cada movimiento; axe sin infracciones | D-34 |
+| T-BATCH-10 | E2E navegador | Abrir un movimiento enlazado y volver al lote | El detalle del movimiento muestra el lote y navega a la cabecera | D-34 |
 
 ### 4.9 Dashboard, reportes y auditoría
 

@@ -3,8 +3,11 @@ import { Observable, of } from 'rxjs';
 import { ApiClient } from '../../core/api/api-client';
 import { MovementsApi } from './movements.api';
 import {
+  CreateMovementBatchPayload,
   CreateMovementPayload,
+  MovementBatchFilters,
   MovementFilters,
+  defaultMovementBatchFilters,
   defaultMovementFilters,
 } from './movements.models';
 
@@ -20,10 +23,31 @@ const CREATE_PAYLOAD: CreateMovementPayload = {
   rowVersion: 3,
 };
 
+const CREATE_BATCH_PAYLOAD: CreateMovementBatchPayload = {
+  type: 'SALIDA',
+  destinationLocationId: 'loc-2',
+  movedAt: '2026-11-20T15:00:00.000Z',
+  requestedBy: 'Jefatura',
+  deliveredBy: 'Almacén',
+  receivedBy: 'Área',
+  reason: 'Asignación operativa',
+  documentRef: 'ACTA-LOTE-1',
+  items: [
+    { extinguisherId: 'ext-1', originLocationId: 'loc-1', rowVersion: 3 },
+    { extinguisherId: 'ext-2', originLocationId: 'loc-1', rowVersion: 5 },
+  ],
+};
+
 function filters(
   overrides: Partial<MovementFilters> = {},
 ): MovementFilters {
   return { ...defaultMovementFilters(), ...overrides };
+}
+
+function batchFilters(
+  overrides: Partial<MovementBatchFilters> = {},
+): MovementBatchFilters {
+  return { ...defaultMovementBatchFilters(), ...overrides };
 }
 
 function setup(): {
@@ -110,5 +134,47 @@ describe('MovementsApi', () => {
       CREATE_PAYLOAD,
       { headers: { 'Idempotency-Key': 'idem-1' } },
     );
+  });
+
+  it('registra el lote en una sola llamada con idempotencia', () => {
+    const { service, post } = setup();
+
+    subscribe(service.createBatch(CREATE_BATCH_PAYLOAD, 'idem-batch-1'));
+
+    expect(post).toHaveBeenCalledWith(
+      '/movement-batches',
+      CREATE_BATCH_PAYLOAD,
+      { headers: { 'Idempotency-Key': 'idem-batch-1' } },
+    );
+  });
+
+  it('lista lotes con paginación y solo los filtros informados', () => {
+    const { service, get } = setup();
+
+    subscribe(
+      service.listBatches(
+        batchFilters({ batchCode: 'LOTE-000001', page: 2 }),
+      ),
+    );
+
+    expect(get).toHaveBeenCalledWith('/movement-batches', {
+      params: {
+        page: 2,
+        pageSize: 20,
+        batchCode: 'LOTE-000001',
+        type: undefined,
+        from: undefined,
+        to: undefined,
+        sort: '-movedAt',
+      },
+    });
+  });
+
+  it('consulta el detalle del lote por identificador', () => {
+    const { service, get } = setup();
+
+    subscribe(service.getBatch('batch-1'));
+
+    expect(get).toHaveBeenCalledWith('/movement-batches/batch-1');
   });
 });

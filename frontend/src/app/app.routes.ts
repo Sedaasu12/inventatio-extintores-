@@ -637,6 +637,26 @@ export const routes: Routes = [
           ).then((m) => m.BulkMovementPage),
       },
       {
+        path: 'movimientos/lotes',
+        title: 'page.title.movementBatches',
+        canActivate: [permissionGuard],
+        data: { permission: 'movements.read' },
+        loadComponent: () =>
+          import(
+            './features/movements/batches/movement-batches-list-page'
+          ).then((m) => m.MovementBatchesListPage),
+      },
+      {
+        path: 'movimientos/lotes/:id',
+        title: 'page.title.movementBatchDetail',
+        canActivate: [permissionGuard],
+        data: { permission: 'movements.read' },
+        loadComponent: () =>
+          import(
+            './features/movements/batches/movement-batch-detail-page'
+          ).then((m) => m.MovementBatchDetailPage),
+      },
+      {
         path: 'movimientos/:id',
         title: 'page.title.movementDetail',
         canActivate: [permissionGuard],

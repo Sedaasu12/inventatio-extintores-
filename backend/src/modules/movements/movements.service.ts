@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { LogisticsStatus, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user';
+import {
+  MOVEMENT_BATCH_COUNTER,
+  CodeCounterService,
+} from '../../common/codes/code-counter.service';
 import { ApiError } from '../../common/errors/api-error';
 import { ErrorCodes } from '../../common/errors/error-codes';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
@@ -14,12 +18,18 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { RequestContext } from '../auth/auth.service';
 import {
+  CreateMovementBatchDto,
+  ListMovementBatchesQueryDto,
+} from './dto/movement-batches.dto';
+import {
   AdjustMovementDto,
   CreateMovementDto,
   ListMovementsQueryDto,
   RetireExtinguisherDto,
 } from './dto/movements.dto';
 import {
+  type EndpointSnapshot,
+  type LockedAsset,
   MovementOperationResult,
   Tx,
   assetNotFound,
@@ -42,6 +52,10 @@ import {
   validateOperationalMovement,
   validateRetirement,
 } from './movement-policy';
+import {
+  MOVEMENT_BATCH_SELECT,
+  toMovementBatchView,
+} from './movement-batch-view';
 import { MOVEMENT_SELECT, toMovementView } from './movement-view';
 
 export function hashMovement(
@@ -102,12 +116,70 @@ function hashAdjustment(
   });
 }
 
+export function hashMovementBatch(dto: CreateMovementBatchDto): string {
+  return hashPayload({
+    action: 'MOVEMENT_BATCH',
+    type: dto.type,
+    destinationLocationId: dto.destinationLocationId,
+    movedAt: dto.movedAt,
+    requestedBy: dto.requestedBy ?? null,
+    authorizedBy: dto.authorizedBy ?? null,
+    deliveredBy: dto.deliveredBy,
+    receivedBy: dto.receivedBy,
+    reason: dto.reason,
+    documentRef: dto.documentRef,
+    notes: dto.notes ?? null,
+    items: dto.items.map((item) => ({
+      extinguisherId: item.extinguisherId,
+      originLocationId: item.originLocationId,
+      rowVersion: item.rowVersion,
+    })),
+  });
+}
+
+export interface MovementBatchItemSuccess {
+  extinguisherId: string;
+  assetCode: string;
+  ok: true;
+  movementId: string;
+  assetSequence: number;
+}
+
+export interface MovementBatchItemFailure {
+  extinguisherId: string;
+  assetCode: string | null;
+  ok: false;
+  code: string;
+  message: string;
+}
+
+export type MovementBatchItemResult =
+  MovementBatchItemSuccess | MovementBatchItemFailure;
+
+export interface MovementBatchOperationBody {
+  batch: ReturnType<typeof toMovementBatchView>;
+  results: MovementBatchItemResult[];
+}
+
+export interface MovementBatchOperationResult {
+  replayed: boolean;
+  body: MovementBatchOperationBody;
+}
+
+interface BatchPlan {
+  asset: LockedAsset;
+  origin: EndpointSnapshot;
+  assetSequence: number;
+  logisticsStatus: LogisticsStatus;
+}
+
 @Injectable()
 export class MovementsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly idempotency: IdempotencyService,
+    private readonly codeCounter: CodeCounterService,
   ) {}
 
   async createMovement(
@@ -223,6 +295,221 @@ export class MovementsService {
     return {
       replayed: outcome.replayed,
       body: await buildMovementBody(this.prisma, outcome.resourceId),
+    };
+  }
+
+  /**
+   * Crea una cabecera de lote y enlaza un movimiento por activo (fase 7A).
+   *
+   * Los activos se bloquean y validan antes de escribir. Un rechazo de negocio
+   * se informa por activo y no revierte los demás (D-25); si ninguno es válido
+   * no se crea cabecera. Un error técnico inesperado revierte el lote completo.
+   */
+  async createBatch(
+    dto: CreateMovementBatchDto,
+    actor: AuthenticatedUser,
+    idempotencyKey: string,
+    context: RequestContext,
+  ): Promise<MovementBatchOperationResult> {
+    if (
+      new Set(dto.items.map((item) => item.extinguisherId)).size !==
+      dto.items.length
+    ) {
+      throw ApiError.unprocessable(
+        ErrorCodes.VALIDATION_ERROR,
+        'La selección contiene extintores repetidos.',
+        { field: 'items' },
+      );
+    }
+
+    const movedAt = parseMovedAt(dto.movedAt);
+    const documentRef = requireText(dto.documentRef, 'documentRef');
+    const notes = normalizeOptionalText(dto.notes);
+    const evidence = this.resolveBatchEvidence(dto);
+    let failures: MovementBatchItemFailure[] = [];
+
+    const outcome = await this.idempotency.run(
+      {
+        actorId: actor.id,
+        key: idempotencyKey,
+        requestHash: hashMovementBatch(dto),
+        path: '/api/v1/movement-batches',
+        resourceType: 'MOVEMENT_BATCH',
+      },
+      async (tx) => {
+        const destination = await resolveActiveLocation(
+          tx,
+          dto.destinationLocationId,
+        );
+        const plans: BatchPlan[] = [];
+        const rejected: MovementBatchItemFailure[] = [];
+
+        for (const item of dto.items) {
+          try {
+            const asset = await lockAsset(tx, item.extinguisherId);
+            assertRowVersion(asset, item.rowVersion);
+            validateMovedAt(movedAt, toPolicyState(asset));
+
+            const { logisticsStatus } = validateOperationalMovement({
+              type: dto.type,
+              originLocationId: item.originLocationId,
+              destinationLocationId: destination.id,
+              destinationLocationType: destination.type,
+              asset: toPolicyState(asset),
+            });
+
+            plans.push({
+              asset,
+              origin: snapshotOrigin(asset),
+              assetSequence: nextSequence(asset),
+              logisticsStatus,
+            });
+          } catch (error: unknown) {
+            if (error instanceof ApiError) {
+              rejected.push({
+                extinguisherId: item.extinguisherId,
+                assetCode: null,
+                ok: false,
+                code: error.code,
+                message: error.message,
+              });
+              continue;
+            }
+            throw error;
+          }
+        }
+
+        if (plans.length === 0) {
+          throw ApiError.unprocessable(
+            ErrorCodes.VALIDATION_ERROR,
+            'Ningún extintor de la selección pudo registrarse.',
+            { items: rejected },
+          );
+        }
+
+        failures = rejected;
+
+        const batchId = randomUUID();
+        const batchCode = await this.codeCounter.nextCode(
+          MOVEMENT_BATCH_COUNTER,
+          tx,
+        );
+
+        await tx.movementBatch.create({
+          data: {
+            id: batchId,
+            batchCode,
+            movementType: dto.type,
+            movedAt,
+            documentRef,
+            reason: dto.reason,
+            notes,
+            requestedBy: evidence.requestedBy,
+            authorizedBy: evidence.authorizedBy,
+            deliveredBy: evidence.deliveredBy,
+            receivedBy: evidence.receivedBy,
+            createdById: actor.id,
+          },
+        });
+
+        for (const plan of plans) {
+          const movementId = randomUUID();
+
+          await tx.movement.create({
+            data: {
+              id: movementId,
+              extinguisherId: plan.asset.id,
+              assetSequence: plan.assetSequence,
+              movementType: dto.type,
+              originKind: plan.origin.kind,
+              originLocationId: plan.origin.locationId,
+              originExternalPartyId: plan.origin.externalPartyId,
+              originLabel: plan.origin.label,
+              destinationKind: 'LOCATION',
+              destinationLocationId: destination.id,
+              destinationLabel: locationLabel(destination),
+              movedAt,
+              requestedBy: evidence.requestedBy,
+              authorizedBy: evidence.authorizedBy,
+              deliveredBy: evidence.deliveredBy,
+              receivedBy: evidence.receivedBy,
+              reason: dto.reason,
+              documentRef,
+              notes,
+              createdById: actor.id,
+              batchId,
+            },
+          });
+
+          await tx.extinguisher.update({
+            where: { id: plan.asset.id },
+            data: {
+              logisticsStatus: plan.logisticsStatus,
+              placementType: 'INTERNAL',
+              currentLocationId: destination.id,
+              currentExternalPartyId: null,
+              currentSince: movedAt,
+              rowVersion: { increment: 1 },
+            },
+          });
+
+          await this.audit.record(
+            {
+              actorUserId: actor.id,
+              actorLabel: actor.fullName,
+              action: 'MOVEMENT_CREATED',
+              entityType: 'MOVEMENT',
+              entityId: movementId,
+              afterData: {
+                extinguisherId: plan.asset.id,
+                assetCode: plan.asset.assetCode,
+                type: dto.type,
+                assetSequence: plan.assetSequence,
+                origin: plan.origin.label,
+                destination: locationLabel(destination),
+                movedAt: movedAt.toISOString(),
+                logisticsStatus: plan.logisticsStatus,
+                rowVersionBefore: plan.asset.rowVersion,
+                batchId,
+                batchCode,
+              },
+              ip: context.ip ?? null,
+              userAgent: context.userAgent ?? null,
+              requestId: context.requestId ?? null,
+            },
+            tx,
+          );
+        }
+
+        await this.audit.record(
+          {
+            actorUserId: actor.id,
+            actorLabel: actor.fullName,
+            action: 'MOVEMENT_BATCH_CREATED',
+            entityType: 'MOVEMENT_BATCH',
+            entityId: batchId,
+            afterData: {
+              batchCode,
+              type: dto.type,
+              movedAt: movedAt.toISOString(),
+              documentRef,
+              itemCount: plans.length,
+              assetCodes: plans.map((plan) => plan.asset.assetCode),
+            },
+            ip: context.ip ?? null,
+            userAgent: context.userAgent ?? null,
+            requestId: context.requestId ?? null,
+          },
+          tx,
+        );
+
+        return { resourceId: batchId, responseStatus: 201 };
+      },
+    );
+
+    return {
+      replayed: outcome.replayed,
+      body: await this.buildBatchBody(outcome.resourceId, dto, failures),
     };
   }
 
@@ -483,6 +770,54 @@ export class MovementsService {
     return toMovementView(row);
   }
 
+  async listBatches(query: ListMovementBatchesQueryDto) {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const where = this.buildBatchWhere(query);
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.movementBatch.findMany({
+        where,
+        select: MOVEMENT_BATCH_SELECT,
+        orderBy: this.buildBatchOrderBy(query.sort),
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.movementBatch.count({ where }),
+    ]);
+
+    return {
+      data: rows.map((row) => toMovementBatchView(row)),
+      meta: {
+        page,
+        pageSize,
+        total,
+        totalPages: Math.ceil(total / pageSize),
+      },
+    };
+  }
+
+  async getBatch(id: string) {
+    const batch = await this.prisma.movementBatch.findUnique({
+      where: { id },
+      select: MOVEMENT_BATCH_SELECT,
+    });
+    if (batch === null) {
+      throw ApiError.notFound('El lote no existe.');
+    }
+
+    const movements = await this.prisma.movement.findMany({
+      where: { batchId: id },
+      select: MOVEMENT_SELECT,
+      orderBy: [{ createdAt: 'asc' }, { assetSequence: 'asc' }],
+    });
+
+    return {
+      batch: toMovementBatchView(batch),
+      movements: movements.map((row) => toMovementView(row)),
+    };
+  }
+
   private async listMovements(
     query: ListMovementsQueryDto,
     forcedExtinguisherId?: string,
@@ -510,6 +845,122 @@ export class MovementsService {
         total,
         totalPages: Math.ceil(total / pageSize),
       },
+    };
+  }
+
+  private async buildBatchBody(
+    batchId: string,
+    dto: CreateMovementBatchDto,
+    failures: MovementBatchItemFailure[],
+  ): Promise<MovementBatchOperationBody> {
+    const [batch, movements] = await Promise.all([
+      this.prisma.movementBatch.findUniqueOrThrow({
+        where: { id: batchId },
+        select: MOVEMENT_BATCH_SELECT,
+      }),
+      this.prisma.movement.findMany({
+        where: { batchId },
+        select: {
+          id: true,
+          extinguisherId: true,
+          assetSequence: true,
+          extinguisher: { select: { assetCode: true } },
+        },
+      }),
+    ]);
+
+    const byExtinguisher = new Map(
+      movements.map((movement) => [movement.extinguisherId, movement]),
+    );
+    const failureByExtinguisher = new Map(
+      failures.map((failure) => [failure.extinguisherId, failure]),
+    );
+
+    const results: MovementBatchItemResult[] = dto.items.map((item) => {
+      const movement = byExtinguisher.get(item.extinguisherId);
+      if (movement !== undefined) {
+        return {
+          extinguisherId: item.extinguisherId,
+          assetCode: movement.extinguisher.assetCode,
+          ok: true,
+          movementId: movement.id,
+          assetSequence: movement.assetSequence,
+        };
+      }
+
+      const failure = failureByExtinguisher.get(item.extinguisherId);
+      if (failure !== undefined) {
+        return failure;
+      }
+
+      // Reintento idempotente: el activo no quedó enlazado y no se reaplica.
+      return {
+        extinguisherId: item.extinguisherId,
+        assetCode: null,
+        ok: false,
+        code: 'BATCH_ITEM_NOT_APPLIED',
+        message: 'No se registró el movimiento para este activo en este lote.',
+      };
+    });
+
+    return { batch: toMovementBatchView(batch), results };
+  }
+
+  private buildBatchWhere(
+    query: ListMovementBatchesQueryDto,
+  ): Prisma.MovementBatchWhereInput {
+    const and: Prisma.MovementBatchWhereInput[] = [];
+
+    if (query.batchCode !== undefined) {
+      and.push({
+        batchCode: { contains: query.batchCode.toUpperCase() },
+      });
+    }
+    if (query.type !== undefined) {
+      and.push({ movementType: query.type });
+    }
+    if (query.from !== undefined || query.to !== undefined) {
+      and.push({
+        movedAt: {
+          ...(query.from === undefined
+            ? {}
+            : { gte: new Date(`${query.from}T00:00:00.000Z`) }),
+          ...(query.to === undefined
+            ? {}
+            : { lte: new Date(`${query.to}T23:59:59.999Z`) }),
+        },
+      });
+    }
+
+    return and.length === 0 ? {} : { AND: and };
+  }
+
+  private buildBatchOrderBy(
+    sort: string | undefined,
+  ): Prisma.MovementBatchOrderByWithRelationInput {
+    const value = sort ?? '-movedAt';
+    if (value.startsWith('-')) {
+      return { [value.slice(1)]: 'desc' };
+    }
+    return { [value]: 'asc' };
+  }
+
+  private resolveBatchEvidence(dto: CreateMovementBatchDto): {
+    requestedBy: string | null;
+    authorizedBy: string | null;
+    deliveredBy: string;
+    receivedBy: string;
+  } {
+    const requestedBy =
+      dto.type === 'RETORNO_ALMACEN'
+        ? normalizeOptionalText(dto.requestedBy)
+        : requireText(dto.requestedBy, 'requestedBy');
+
+    return {
+      requestedBy,
+      authorizedBy: normalizeOptionalText(dto.authorizedBy),
+      deliveredBy: requireText(dto.deliveredBy, 'deliveredBy'),
+      receivedBy: requireText(dto.receivedBy, 'receivedBy'),
     };
   }
 

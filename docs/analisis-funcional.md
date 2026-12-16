@@ -449,7 +449,7 @@ Se registraron como supuestos explícitos. **Al 2026-11-14 todos quedaron aproba
 | S-02 | Zona horaria de operación `America/Lima`; eventos en UTC y fechas calendario sin hora. |
 | S-03 | Operación en línea con lectura en caché y borradores que se confirman al sincronizar (D-14). |
 | S-04 | Autenticación local con correo/contraseña a través de un `AuthProvider`; sin SSO obligatorio en el MVP, pero preparado para OIDC (D-06). |
-| S-05 | Un movimiento por activo; la selección múltiple en la interfaz no crea lote (D-25). |
+| S-05 | Un movimiento por activo; desde la fase 7 los movimientos operativos pueden enlazarse a una cabecera de lote con documento único sin perder la validación individual (D-25 / D-34). |
 | S-06 | Un extintor puede registrarse inicialmente en almacén o en un área interna, con `entry_source` y motivo (aprobado D-03). |
 | S-07 | El código se genera en servidor con prefijo `EXT-` y secuencia de 6 dígitos; no se importan códigos (D-04). |
 | S-08 | El QR contiene solo el código estable, no una URL con datos ni datos personales. |

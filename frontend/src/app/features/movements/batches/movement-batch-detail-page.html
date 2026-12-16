@@ -1,0 +1,170 @@
+<section class="batch-detail" aria-labelledby="batch-detail-title">
+  <a class="batch-detail__back" routerLink="/app/movimientos/lotes">
+    <span aria-hidden="true">←</span>
+    {{ 'movementBatch.detail.back' | t }}
+  </a>
+
+  @if (loading()) {
+    <p class="batch-detail__loading" role="status">
+      {{ 'movementBatch.detail.loading' | t }}
+    </p>
+  } @else if (errorMessage(); as message) {
+    <div class="site-alert" role="alert">
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        (click)="retry()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  } @else if (batch(); as item) {
+    <header class="batch-detail__header">
+      <div class="batch-detail__identity">
+        <p class="batch-detail__eyebrow">{{ item.code }}</p>
+        <h1 id="batch-detail-title" class="batch-detail__title">
+          {{ typeKey(item.type) | t }}
+        </h1>
+        <p class="batch-detail__subtitle">
+          {{ item.documentRef }}
+        </p>
+      </div>
+      <div class="batch-detail__actions">
+        <a
+          class="site-button site-button--secondary"
+          routerLink="/app/movimientos"
+        >
+          {{ 'movementBatch.backToMovements' | t }}
+        </a>
+      </div>
+    </header>
+
+    <div class="batch-detail__grid">
+      <section
+        class="batch-detail__card"
+        aria-labelledby="batch-identity-title"
+      >
+        <h2 id="batch-identity-title" class="batch-detail__card-title">
+          {{ 'movementBatch.detail.sections.identity' | t }}
+        </h2>
+        <dl class="batch-detail__list">
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.code' | t }}</dt>
+            <dd>{{ item.code }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.type' | t }}</dt>
+            <dd>{{ typeKey(item.type) | t }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.movedAt' | t }}</dt>
+            <dd>{{ item.movedAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.itemCount' | t }}</dt>
+            <dd>{{ item.itemCount }}</dd>
+          </div>
+          <div class="batch-detail__wide">
+            <dt>{{ 'movementBatch.detail.fields.documentRef' | t }}</dt>
+            <dd>{{ item.documentRef }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        class="batch-detail__card"
+        aria-labelledby="batch-evidence-title"
+      >
+        <h2 id="batch-evidence-title" class="batch-detail__card-title">
+          {{ 'movementBatch.detail.sections.evidence' | t }}
+        </h2>
+        <dl class="batch-detail__list">
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.requestedBy' | t }}</dt>
+            <dd>{{ item.requestedBy ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.authorizedBy' | t }}</dt>
+            <dd>{{ item.authorizedBy ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.deliveredBy' | t }}</dt>
+            <dd>{{ item.deliveredBy ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.receivedBy' | t }}</dt>
+            <dd>{{ item.receivedBy ?? '—' }}</dd>
+          </div>
+          <div class="batch-detail__wide">
+            <dt>{{ 'movementBatch.detail.fields.reason' | t }}</dt>
+            <dd>{{ item.reason }}</dd>
+          </div>
+          <div class="batch-detail__wide">
+            <dt>{{ 'movementBatch.detail.fields.notes' | t }}</dt>
+            <dd>
+              @if (item.notes !== null && item.notes !== '') {
+                {{ item.notes }}
+              } @else {
+                {{ 'movementBatch.detail.noNotes' | t }}
+              }
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        class="batch-detail__card"
+        aria-labelledby="batch-audit-title"
+      >
+        <h2 id="batch-audit-title" class="batch-detail__card-title">
+          {{ 'movementBatch.detail.sections.audit' | t }}
+        </h2>
+        <dl class="batch-detail__list">
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.createdBy' | t }}</dt>
+            <dd>{{ item.createdBy.fullName }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'movementBatch.detail.fields.createdAt' | t }}</dt>
+            <dd>{{ item.createdAt | appDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        class="batch-detail__card batch-detail__card--wide"
+        aria-labelledby="batch-movements-title"
+      >
+        <h2 id="batch-movements-title" class="batch-detail__card-title">
+          {{ 'movementBatch.detail.sections.movements' | t }}
+        </h2>
+
+        <app-data-table
+          [caption]="tableCaption()"
+          [columns]="columns()"
+          [rows]="movements()"
+          [rowTemplate]="row"
+        />
+      </section>
+    </div>
+
+    <ng-template #row let-item>
+      @let movement = $any(item);
+      <tr>
+        <td>
+          <a
+            class="batch-detail__link"
+            [routerLink]="['/app/movimientos', movement.id]"
+            [attr.aria-label]="openMovementLabel(movement)"
+          >
+            {{ movement.extinguisher.assetCode }}
+          </a>
+        </td>
+        <td>{{ movement.assetSequence }}</td>
+        <td>{{ endpointLabel(movement.origin) }}</td>
+        <td>{{ endpointLabel(movement.destination) }}</td>
+      </tr>
+    </ng-template>
+  }
+</section>

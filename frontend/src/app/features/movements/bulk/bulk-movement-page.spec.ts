@@ -14,9 +14,10 @@ import {
 } from '../../extinguishers/extinguisher.models';
 import { MovementsApi } from '../movements.api';
 import {
-  CreateMovementPayload,
-  Movement,
-  MovementOperationResponse,
+  CreateMovementBatchPayload,
+  MovementBatch,
+  MovementBatchItemResult,
+  MovementBatchOperationResponse,
 } from '../movements.models';
 import { BulkMovementPage } from './bulk-movement-page';
 
@@ -96,47 +97,50 @@ function asset(
   };
 }
 
-function movementFor(id: string): Movement {
+function batchFor(
+  payload: CreateMovementBatchPayload,
+  id = 'batch-1',
+  code = 'LOTE-000001',
+): MovementBatch {
   return {
-    id: `mov-${id}`,
-    extinguisher: { id, assetCode: `EXT-${id}` },
-    assetSequence: 2,
-    type: 'SALIDA',
-    entrySource: null,
-    origin: {
-      kind: 'LOCATION',
-      locationId: 'wh-a',
-      externalPartyId: null,
-      label: 'UBI-000002 - Almacén A',
-    },
-    destination: {
-      kind: 'LOCATION',
-      locationId: 'area-a',
-      externalPartyId: null,
-      label: 'UBI-000003 - Área A',
-    },
-    movedAt: '2026-11-20T15:30:00.000Z',
-    createdAt: '2026-11-20T15:31:00.000Z',
-    requestedBy: 'Jefatura',
-    authorizedBy: null,
-    deliveredBy: 'Almacén',
-    receivedBy: 'Área',
-    reason: 'Asignación masiva de prueba',
-    documentRef: null,
-    notes: null,
-    correctsMovementId: null,
+    id,
+    code,
+    type: payload.type,
+    movedAt: payload.movedAt,
+    documentRef: payload.documentRef,
+    reason: payload.reason,
+    notes: payload.notes ?? null,
+    requestedBy: payload.requestedBy ?? null,
+    authorizedBy: payload.authorizedBy ?? null,
+    deliveredBy: payload.deliveredBy,
+    receivedBy: payload.receivedBy,
     createdBy: { id: 'user-1', fullName: 'Ana Admin' },
-    captureMode: 'ONLINE',
+    createdAt: '2026-11-20T15:31:00.000Z',
+    itemCount: payload.items.length,
   };
 }
 
+function successResults(
+  payload: CreateMovementBatchPayload,
+  items: ExtinguisherDetail[],
+): MovementBatchItemResult[] {
+  return payload.items.map((item) => ({
+    extinguisherId: item.extinguisherId,
+    assetCode:
+      items.find((candidate) => candidate.id === item.extinguisherId)
+        ?.assetCode ?? 'EXT-000000',
+    ok: true,
+    movementId: `mov-${item.extinguisherId}`,
+    assetSequence: 2,
+  }));
+}
+
 class MovementsApiStub {
-  create = vi.fn<
+  createBatch = vi.fn<
     (
-      extinguisherId: string,
-      payload: CreateMovementPayload,
+      payload: CreateMovementBatchPayload,
       idempotencyKey: string,
-    ) => Observable<MovementOperationResponse>
+    ) => Observable<MovementBatchOperationResponse>
   >();
 }
 
@@ -157,10 +161,10 @@ function setup(
   ids = items.map((item) => item.id).join(','),
 ): Harness {
   const api = new MovementsApiStub();
-  api.create.mockImplementation((id) =>
+  api.createBatch.mockImplementation((payload) =>
     of({
-      movement: movementFor(id),
-      extinguisher: items.find((item) => item.id === id) ?? items[0],
+      batch: batchFor(payload),
+      results: successResults(payload, items),
     }),
   );
 
@@ -213,7 +217,7 @@ function fillValidForm(page: BulkMovementPage): void {
     deliveredBy: 'Almacén E2E',
     receivedBy: 'Área E2E',
     reason: 'Asignación masiva de prueba',
-    documentRef: '',
+    documentRef: 'ACTA-LOTE-001',
     notes: '',
   });
 }
@@ -267,44 +271,62 @@ describe('BulkMovementPage', () => {
     ).toEqual(['wh-b']);
   });
 
-  it('registra un movimiento por activo con su origen y versión', () => {
+  it('exige la referencia documental antes de confirmar', () => {
     const { page, api } = setup(WAREHOUSE_ITEMS);
+    fillValidForm(page);
+    page.form.patchValue({
+      destinationLocationId: 'area-a',
+      documentRef: '',
+    });
+
+    page.requestConfirmation();
+
+    expect(page.confirmOpen()).toBe(false);
+    expect(api.createBatch).not.toHaveBeenCalled();
+  });
+
+  it('registra un solo lote con el origen y la versión de cada activo', () => {
+    const { fixture, page, api } = setup(WAREHOUSE_ITEMS);
     fillValidForm(page);
     page.form.patchValue({ destinationLocationId: 'area-a' });
 
     page.requestConfirmation();
-    expect(api.create).not.toHaveBeenCalled();
+    expect(api.createBatch).not.toHaveBeenCalled();
     expect(page.confirmOpen()).toBe(true);
 
     page.confirm();
+    fixture.detectChanges();
 
-    expect(api.create).toHaveBeenCalledTimes(2);
-    expect(api.create).toHaveBeenCalledWith(
-      'a',
+    expect(api.createBatch).toHaveBeenCalledTimes(1);
+    expect(api.createBatch).toHaveBeenCalledWith(
       {
         type: 'SALIDA',
-        originLocationId: 'wh-a',
         destinationLocationId: 'area-a',
         movedAt: new Date('2026-11-20T10:30:00').toISOString(),
         requestedBy: 'Jefatura E2E',
         deliveredBy: 'Almacén E2E',
         receivedBy: 'Área E2E',
         reason: 'Asignación masiva de prueba',
-        rowVersion: 4,
+        documentRef: 'ACTA-LOTE-001',
+        items: [
+          {
+            extinguisherId: 'a',
+            originLocationId: 'wh-a',
+            rowVersion: 4,
+          },
+          {
+            extinguisherId: 'b',
+            originLocationId: 'wh-b',
+            rowVersion: 4,
+          },
+        ],
       },
-      expect.any(String),
-    );
-    expect(api.create).toHaveBeenCalledWith(
-      'b',
-      expect.objectContaining({
-        originLocationId: 'wh-b',
-        destinationLocationId: 'area-a',
-        rowVersion: 4,
-      }),
       expect.any(String),
     );
     expect(page.succeededCount()).toBe(2);
     expect(page.allDone()).toBe(true);
+    expect(page.createdBatches()).toHaveLength(1);
+    expect(text(fixture)).toContain('LOTE-000001');
   });
 
   it('omite requestedBy en el retorno a almacén', () => {
@@ -321,33 +343,48 @@ describe('BulkMovementPage', () => {
     page.requestConfirmation();
     page.confirm();
 
-    expect(api.create).toHaveBeenCalledWith(
-      'a',
+    expect(api.createBatch).toHaveBeenCalledWith(
       expect.not.objectContaining({ requestedBy: expect.anything() }),
       expect.any(String),
     );
   });
 
-  it('conserva los éxitos y reintenta solo los pendientes', () => {
+  it('conserva los éxitos y reintenta solo los pendientes en un lote nuevo', () => {
     const { fixture, page, api } = setup(WAREHOUSE_ITEMS);
     fillValidForm(page);
     page.form.patchValue({ destinationLocationId: 'area-a' });
 
-    api.create.mockImplementation((id) =>
-      id === 'b'
-        ? throwError(
-            () =>
-              new ApiClientError(
-                409,
-                'CONCURRENCY_CONFLICT',
-                'Otro usuario modificó el registro',
-              ),
-          )
-        : of({
-            movement: movementFor(id),
-            extinguisher: WAREHOUSE_ITEMS[0],
-          }),
-    );
+    let calls = 0;
+    api.createBatch.mockImplementation((payload) => {
+      calls += 1;
+      if (calls === 1) {
+        const [first, second] = payload.items;
+        return of({
+          batch: batchFor(payload),
+          results: [
+            {
+              extinguisherId: first.extinguisherId,
+              assetCode: 'EXT-000001',
+              ok: true,
+              movementId: `mov-${first.extinguisherId}`,
+              assetSequence: 2,
+            },
+            {
+              extinguisherId: second.extinguisherId,
+              assetCode: 'EXT-000002',
+              ok: false,
+              code: 'CONCURRENCY_CONFLICT',
+              message: 'Otro usuario modificó el registro',
+            },
+          ],
+        });
+      }
+
+      return of({
+        batch: batchFor(payload, 'batch-2', 'LOTE-000002'),
+        results: successResults(payload, WAREHOUSE_ITEMS),
+      });
+    });
 
     page.requestConfirmation();
     page.confirm();
@@ -362,13 +399,60 @@ describe('BulkMovementPage', () => {
 
     page.requestConfirmation();
     page.confirm();
+    fixture.detectChanges();
 
-    expect(
-      api.create.mock.calls.filter((call) => call[0] === 'a'),
-    ).toHaveLength(1);
-    expect(
-      api.create.mock.calls.filter((call) => call[0] === 'b'),
-    ).toHaveLength(2);
+    expect(api.createBatch).toHaveBeenCalledTimes(2);
+    const secondPayload = api.createBatch.mock.calls[1]?.[0];
+    expect(secondPayload?.items).toHaveLength(1);
+    expect(secondPayload?.items[0]?.extinguisherId).toBe('b');
+    expect(page.allDone()).toBe(true);
+    expect(text(fixture)).toContain('LOTE-000002');
+  });
+
+  it('muestra el error por activo cuando ningún extintor se registra', () => {
+    const { fixture, page, api } = setup(WAREHOUSE_ITEMS);
+    fillValidForm(page);
+    page.form.patchValue({ destinationLocationId: 'area-a' });
+
+    api.createBatch.mockReturnValue(
+      throwError(
+        () =>
+          new ApiClientError(
+            422,
+            'VALIDATION_ERROR',
+            'Ningún extintor de la selección pudo registrarse.',
+            {
+              items: [
+                {
+                  extinguisherId: 'a',
+                  assetCode: null,
+                  ok: false,
+                  code: 'ORIGIN_MISMATCH',
+                  message: 'El origen no coincide con la ubicación actual.',
+                },
+                {
+                  extinguisherId: 'b',
+                  assetCode: null,
+                  ok: false,
+                  code: 'STALE_VERSION',
+                  message: 'La versión del activo está desactualizada.',
+                },
+              ],
+            },
+          ),
+      ),
+    );
+
+    page.requestConfirmation();
+    page.confirm();
+    fixture.detectChanges();
+
+    expect(page.succeededCount()).toBe(0);
+    expect(page.allDone()).toBe(false);
+    expect(page.results()).toHaveLength(2);
+    expect(text(fixture)).toContain(
+      'Ningún extintor se registró. Revisa el motivo de cada uno y vuelve a intentarlo.',
+    );
   });
 
   it('muestra el estado vacío sin identificadores', () => {

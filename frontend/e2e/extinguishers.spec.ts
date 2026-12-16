@@ -538,14 +538,17 @@ test('registra un movimiento para varios extintores seleccionados', async ({
   await page
     .getByLabel('Motivo')
     .fill('Asignación masiva de prueba E2E');
+  await page
+    .getByLabel('Referencia documental')
+    .fill(`ACTA-LOTE-E2E-${runId}`);
 
   await page
-    .getByRole('button', { name: 'Registrar movimientos' })
+    .getByRole('button', { name: 'Registrar lote de movimientos' })
     .click();
 
   await expect(page.getByRole('dialog')).toBeVisible();
   await page
-    .getByRole('button', { name: 'Confirmar movimientos' })
+    .getByRole('button', { name: 'Confirmar lote' })
     .click();
 
   await expect(
@@ -556,6 +559,9 @@ test('registra un movimiento para varios extintores seleccionados', async ({
   ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Ver movimiento' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /^LOTE-\d{6}$/ }),
   ).toBeVisible();
 
   await expectNoA11yViolations(page);

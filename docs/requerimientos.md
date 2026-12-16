@@ -91,7 +91,9 @@ La matriz detallada está en `docs/diseno-api.md`. Los permisos se validan siemp
 | RF-MOV-16 | Adjuntar referencia documental y evidencia binaria al movimiento. | Should | Campo `document_ref` textual obligatorio para mantenimiento externo, baja y ajuste; desde la fase 4 se admite además un adjunto PDF/JPG/PNG opcional por movimiento (D-13). |
 | RF-MOV-17 | Ejecutar operaciones sensibles sin segunda aprobación en la aplicación. | Must | `BAJA` y `AJUSTE` se confirman con permiso, motivo y documento; no existen estados pendientes ni aprobación de otro usuario en el MVP (D-08b). |
 | RF-MOV-18 | Mantener la evidencia textual obligatoria y, desde la fase 4, adjuntos binarios opcionales. | Must | `document_ref` máximo 100 caracteres; desde la fase 4 se admiten PDF/JPG/PNG de hasta 5 MB con anulación auditada (D-13); la firma electrónica sigue fuera. |
-| RF-MOV-19 | Registrar varios movimientos desde una selección múltiple. | Must | La interfaz selecciona varios activos y confirma una vez; el servidor crea un movimiento individual por activo, sin cabecera de lote; el resultado se informa por equipo (D-25). |
+| RF-MOV-19 | Registrar varios movimientos desde una selección múltiple. | Must | La interfaz selecciona varios activos y confirma una vez; el servidor crea un movimiento individual por activo y enlaza los confirmados a una cabecera de lote con documento único; el resultado se informa por equipo (D-25 / D-34). |
+| RF-MOV-20 | Agrupar movimientos operativos en un lote con documento único. | Should | `POST /movement-batches` admite 1–100 activos de `SALIDA`, `TRASLADO` o `RETORNO_ALMACEN`; exige `documentRef`; genera `LOTE-000001` inmutable; la cabecera y los movimientos válidos se confirman en una transacción; si ningún activo es válido no se crea cabecera (D-34). |
+| RF-MOV-21 | Consultar lotes de movimiento y sus activos. | Should | `GET /movement-batches` con filtros y paginación del servidor; `GET /movement-batches/:id` devuelve la cabecera y los movimientos enlazados; requiere `movements.read` (D-34). |
 
 ### 2.5 Mantenimiento, recarga, reparación y prueba
 

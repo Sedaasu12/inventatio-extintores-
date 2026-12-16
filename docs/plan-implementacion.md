@@ -3126,3 +3126,137 @@ documentación y evidencia (6B).
   simulada.
 - **Verificación:** resultados en `docs/evidencias/fase-6.md`; pruebas
   T-CAM-01..09 en `docs/plan-de-pruebas.md` §4.8c.
+
+---
+
+## 29. Séptima fase - cabecera de lote con documento único (7A, 7B y 7C)
+
+**Objetivo:** agrupar varios movimientos operativos bajo una cabecera con un
+documento único, sin perder la validación, el historial y la auditoría de cada
+activo. Se implementa en tres entregas: backend (7A), frontend (7B) y
+E2E/documentación (7C).
+
+### Decisiones aplicadas
+
+- **D-34 (2026-12-15):** opción B acotada de D-25. Solo `SALIDA`, `TRASLADO` y
+  `RETORNO_ALMACEN`; `documentRef` obligatorio; cabecera inmutable; sin cabecera
+  si ningún activo se confirma.
+- **D-25 vigente:** cada activo se confirma o rechaza por separado; un rechazo
+  de negocio no revierte los movimientos ya confirmados.
+- **Supuestos S-7-1..S-7-6:** 1–100 activos sin duplicados, datos comunes por
+  lote, contador `LOTE-`, reintento idempotente sin reaplicar rechazos, sin
+  adjuntos ni estados de cabecera y captura de lote solo en línea.
+
+### Implementación 7A - modelo, API y pruebas
+
+- **Migración `0006_movement_batches`:** tabla `movement_batches` con código
+  único, tipo, fecha, documento, motivo, notas, responsables, autor y fecha de
+  creación; columna `movements.batch_id` opcional con clave foránea e índice.
+- **Contador:** `MOVEMENT_BATCH_COUNTER` con ámbito `MOVEMENT_BATCH`, prefijo
+  `LOTE-` y seis dígitos; el código se genera con bloqueo de fila dentro de la
+  transacción.
+- **Servicio:** `MovementsService.createBatch` valida el lote completo, bloquea
+  cada activo, aplica `validateOperationalMovement` con su origen y confirma los
+  válidos en una transacción `Serializable`. La cabecera se crea junto con el
+  primer movimiento confirmado; los demás se enlazan. Si no hay ningún válido,
+  responde 422 con el error por activo y no escribe cabecera.
+- **Idempotencia:** `POST /movement-batches` exige `Idempotency-Key`; un
+  reintento idéntico devuelve la cabecera y los movimientos ya enlazados.
+- **Vistas:** la cabecera expone código, tipo, fecha, documento, motivo, notas,
+  responsables, autor, fecha de creación y número de activos; el movimiento
+  expone `batch: { id, code } | null`.
+- **Rutas:** `POST /movement-batches`, `GET /movement-batches` (paginado y
+  filtrable por código, tipo y rango de fechas) y `GET /movement-batches/:id`
+  (cabecera con sus movimientos). Permisos existentes: `movements.create` y
+  `movements.read`.
+- **Auditoría:** `MOVEMENT_BATCH_CREATED` una vez por lote, más
+  `MOVEMENT_CREATED` por activo; los rechazos no generan escritura de auditoría.
+- **Pruebas:** unitarias de contador/vista y E2E de lote completo, lote parcial,
+  lote sin movimientos, duplicados, permisos y reintento idempotente.
+
+### Implementación 7B - interfaz
+
+- **API y modelos:** `MovementsApi.createBatch`, `listBatches` y `getBatch`;
+  tipos de cabecera, resultado por activo, filtros y paginación.
+- **Movimiento múltiple:** el asistente envía **una** solicitud de lote con el
+  mismo tipo, fecha y destino y el origen y `rowVersion` de cada activo. El
+  documento pasa a ser obligatorio. El resultado se muestra por activo y el
+  código de lote queda visible con enlace al detalle.
+- **Pantallas nuevas:** `/app/movimientos/lotes` con listado paginado y filtros,
+  y `/app/movimientos/lotes/:id` con cabecera, documento y movimientos
+  enlazados. Estados de carga, vacío, error y reintento; navegación accesible.
+- **Movimientos existentes:** el detalle muestra el lote cuando existe y enlaza
+  a su cabecera; el listado conserva sus filtros actuales.
+- **i18n y pruebas:** claves `es-PE`, pruebas de servicio/API y de las páginas.
+
+### Implementación 7C - E2E, documentación y cierre
+
+- **E2E:** lote con dos activos válidos y uno rechazado, comprobación del código
+  único, del documento y de los movimientos enlazados; lote sin ningún activo
+  válido que no crea cabecera; reintento idempotente; permisos de solo lectura.
+- **Documentación:** manual de usuario, requerimientos, arquitectura, modelo de
+  datos, API, matriz de pruebas y evidencia de la fase.
+- **Evidencia:** `docs/evidencias/fase-7.md` con comandos y resultados reales.
+
+### Archivos previstos
+
+| Archivo | Cambio |
+|---|---|
+| `backend/prisma/schema.prisma` | Modelo `MovementBatch`, relación `Movement.batchId` y contador. |
+| `backend/prisma/migrations/0006_movement_batches/migration.sql` | Tabla, columna, índices y claves foráneas. |
+| `backend/src/common/codes/code-counter.service.ts` | `MOVEMENT_BATCH_COUNTER`. |
+| `backend/src/modules/movements/dto/movement-batches.dto.ts` | Validación de lote e ítems. |
+| `backend/src/modules/movements/movement-batch-view.ts` | Selección y proyección de la cabecera. |
+| `backend/src/modules/movements/movements.service.ts` | Creación, listado y detalle del lote. |
+| `backend/src/modules/movements/movements.controller.ts` | Rutas `/movement-batches`. |
+| `backend/src/modules/movements/movement-view.ts` | `batch` en la vista de movimiento. |
+| `backend/src/modules/movements/*.spec.ts` y `backend/test/*.e2e-spec.ts` | Pruebas de reglas, transacción, permisos e idempotencia. |
+| `frontend/src/app/features/movements/movements.models.ts` | Contratos de lote y `batch` en el movimiento. |
+| `frontend/src/app/features/movements/movements.api.ts` | Llamadas de lote. |
+| `frontend/src/app/features/movements/bulk/*` | Envío único, documento obligatorio y resultados. |
+| `frontend/src/app/features/movements/batches/*` | Listado y detalle de lotes. |
+| `frontend/src/app/app.routes.ts` | Rutas de lotes. |
+| `frontend/src/app/core/i18n/es-PE.ts` | Claves de lote, resultados y errores. |
+| `frontend/e2e/movement-batches.spec.ts` | Flujos de lote, rechazo y permisos. |
+| `docs/*` | Decisiones, plan, pruebas, modelo, API y manual. |
+
+### Criterios de aceptación
+
+1. Un lote con al menos un activo válido crea **una** cabecera `LOTE-000001` y
+   un movimiento por activo confirmado, todos con el mismo tipo, fecha y
+   documento.
+2. Un activo con origen distinto, versión desactualizada o estado no movible se
+   rechaza sin revertir los movimientos válidos del mismo lote; la respuesta
+   identifica el error por activo.
+3. Si ningún activo se confirma, no existe cabecera, no se modifica ningún
+   extintor y la respuesta contiene los errores por activo.
+4. La cabecera y los movimientos se escriben en una transacción; un error
+   técnico inesperado no deja cabeceras ni enlaces parciales.
+5. El mismo `Idempotency-Key` con el mismo payload devuelve la misma cabecera y
+   no duplica movimientos; con un payload distinto responde 409.
+6. `movements.read` permite consultar lotes; sin `movements.create` no se puede
+   crear; un intento no autorizado responde 403 y no escribe.
+7. El detalle y el listado de movimientos muestran el código de lote cuando
+   existe y los movimientos anteriores conservan `batch: null`.
+8. La interfaz envía un solo lote, exige documento, muestra el resultado por
+   activo y permite abrir la cabecera; no queda ninguna acción sin implementar.
+9. Lint, typecheck, pruebas unitarias, integración, E2E y build se ejecutan y se
+   registran en la evidencia de la fase.
+
+### Pendiente
+
+- Adjuntos, estados, edición y anulación a nivel de cabecera siguen fuera de
+  alcance; la corrección de un movimiento se hace con un ajuste justificado.
+- La captura sin conexión mantiene un borrador por activo y no crea cabecera.
+- Los reportes no agregan todavía por lote; el filtro por documento o código de
+  lote puede añadirse cuando el proceso administrativo lo requiera.
+- Los lotes de `INGRESO`, `BAJA` y mantenimiento requieren una decisión posterior
+  si el propietario los necesita.
+
+### Cierre de la fase 7 (2026-12-15)
+
+Las entregas 7A, 7B y 7C están implementadas y verificadas. Backend: lint,
+typecheck, build y **206/206** unitarias; E2E de lote **8/8** y OpenAPI **5/5**.
+Frontend: typecheck, lint, build y **520/520** unitarias; E2E de lote **3/3** y
+suite completa de Playwright **62/62**. El detalle de comandos y resultados está
+en `docs/evidencias/fase-7.md`.

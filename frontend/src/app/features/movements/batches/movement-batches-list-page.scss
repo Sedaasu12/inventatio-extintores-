@@ -1,0 +1,103 @@
+.batches {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.batches__back {
+  align-self: flex-start;
+  color: var(--site-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.batches__back:hover {
+  text-decoration: underline;
+}
+
+.batches__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.batches__title {
+  font-size: 1.5rem;
+}
+
+.batches__subtitle {
+  max-width: 70ch;
+  color: var(--site-muted);
+}
+
+.batches__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  box-shadow: var(--site-shadow);
+}
+
+.batches__filters-title {
+  font-size: 1.05rem;
+}
+
+.batches__filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.batches__search {
+  grid-column: span 2;
+}
+
+.batches__filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.batches__results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.batches__summary {
+  color: var(--site-muted);
+  font-size: 0.9375rem;
+}
+
+.batches__loading {
+  padding: 1.5rem;
+  border: 1px dashed var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  text-align: center;
+}
+
+.batches__code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--site-primary);
+  text-decoration: none;
+}
+
+.batches__code:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .batches__search {
+    grid-column: auto;
+  }
+}

@@ -1,0 +1,155 @@
+<section class="batches" aria-labelledby="batches-title">
+  <a class="batches__back" routerLink="/app/movimientos">
+    <span aria-hidden="true">←</span>
+    {{ 'movementBatch.backToMovements' | t }}
+  </a>
+
+  <header class="batches__header">
+    <div>
+      <h1 id="batches-title" class="batches__title">
+        {{ 'movementBatch.title' | t }}
+      </h1>
+      <p class="batches__subtitle">{{ 'movementBatch.subtitle' | t }}</p>
+    </div>
+  </header>
+
+  <form
+    class="batches__filters"
+    [formGroup]="form"
+    (ngSubmit)="applyFilters()"
+    aria-labelledby="batches-filters-title"
+  >
+    <h2 id="batches-filters-title" class="batches__filters-title">
+      {{ 'movementBatch.filters.title' | t }}
+    </h2>
+
+    <div class="batches__filters-grid">
+      <div class="site-field batches__search">
+        <label for="filter-batch-code">
+          {{ 'movementBatch.filters.batchCode' | t }}
+        </label>
+        <input
+          id="filter-batch-code"
+          type="search"
+          formControlName="batchCode"
+          autocomplete="off"
+          [placeholder]="'movementBatch.filters.batchCodePlaceholder' | t"
+        />
+      </div>
+
+      <div class="site-field">
+        <label for="filter-batch-type">
+          {{ 'movementBatch.filters.type' | t }}
+        </label>
+        <select id="filter-batch-type" formControlName="type">
+          <option value="">
+            {{ 'movementBatch.filters.allTypes' | t }}
+          </option>
+          @for (option of typeOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="site-field">
+        <label for="filter-batch-from">
+          {{ 'movementBatch.filters.from' | t }}
+        </label>
+        <input id="filter-batch-from" type="date" formControlName="from" />
+      </div>
+
+      <div class="site-field">
+        <label for="filter-batch-to">
+          {{ 'movementBatch.filters.to' | t }}
+        </label>
+        <input id="filter-batch-to" type="date" formControlName="to" />
+      </div>
+
+      <div class="site-field">
+        <label for="filter-batch-sort">
+          {{ 'movementBatch.filters.sort' | t }}
+        </label>
+        <select id="filter-batch-sort" formControlName="sort">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.labelKey | t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="batches__filters-actions">
+      <button type="submit" class="site-button">
+        {{ 'movementBatch.filters.apply' | t }}
+      </button>
+      <button
+        type="button"
+        class="site-button site-button--secondary"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        {{ 'movementBatch.filters.clear' | t }}
+      </button>
+    </div>
+  </form>
+
+  <section
+    class="batches__results"
+    aria-live="polite"
+    [attr.aria-busy]="loading()"
+  >
+    @if (errorMessage(); as message) {
+      <div class="site-alert" role="alert">
+        <p>{{ message }}</p>
+        <button
+          type="button"
+          class="site-button site-button--secondary"
+          (click)="retry()"
+        >
+          {{ 'common.retry' | t }}
+        </button>
+      </div>
+    } @else if (loading()) {
+      <p class="batches__loading" role="status">
+        {{ 'movementBatch.loading' | t }}
+      </p>
+    } @else if (items().length === 0) {
+      <app-empty-state [title]="emptyTitle()" [message]="emptyMessage()" />
+    } @else {
+      <p class="batches__summary">{{ resultsSummary() }}</p>
+
+      <app-data-table
+        [caption]="tableCaption()"
+        [columns]="columns()"
+        [rows]="items()"
+        [rowTemplate]="row"
+      />
+
+      <app-pagination
+        [page]="meta().page"
+        [pageSize]="meta().pageSize"
+        [total]="meta().total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  </section>
+
+  <ng-template #row let-item>
+    @let batch = $any(item);
+    <tr>
+      <td>
+        <a
+          class="batches__code"
+          [routerLink]="['/app/movimientos/lotes', batch.id]"
+          [attr.aria-label]="openDetailLabel(batch)"
+        >
+          {{ batch.code }}
+        </a>
+      </td>
+      <td>{{ typeKey(batch.type) | t }}</td>
+      <td>{{ batch.movedAt | appDate: 'dd/MM/yyyy HH:mm' }}</td>
+      <td>{{ batch.documentRef }}</td>
+      <td>{{ batch.itemCount }}</td>
+      <td>{{ createdByName(batch) }}</td>
+    </tr>
+  </ng-template>
+</section>

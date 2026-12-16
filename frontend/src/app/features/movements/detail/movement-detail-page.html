@@ -79,6 +79,19 @@
             <dt>{{ 'movement.detail.fields.type' | t }}</dt>
             <dd>{{ typeKey(item.type) | t }}</dd>
           </div>
+          @if (item.batch !== null) {
+            <div>
+              <dt>{{ 'movement.detail.fields.batch' | t }}</dt>
+              <dd>
+                <a
+                  class="movement-detail__link"
+                  [routerLink]="['/app/movimientos/lotes', item.batch.id]"
+                >
+                  {{ item.batch.code }}
+                </a>
+              </dd>
+            </div>
+          }
           @if (item.entrySource !== null) {
             <div>
               <dt>{{ 'movement.detail.fields.entrySource' | t }}</dt>

@@ -279,9 +279,6 @@
               <div class="site-field bulk__wide">
                 <label for="documentRef">
                   {{ 'bulkMovements.fields.documentRef' | t }}
-                  <span class="bulk__optional">
-                    ({{ 'bulkMovements.hintOptional' | t }})
-                  </span>
                 </label>
                 <input
                   id="documentRef"
@@ -290,9 +287,13 @@
                   autocomplete="off"
                   [attr.aria-invalid]="showError('documentRef')"
                   [attr.aria-describedby]="
-                    showError('documentRef') ? 'documentRef-error' : null
+                    'documentRef-hint' +
+                    (showError('documentRef') ? ' documentRef-error' : '')
                   "
                 />
+                <p id="documentRef-hint" class="site-field__hint">
+                  {{ 'bulkMovements.hintDocument' | t }}
+                </p>
                 @if (showError('documentRef')) {
                   <p id="documentRef-error" class="site-field__error">
                     {{ errorKey('documentRef') | t }}
@@ -364,13 +365,41 @@
         </h2>
         <p class="bulk__count">{{ resultsSummary() }}</p>
 
+        @if (createdBatches().length > 0) {
+          <div class="site-alert site-alert--success" role="status">
+            <p>{{ 'bulkMovements.results.batch' | t }}</p>
+            <ul class="bulk__batches">
+              @for (batch of createdBatches(); track batch.id) {
+                <li>
+                  <a
+                    class="bulk__result-link"
+                    [routerLink]="['/app/movimientos/lotes', batch.id]"
+                  >
+                    {{ batch.code }}
+                  </a>
+                  <span class="bulk__muted">
+                    {{
+                      'bulkMovements.results.batchDetail'
+                        | t
+                          : {
+                              documentRef: batch.documentRef,
+                              count: batch.itemCount,
+                            }
+                    }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
         <ul class="bulk__results">
           @for (result of results(); track result.extinguisherId) {
             <li
               class="bulk__result"
               [class.bulk__result--error]="!result.ok"
             >
-              <span class="bulk__code">{{ result.assetCode }}</span>
+              <span class="bulk__code">{{ result.assetCode ?? '—' }}</span>
               <span class="bulk__result-state">
                 {{
                   (result.ok

@@ -43,6 +43,7 @@ const MOVEMENT: Movement = {
   correctsMovementId: null,
   createdBy: { id: 'user-1', fullName: 'Ana Admin' },
   captureMode: 'ONLINE',
+  batch: null,
 };
 
 class MovementsApiStub {

@@ -26,8 +26,10 @@ export const MOVEMENT_SELECT = {
   createdById: true,
   createdAt: true,
   captureMode: true,
+  batchId: true,
   extinguisher: { select: { id: true, assetCode: true } },
   createdBy: { select: { id: true, fullName: true } },
+  batch: { select: { id: true, batchCode: true } },
 } satisfies Prisma.MovementSelect;
 
 export type MovementRow = Prisma.MovementGetPayload<{
@@ -65,5 +67,9 @@ export function toMovementView(row: MovementRow) {
     correctsMovementId: row.correctsMovementId,
     createdBy: row.createdBy,
     captureMode: row.captureMode,
+    batch:
+      row.batch === null
+        ? null
+        : { id: row.batch.id, code: row.batch.batchCode },
   };
 }

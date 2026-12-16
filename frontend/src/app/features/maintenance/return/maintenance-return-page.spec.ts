@@ -221,6 +221,7 @@ const OPERATION: MaintenanceOperationResponse = {
     correctsMovementId: null,
     createdBy: null,
     captureMode: 'ONLINE',
+    batch: null,
   },
   extinguisher: DETAIL,
 };

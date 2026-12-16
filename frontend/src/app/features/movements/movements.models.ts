@@ -104,6 +104,14 @@ export interface Movement {
   correctsMovementId: string | null;
   createdBy: MovementUser | null;
   captureMode: 'ONLINE' | 'OFFLINE';
+  /** Cabecera de lote cuando el movimiento se registró en una operación agrupada. */
+  batch: MovementBatchRef | null;
+}
+
+/** Referencia mínima de la cabecera de lote enlazada a un movimiento. */
+export interface MovementBatchRef {
+  id: string;
+  code: string;
 }
 
 export interface MovementListResponse {
@@ -152,6 +160,128 @@ export interface CreateMovementPayload {
 export interface MovementOperationResponse {
   movement: Movement;
   extinguisher: ExtinguisherDetail;
+}
+
+/**
+ * Cabecera de lote (fase 7). Agrupa movimientos operativos ya confirmados con
+ * un documento único; no tiene estado, edición ni anulación propios.
+ */
+export interface MovementBatch {
+  id: string;
+  code: string;
+  type: MovementType;
+  movedAt: string;
+  documentRef: string;
+  reason: string;
+  notes: string | null;
+  requestedBy: string | null;
+  authorizedBy: string | null;
+  deliveredBy: string | null;
+  receivedBy: string | null;
+  createdBy: MovementUser;
+  createdAt: string;
+  itemCount: number;
+}
+
+export interface MovementBatchItemPayload {
+  extinguisherId: string;
+  originLocationId: string;
+  rowVersion: number;
+}
+
+/** Cuerpo de `POST /movement-batches`. */
+export interface CreateMovementBatchPayload {
+  type: OperationalMovementType;
+  destinationLocationId: string;
+  movedAt: string;
+  requestedBy?: string;
+  authorizedBy?: string;
+  deliveredBy: string;
+  receivedBy: string;
+  reason: string;
+  documentRef: string;
+  notes?: string;
+  items: MovementBatchItemPayload[];
+}
+
+export interface MovementBatchItemSuccess {
+  extinguisherId: string;
+  assetCode: string;
+  ok: true;
+  movementId: string;
+  assetSequence: number;
+}
+
+export interface MovementBatchItemFailure {
+  extinguisherId: string;
+  assetCode: string | null;
+  ok: false;
+  code: string;
+  message: string;
+}
+
+export type MovementBatchItemResult =
+  | MovementBatchItemSuccess
+  | MovementBatchItemFailure;
+
+export interface MovementBatchOperationResponse {
+  batch: MovementBatch;
+  results: MovementBatchItemResult[];
+}
+
+export interface MovementBatchDetailResponse {
+  batch: MovementBatch;
+  movements: Movement[];
+}
+
+export interface MovementBatchListResponse {
+  data: MovementBatch[];
+  meta: ListMeta;
+}
+
+export const MOVEMENT_BATCH_SORTS = [
+  'movedAt',
+  '-movedAt',
+  'createdAt',
+  '-createdAt',
+] as const;
+
+export type MovementBatchSort = (typeof MOVEMENT_BATCH_SORTS)[number];
+
+export const MOVEMENT_BATCH_SORT_LABEL_KEYS: Record<
+  MovementBatchSort,
+  TranslationKey
+> = {
+  movedAt: 'movement.sort.movedAtAsc',
+  '-movedAt': 'movement.sort.movedAtDesc',
+  createdAt: 'movement.sort.createdAtAsc',
+  '-createdAt': 'movement.sort.createdAtDesc',
+};
+
+export function isMovementBatchSort(
+  value: string,
+): value is MovementBatchSort {
+  return (MOVEMENT_BATCH_SORTS as readonly string[]).includes(value);
+}
+
+export interface MovementBatchFilters {
+  batchCode: string;
+  type: MovementType | '';
+  from: string;
+  to: string;
+  sort: MovementBatchSort;
+  page: number;
+}
+
+export function defaultMovementBatchFilters(): MovementBatchFilters {
+  return {
+    batchCode: '',
+    type: '',
+    from: '',
+    to: '',
+    sort: '-movedAt',
+    page: 1,
+  };
 }
 
 /** Cuerpo de `POST /extinguishers/:id/retire`. */

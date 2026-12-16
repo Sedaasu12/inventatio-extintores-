@@ -1,6 +1,6 @@
 # Decisiones pendientes — SITE
 
-> **Estado:** todas las decisiones del registro están **aprobadas y aplicadas** al 2026-12-14 (§2.1, §2.2 y §2.4), incluida D-33 (destinatarios del correo de alertas). No quedan decisiones abiertas ni supuestos por defecto pendientes de confirmar.
+> **Estado:** todas las decisiones del registro están **aprobadas y aplicadas** al 2026-12-15 (§2.1, §2.2 y §2.4), incluidas D-33 (destinatarios del correo de alertas) y D-34 (cabecera de lote con documento único). No quedan decisiones abiertas ni supuestos por defecto pendientes de confirmar.
 >
 > **Regla:** si en el futuro surge una decisión nueva, se registra aquí con recomendación, supuesto por defecto y fase bloqueada; no se implementa como regla del negocio hasta que el propietario la apruebe.
 
@@ -23,7 +23,7 @@
 
 ## 2. Decisiones bloqueantes prioritarias
 
-Estado al 2026-12-14. El registro formal de aprobaciones está en §2.2 a §2.4; esta tabla resume el estado vigente.
+Estado al 2026-12-15. El registro formal de aprobaciones está en §2.2 a §2.4; esta tabla resume el estado vigente.
 
 | Orden | ID | Tema | Decisión / recomendación vigente | Estado | Bloquea |
 |---:|---|---|---|---|---|
@@ -52,6 +52,7 @@ Estado al 2026-12-14. El registro formal de aprobaciones está en §2.2 a §2.4;
 | 23 | D-29 | Costos de mantenimiento | Costo y moneda opcionales; sin reporte financiero en el MVP. | Aprobada | Fase 6 |
 | 24 | D-30 | Idioma y localización | Español (Perú) con claves de traducción preparadas; formatos locales. | Aprobada | Fase 8/10 |
 | 25 | D-33 | Destinatarios del correo de alertas | Usuarios activos con permiso `alerts.read` y correo; sin tabla de suscripciones. | Aprobada | Fase 5 |
+| 26 | D-34 | Cabecera de lote con documento único | Movimientos operativos individuales enlazados a una cabecera `LOTE-`; `documentRef` obligatorio; sin cabecera si no hay movimientos. | Aprobada | Fase 7 |
 
 ---
 
@@ -855,7 +856,9 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 - Un documento único de lote (opción B) queda para una fase posterior si la organización exige una orden documental común.
 - Sin conexión, la selección múltiple genera un borrador por activo, cada uno con su `clientUuid` (D-14).
 
-**Bloquea:** fase 5 (alcance de la interfaz) y fase 10 (pantallas). **Estado:** aprobada.
+**Ampliación aprobada (2026-12-15):** se implementa la **opción B acotada** en D-34. La cabecera de lote agrupa únicamente `SALIDA`, `TRASLADO` y `RETORNO_ALMACEN`, exige `documentRef` y enlaza movimientos individuales; no sustituye la confirmación por activo ni introduce estados de lote.
+
+**Bloquea:** fase 5 (alcance de la interfaz) y fase 10 (pantallas). **Estado:** aprobada (D-34 amplía el alcance desde la fase 7).
 
 ---
 
@@ -1067,6 +1070,37 @@ El propietario revisó las decisiones una por una y **confirmó** las once, sin 
 
 ---
 
+### D-34 — Cabecera de lote con documento único (ampliación de D-25)
+
+**Pregunta:** cuando una operación mueve varios extintores con el mismo vale, ¿se requiere una cabecera documental única sin perder el movimiento individual de cada activo?
+
+**Por qué importa:** el proceso administrativo pide un comprobante común, pero la trazabilidad, la validación de origen y la auditoría deben seguir siendo por activo. Un lote mal modelado puede ocultar qué equipo se movió, desde dónde y con qué versión.
+
+**Opciones:**
+
+- A. Mantener solo movimientos individuales (D-25 A + C).
+- B. Cabecera de lote con un documento único y movimientos individuales enlazados.
+
+**Recomendación:** B acotada. Agrupa la evidencia documental sin sustituir la unidad de control por activo.
+
+**Decisión aprobada (2026-12-15):** opción **B acotada** — cabecera de lote con documento único para los movimientos operativos.
+
+- **Alcance:** solo `SALIDA`, `TRASLADO` y `RETORNO_ALMACEN`. Quedan fuera `INGRESO`, `BAJA`, `AJUSTE`, `ENVIO_MANTENIMIENTO` y `RETORNO_MANTENIMIENTO`; esos flujos conservan su registro y su documento propios.
+- **Documento único:** `documentRef` es obligatorio en la cabecera (1–100 caracteres). Se copia como referencia en cada movimiento confirmado para que el historial individual siga siendo autosuficiente.
+- **Cabecera:** código estable generado por el servidor con el patrón `LOTE-000001`, tipo, fecha del movimiento, `documentRef`, motivo, notas y responsables opcionales, autor y fecha de creación, y número de activos confirmados. Es inmutable: no se edita ni se borra físicamente.
+- **Movimientos individuales:** cada activo conserva su `asset_sequence`, su validación de origen contra la ubicación vigente, su `rowVersion`, su auditoría `MOVEMENT_CREATED` y sus adjuntos. La relación es `Movement.batchId` opcional; los movimientos anteriores y los flujos fuera de alcance quedan con `batchId = NULL`.
+- **Confirmación por activo (D-25):** un rechazo de negocio de un activo (origen distinto, versión desactualizada, estado no movible, fecha inválida) no revierte los movimientos ya confirmados del mismo lote. Cada resultado se informa por separado.
+- **Transacción:** la cabecera se crea en la misma transacción que el primer movimiento confirmado y los demás se enlazan en esa transacción. Los activos válidos se confirman juntos; un error técnico inesperado revierte el lote completo para no dejar cabeceras o enlaces inconsistentes.
+- **Lote sin movimientos:** si ningún activo se confirma, **no se crea cabecera** y la respuesta informa el error de cada activo. No quedan documentos sin respaldo.
+- **Permisos:** no se crean permisos nuevos. Crear exige `movements.create`; consultar el lote y sus movimientos exige `movements.read`.
+- **Auditoría:** se registra `MOVEMENT_BATCH_CREATED` con código, tipo, fecha, documento y activos confirmados, además de los eventos `MOVEMENT_CREATED` de cada movimiento. No se audita un rechazo como si fuera una escritura.
+- **API:** `POST /movement-batches`, `GET /movement-batches` y `GET /movement-batches/:id`. La respuesta de creación incluye la cabecera y el resultado por activo.
+- **Fuera de alcance:** adjuntos a nivel de cabecera, estados de lote (borrador, aprobado, anulado), edición o anulación del lote y captura sin conexión. La anulación de un movimiento sigue haciéndose con un ajuste justificado, no borrando el lote.
+
+**Bloquea:** no bloquea el MVP. **Estado:** aprobada (amplía D-25 sin reemplazar su regla de movimientos individuales).
+
+---
+
 ## 4. Supuestos adoptados y su decisión de origen
 
 Todos los supuestos iniciales quedaron confirmados por una decisión aprobada; la tabla conserva la trazabilidad supuesto → decisión.
@@ -1077,7 +1111,7 @@ Todos los supuestos iniciales quedaron confirmados por una decisión aprobada; l
 | S-02 | Zona horaria `America/Lima`. | D-15 |
 | S-03 | PWA con lectura en caché y borradores confirmados al sincronizar; operaciones sensibles solo en línea (D-14). | D-14 |
 | S-04 | Auth local (correo + contraseña) con `AuthProvider` desacoplado; JWT + refresh. | D-06 |
-| S-05 | Un movimiento por activo; la selección múltiple en la interfaz no crea cabecera de lote (D-25). | D-25 |
+| S-05 | Un movimiento por activo; la selección múltiple en la interfaz no crea cabecera de lote (D-25). Desde la fase 7, los movimientos operativos pueden enlazarse a una cabecera documental sin perder su validación individual (D-34). | D-25 / D-34 |
 | S-06 | Alta en almacén o área interna. | D-03 |
 | S-07 | Código generado `EXT-` + 6 dígitos; sin importación de códigos (D-04). | D-04 |
 | S-08 | QR con código plano. | D-05 |
@@ -1163,6 +1197,17 @@ servicios ni dependencias operativas en el MVP.
 | S-6-4 | El archivo se nombra `foto-AAAAMMDD-HHmmss.jpg`; no se permite renombrar, recortar ni editar la imagen antes de subir. | D-13 |
 | S-6-5 | La cámara solo produce imágenes JPEG; los PDF siguen entrando por el selector. No se captura video ni audio. | D-13 |
 | S-6-6 | No hay auditoría nueva: la carga, la descarga y la anulación conservan los eventos y permisos de los adjuntos. | D-13 |
+
+**Supuestos de implementación de la fase 7 (cabecera de lote):**
+
+| ID | Supuesto | Base |
+|---|---|---|
+| S-7-1 | Un lote admite entre 1 y 100 activos, sin identificadores repetidos; fuera de ese rango la solicitud se rechaza con 422 y no se escribe nada. | D-34 |
+| S-7-2 | Todos los ítems comparten tipo, fecha del movimiento y destino; el origen se valida activo por activo contra su ubicación vigente. | D-34 |
+| S-7-3 | La cabecera usa el contador `MOVEMENT_BATCH` con prefijo `LOTE-` y seis dígitos; no se reutilizan ni renumeran códigos. | D-34 / D-04 |
+| S-7-4 | Un reintento idempotente devuelve la misma cabecera y los movimientos ya enlazados; los activos no confirmados no se reintentan ni se presentan como confirmados. | D-34 |
+| S-7-5 | La cabecera no tiene adjuntos, estados, edición ni anulación propios; la evidencia binaria sigue en cada movimiento y la corrección sigue siendo un ajuste justificado. | D-13 / D-21 |
+| S-7-6 | La captura de lote es solo en línea; la sincronización sin conexión mantiene un borrador y un movimiento por activo, sin cabecera. | D-14 |
 
 ---
 

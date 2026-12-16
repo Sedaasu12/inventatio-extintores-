@@ -4,8 +4,13 @@ import { ApiClient } from '../../core/api/api-client';
 import type { QueryValue } from '../../core/api/api-client';
 import type {
   AdjustMovementPayload,
+  CreateMovementBatchPayload,
   CreateMovementPayload,
   Movement,
+  MovementBatchDetailResponse,
+  MovementBatchFilters,
+  MovementBatchListResponse,
+  MovementBatchOperationResponse,
   MovementFilters,
   MovementListResponse,
   MovementOperationResponse,
@@ -14,6 +19,9 @@ import type {
 
 /** El backend limita `pageSize` a 100; el historial usa 20 por página. */
 export const MOVEMENT_PAGE_SIZE = 20;
+
+/** Tamaño de página del listado de lotes. */
+export const MOVEMENT_BATCH_PAGE_SIZE = 20;
 
 /**
  * Acceso al historial y al registro de movimientos. El servidor valida origen,
@@ -77,6 +85,40 @@ export class MovementsApi {
       `/extinguishers/${extinguisherId}/adjustments`,
       payload,
       { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  }
+
+  /** Una sola solicitud para varios activos con el mismo documento (D-34). */
+  createBatch(
+    payload: CreateMovementBatchPayload,
+    idempotencyKey: string,
+  ): Observable<MovementBatchOperationResponse> {
+    return this.api.post<MovementBatchOperationResponse>(
+      '/movement-batches',
+      payload,
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  }
+
+  listBatches(
+    filters: MovementBatchFilters,
+  ): Observable<MovementBatchListResponse> {
+    return this.api.get<MovementBatchListResponse>('/movement-batches', {
+      params: {
+        page: filters.page,
+        pageSize: MOVEMENT_BATCH_PAGE_SIZE,
+        batchCode: filters.batchCode === '' ? undefined : filters.batchCode,
+        type: filters.type === '' ? undefined : filters.type,
+        from: filters.from === '' ? undefined : filters.from,
+        to: filters.to === '' ? undefined : filters.to,
+        sort: filters.sort,
+      },
+    });
+  }
+
+  getBatch(id: string): Observable<MovementBatchDetailResponse> {
+    return this.api.get<MovementBatchDetailResponse>(
+      `/movement-batches/${id}`,
     );
   }
 

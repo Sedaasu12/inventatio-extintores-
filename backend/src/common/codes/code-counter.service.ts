@@ -27,6 +27,12 @@ export const DEVICE_COUNTER: CounterDefinition = {
   padding: 6,
 };
 
+export const MOVEMENT_BATCH_COUNTER: CounterDefinition = {
+  scope: 'MOVEMENT_BATCH',
+  prefix: 'LOTE-',
+  padding: 6,
+};
+
 export function formatCounterCode(
   prefix: string,
   value: number,

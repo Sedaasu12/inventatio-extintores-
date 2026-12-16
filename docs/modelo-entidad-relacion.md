@@ -60,6 +60,7 @@ erDiagram
     MAINTENANCE_ORDERS ||--|| MOVEMENTS : movimiento_envio
     MAINTENANCE_ORDERS ||--o| MOVEMENTS : movimiento_retorno
     MOVEMENTS ||--o{ MOVEMENTS : corrige
+    MOVEMENT_BATCHES |o--o{ MOVEMENTS : agrupa
 
     USERS {
         uuid id PK
@@ -471,6 +472,7 @@ erDiagram
 |---|---|---:|---|
 | `id` | `CHAR(36)` | No | PK. |
 | `extinguisher_id` | `CHAR(36)` | No | FK `extinguishers.id`. |
+| `batch_id` | `CHAR(36)` | Sí | FK `movement_batches.id`; solo en `SALIDA`, `TRASLADO` y `RETORNO_ALMACEN` confirmados en lote (D-34). |
 | `asset_sequence` | `INT UNSIGNED` | No | Único por activo; empieza en 1. |
 | `movement_type` | `ENUM(MovementType)` | No | |
 | `entry_source` | `ENUM(EntrySource)` | Sí | Obligatorio si `movement_type = 'INGRESO'`; nulo en los demás. |
@@ -511,10 +513,40 @@ erDiagram
 - `INDEX(created_by, created_at)`
 - `INDEX(device_id, synced_at)`
 - `INDEX(created_at)`
+- `INDEX(batch_id)`
 
 Sin `updated_at`: es inmutable. `asset_sequence` refleja el orden de inserción; la línea de tiempo para el usuario se ordena por `moved_at` y, en empate, por `asset_sequence`. Un `AJUSTE` retroactivo puede tener una secuencia mayor pero una fecha menor; se muestra con su justificación.
 
 > **Sin flujo de aprobación (D-08b):** `requested_by`, `authorized_by`, `delivered_by` y `received_by` son **snapshots de nombre** (`VARCHAR`), no FK a `users`; la persona puede no tener cuenta. No existe tabla, estado `PENDIENTE` ni endpoint de aprobación en el MVP. `document_ref` es una referencia textual, no un archivo. Desde la fase 3 existe la tabla `attachments` para servicios de mantenimiento e inspecciones (D-13); desde la fase 4 también para los movimientos, incluida la baja, sin sustituir a `document_ref`.
+
+### 4.7b `movement_batches`
+
+| Columna | Tipo | Nulo | Restricción / nota |
+|---|---|---:|---|
+| `id` | `CHAR(36)` | No | PK. |
+| `batch_code` | `VARCHAR(20)` | No | Único; `LOTE-000001` generado por el contador `MOVEMENT_BATCH` (D-34). |
+| `movement_type` | `ENUM(MovementType)` | No | Solo `SALIDA`, `TRASLADO` o `RETORNO_ALMACEN`. |
+| `moved_at` | `DATETIME(3)` | No | Fecha común del hecho; UTC. |
+| `document_ref` | `VARCHAR(100)` | No | Documento único del lote; 1–100 caracteres. |
+| `reason` | `VARCHAR(500)` | No | Motivo común; longitud mínima 5. |
+| `notes` | `TEXT` | Sí | |
+| `requested_by` | `VARCHAR(150)` | Sí | Snapshot de nombre. |
+| `authorized_by` | `VARCHAR(150)` | Sí | Snapshot de nombre. |
+| `delivered_by` | `VARCHAR(150)` | Sí | |
+| `received_by` | `VARCHAR(150)` | Sí | |
+| `created_by` | `CHAR(36)` | No | FK `users.id`; tomado de la sesión. |
+| `created_at` | `DATETIME(3)` | No | Sello del servidor. |
+
+Índices:
+
+- `UNIQUE(batch_code)`
+- `INDEX(movement_type, moved_at)`
+- `INDEX(created_by, created_at)`
+- `INDEX(created_at)`
+
+Sin `updated_at`, estados ni adjuntos propios: la cabecera es inmutable y el
+número de activos se cuenta desde `movements.batch_id`. No hay tabla de ítems
+(D-34).
 
 ### 4.8 `maintenance_orders`
 
@@ -764,7 +796,7 @@ No se siembran valores de días por defecto. La instalación crea las filas con 
 | I-10 | Una fecha objetivo apunta a una fuente existente y coherente con su categoría. |
 | I-11 | `ASIGNADO` ⇒ `technical_condition <> 'NO_OPERATIVO'` (D-26b). Un equipo no operativo nunca está instalado en un área. |
 | I-12 | La fecha objetivo `EQUIPO` es la más temprana entre `manufacturer_expiry_date` y `manufacture_date + useful_life_years` cuando ambas existen; nunca se inventa una fecha (D-12). |
-| I-13 | No existe cabecera de lote: una selección múltiple en la interfaz produce un movimiento independiente por activo, cada uno con su propia transacción, secuencia y auditoría (D-25). |
+| I-13 | Un lote documental no sustituye la unidad de control por activo: cada movimiento conserva origen validado, `rowVersion`, secuencia, auditoría y adjuntos; `movement_batches` solo agrega el documento común (D-34). |
 | I-14 | Un adjunto activo pertenece a un servicio de mantenimiento, una inspección o un movimiento existente; `entity_type` y `entity_id` se validan en el servicio (D-13). |
 | I-15 | Un adjunto no supera 5 MB, es PDF/JPEG/PNG por firma binaria y no repite el checksum de otro adjunto activo del mismo registro. |
 | I-16 | `status = 'VOIDED'` exige `voided_by_id`, `voided_at` y un motivo de 5–500 caracteres; el archivo y la fila se conservan. |
@@ -828,7 +860,7 @@ Con 10 000 activos y 100 000 movimientos, los listados deben paginarse y filtrar
 | Se agrega `actor_label` en auditoría. | Conserva identidad aunque el usuario se desactive. |
 | Se agrega `entry_source` a `movements`. | Explica por qué un equipo aparece en una ubicación sin pasar por almacén (D-03). |
 | Se agrega `TALLER` a `LocationType` y `workshop_location_id` a `maintenance_orders`. | Permite mantenimiento en taller propio sin simular un proveedor externo (D-31). `provider_id` pasa a nullable con `CHECK` de exclusividad. |
-| `movement_batches` no se incluye. | Un movimiento por activo; la selección múltiple de la interfaz no crea lote (D-25 aprobada). La cabecera de lote con documento único queda para fase 2. |
+| Se incluye `movement_batches` en la fase 7. | Cabecera inmutable con documento único para `SALIDA`, `TRASLADO` y `RETORNO_ALMACEN`; cada activo conserva su movimiento individual (D-34). |
 | `maintenance_services.cost`/`currency` se mantienen opcionales. | Se registran solo si se informan; sin reporte financiero en el MVP (D-29). |
 
 ---

@@ -1149,6 +1149,52 @@ paths:
       summary: Detalle inmutable de un movimiento
       tags:
         - movements
+  /api/v1/movement-batches:
+    get:
+      operationId: MovementsController_listBatches
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Listado paginado de lotes de movimiento
+      tags:
+        - movements
+    post:
+      operationId: MovementsController_createBatch
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMovementBatchDto'
+      responses:
+        '201':
+          description: ''
+      security:
+        - bearer: []
+      summary: Registra un lote de movimientos operativos con documento único
+      tags:
+        - movements
+  /api/v1/movement-batches/{id}:
+    get:
+      operationId: MovementsController_getBatch
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      security:
+        - bearer: []
+      summary: Cabecera de lote con sus movimientos
+      tags:
+        - movements
   /api/v1/extinguishers/{id}/movements:
     get:
       operationId: MovementsController_listByExtinguisher
@@ -1769,6 +1815,9 @@ components:
       type: object
       properties: {}
     CreateMovementDto:
+      type: object
+      properties: {}
+    CreateMovementBatchDto:
       type: object
       properties: {}
     RetireExtinguisherDto:
